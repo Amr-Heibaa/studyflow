@@ -1,0 +1,54 @@
+# StudyFlow — Testing plan
+
+## Quality gates (every PR, enforced by CI)
+```bash
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+CI (`.github/workflows/ci.yml`) runs these on pushes/PRs to `main` and `develop`, and builds a debug APK once `android/` exists. Results are only "passed" if the run actually succeeded.
+
+## Test levels
+| Level | Location | Tooling | Owner / tasks |
+|---|---|---|---|
+| Model/contract unit tests | `test/models/` | `flutter test` | SF-003–SF-006 |
+| Scheduling engine (pure Dart) | `test/planner/` | `flutter test`, injected clock | M4: SF-017–SF-019, SF-026, SF-036 |
+| OCR parser (pure Dart) | `test/scanner/` | sample text fixtures (no images in repo unless approved) | M5: SF-021, SF-037 |
+| Repository/transaction tests | `test/<feature>/` | mock repos; Firebase Emulator | SF-012, SF-024, SF-027 |
+| Security rules | `test/security/` | Firebase Emulator + rules test harness | M2: SF-035, SF-039 |
+| Widget tests | `test/widgets/`, `test/<feature>/` | `flutter_test`, `ProviderScope` overrides | each UI task |
+| Integration / E2E | `integration_test/` | Android emulator/device + emulator backend | SF-034, SF-037, SF-038, SF-040 |
+| Manual Android QA | real device | camera, notifications, timezone, lifecycle | SF-037, SF-038 |
+
+## Scheduling engine cases
+TC-01 … TC-18 and edge cases are specified in `SCHEDULING_ENGINE.md`. Each TC gets one named test (`test('TC-08 imminent deadline protection', …)`).
+
+## Security rule cases (SF-035)
+Unauthenticated read/write denied · other user's documents denied · unknown collection denied · invalid enum/type/range denied · task/course hard delete denied · owner CRUD allowed · study log duplicate ID rejected/no-op.
+
+## Feature acceptance checks
+| Area | Must verify |
+|---|---|
+| Auth (US-01/02) | validation, duplicate email message, safe wrong-credential message, state cleared on logout |
+| Courses (US-04–06) | create/edit validation, archive hides from active + planner, restore |
+| Tasks (US-07–10) | required fields, deadline date+time, soft delete, overdue derivation, search/filter |
+| Calendar (US-11–13) | class conflict validation, weekly/daily views, overrides vs weekly, busy periods |
+| Planner (US-15–19) | TC-01–18, proposal accept/reject, stale rejection, manual move validation |
+| Scanner (US-20–23) | permissions/cancel, one task, missing fields left blank, temp file deleted, gallery original kept |
+| Tracking (US-24–26) | timer pause/resume, log once, remaining ≥ 0, task not auto-completed |
+| Notifications (US-27–29) | permission flow, schedule/update/cancel, no duplicates, missed-session prompt |
+| Dashboard/Stats (US-30–32) | numbers match underlying data; empty states |
+| Theme/Settings (US-33–34) | light/dark/system, preferences persisted and applied |
+
+## Android device checks
+- Camera + gallery permissions (grant, deny, "don't ask again"), process death during capture.
+- Notification permission (Android 13+), reminders after reboot/app start reconciliation, approximate timing accepted.
+- Device time-zone change and DST date; midnight rollover with the app open.
+- Light/dark switching; font scaling.
+
+## Evidence
+Record executed results in `docs/TEST_RESULTS.md` (created by QA tasks SF-036–SF-040) and in the PR. Include command, date, device/emulator, pass/fail counts. Never fabricate.
+
+## Definition of Done (from baseline)
+Relevant requirement/AC met · UI consistent with prototype in light/dark · validation + loading/empty/error states · safe integration and data isolation · format/analyze/test pass (plus applicable emulator/integration/Android tests) · reviewed PR with Jira key and test evidence · docs updated if a contract changed.

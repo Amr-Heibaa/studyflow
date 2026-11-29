@@ -1,0 +1,36 @@
+# StudyFlow — Decision log
+
+Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirmed** = approved by team lead/owner; **Proposed** = needs approval), decision, reason. Changing a confirmed decision requires a new entry that supersedes it.
+
+## Confirmed (from the approved planning baseline V1.0)
+| ID | Date | Decision | Reason |
+|---|---|---|---|
+| D-001 | 2026-11-29 | Android Flutter app; Material 3; light/dark; Android first | Course and team scope |
+| D-002 | 2026-11-29 | Firebase email/password auth; all data under `/users/{uid}`; owner-only rules | Data isolation |
+| D-003 | 2026-11-29 | Riverpod 3; feature-first lightweight MVVM + repositories; no Firestore in widgets | Testability, team parallelism |
+| D-004 | 2026-11-29 | Pure deterministic Dart planner, rolling 7 days from today, hybrid score + deadline protection, explicit accept | Baseline spec |
+| D-005 | 2026-11-29 | English on-device ML Kit OCR, one task per scan, no stored images, no external LLM | Privacy, scope |
+| D-006 | 2026-11-29 | Study-session completion separate from task completion; idempotent logs | Data integrity |
+| D-007 | 2026-11-29 | Exclusions list in `REQUIREMENTS.md` | Scope control |
+| D-008 | 2026-11-29 | Jira is the status source of truth; GitHub for code/docs; no GitHub Issues duplication | Single source of truth |
+| D-009 | 2026-11-29 | Branching: `main` (release), `develop` (integration), `feature|fix|docs/<JIRA-KEY>-slug`; PRs to develop with review + CI | Team workflow |
+
+## Confirmed during setup (by project owner, 2026-11-29)
+| ID | Decision |
+|---|---|
+| D-S01 | GitHub repository `Amr-Heibaa/studyflow`, **private** |
+| D-S02 | Jira lives on a **new dedicated Atlassian site**, separate from every existing project/site; the owner sets it up. A first attempt on a shared site was deleted by the owner (2026-11-29) and is not used. Site URL and project key: pending |
+| D-S03 | Android application ID **`edu.miu.studyflow`** |
+| D-S04 | Issues start **unassigned** with role labels `m1`–`m5` until the owner supplies the member mapping |
+| D-S05 | Sprint 0 is **not** started by the setup agent; team lead starts it |
+
+## Proposed — need team-lead approval
+| ID | Proposal | Why it matters |
+|---|---|---|
+| D-P01 | Pin Flutter to the exact **3.50.x** patch that CI reports on its first green run, and use the same locally | Reproducible builds; CI currently uses `3.50.x` wildcard |
+| D-P02 | Commit `firebase_options.dart` / `google-services.json` **or** have each developer generate them (SF-002) | Native Firebase config is not a secret, but committing it needs explicit approval |
+| D-P03 | Overdue boundary: is a task overdue when `now == deadline` (inclusive) or only after (exclusive)? | TC-14 needs one rule; spec says "exact timestamp" without choosing |
+| D-P04 | Firestore rules/index files live at repo root (created by SF-002), with only a draft direction in `DATABASE_DESIGN.md` until then | Avoid presenting untested rules as configured |
+| D-P05 | Inter font delivery: bundled asset vs `google_fonts` package | Offline behaviour, dependency count |
+| D-P06 | Branch protection on `main`/`develop` (require PR + passing CI) — depends on what GitHub allows for a private repo on the owner's plan | Prevent direct pushes |
+| D-P07 | Sprint 0 is 3 days and lead-heavy (M1 owns 4 of 8 tasks, 18 of 30 points); rebalance after real capacity estimates | Schedule risk |

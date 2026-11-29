@@ -1,0 +1,137 @@
+# StudyFlow — Database design (Cloud Firestore, proposed V1.0)
+
+Status: **proposed schema from the approved baseline**. No Firebase project exists yet (SF-002). Contract changes need team agreement and a `docs/DECISIONS.md` entry. Owners: shared models SF-003 (M2), SF-004 (M3), SF-005 (M4), SF-006 (M5); review SF-008 (M1); rules hardening SF-035 (M2).
+
+## Ownership model
+Everything lives under the authenticated user's document. No owner UID is duplicated inside subcollection documents; ownership is the path.
+
+```
+users/{uid}
+  courses/{courseId}
+  tasks/{taskId}
+  classes/{classId}
+  availability/weekly
+  availabilityOverrides/{YYYY-MM-DD}
+  studySessions/{sessionId}
+  studyLogs/{logId}
+  settings/main
+  plannerState/current
+```
+
+## Documents and fields
+### `users/{uid}`
+| Field | Type | Notes |
+|---|---|---|
+| fullName | string | required |
+| email | string | mirrors Auth email; passwords are never stored |
+| university | string? | optional |
+| timeZone | string | IANA, e.g. `Africa/Cairo` |
+| onboardingCompleted | bool | false at registration; skip sets true without data |
+| createdAt, updatedAt | timestamp | |
+
+### `courses/{courseId}`
+| Field | Type | Notes |
+|---|---|---|
+| name | string | required |
+| code | string? | real course metadata only; never demo codes |
+| instructor | string? | |
+| creditHours | int? | optional, > 0 |
+| difficulty | enum `easy`/`medium`/`hard` | feeds priority score |
+| color | string | hex `#RRGGBB` |
+| isArchived | bool | archive instead of delete |
+| createdAt, updatedAt | timestamp | |
+| archivedAt | timestamp? | set on archive, cleared on restore |
+
+### `tasks/{taskId}`
+| Field | Type | Notes |
+|---|---|---|
+| courseId | string | must reference an existing course of the same user |
+| title | string | required |
+| description | string? | |
+| type | enum `assignment`/`quiz`/`exam`/`project`/`revision`/`other` | |
+| deadline | timestamp | date **and** time |
+| priority | enum `low`/`medium`/`high` | student priority |
+| estimatedMinutes | int > 0 | student-entered |
+| remainingMinutes | int ≥ 0 | decremented only by study logs |
+| status | enum `pending`/`inProgress`/`completed` | **overdue is derived** (deadline passed and status != completed; exact `==` boundary pending decision D-P03), never stored |
+| source | enum `manual`/`ocr` | |
+| createdAt, updatedAt | timestamp | |
+| completedAt | timestamp? | set when the student marks complete |
+| deletedAt | timestamp? | soft delete; excluded from active lists and planner |
+
+### `classes/{classId}`
+| Field | Type | Notes |
+|---|---|---|
+| courseId | string | |
+| type | enum `lecture`/`tutorial`/`lab` | |
+| dayOfWeek | int 1–7 | 1 = Monday, 7 = Sunday (ISO) |
+| startMinute, endMinute | int 0–1440 | minutes from local midnight; `end > start` |
+| location | string? | |
+| createdAt, updatedAt | timestamp | |
+
+### `availability/weekly`
+`days: map<"1".."7", list<{startMinute:int, endMinute:int}>>`, `updatedAt`. Intervals are normalised (sorted, overlapping/adjacent merged) on save. Recurring personal unavailability = gaps in this map.
+
+### `availabilityOverrides/{YYYY-MM-DD}`
+`localDate: string`, `availableSlots: list<interval>`, `blockedSlots: list<interval>`, `updatedAt`.
+- **No override document** ⇒ weekly availability applies.
+- **Override with `availableSlots` present** (even empty `[]`) ⇒ replaces weekly availability for that date; `[]` means "not available at all that day".
+- `blockedSlots` are subtracted afterwards (dated busy periods). Timetable classes are always subtracted.
+
+### `studySessions/{sessionId}`
+`taskId`, `courseId`, `startAt`, `endAt` (timestamps), `plannedMinutes:int`, `status: planned/completed/missed/cancelled`, `isPinned: bool`, `planRevision: int`, `createdAt`, `updatedAt`.
+
+### `studyLogs/{logId}`
+`taskId`, `courseId`, `sessionId: string?`, `studiedAt: timestamp`, `actualMinutes: int > 0`, `method: timer/manual`, `notes: string?`, `createdAt`.
+Idempotency: a log for a planned session uses a **deterministic ID derived from the session** (one log per session); a standalone manual log uses a generated unique ID.
+
+### `settings/main`
+`theme: light/dark/system`, `sessionMinutes: int` (default 50), `breakMinutes: int` (default 10), `dailyLimitMinutes: int` (default 240), `notifications: map` (per-type toggles and lead times), `updatedAt`.
+
+### `plannerState/current`
+`planRevision:int`, `inputRevision:int`, `generatedFromInputRevision:int`, `horizonStart: timestamp?`, `horizonEnd: timestamp?`, `lastAcceptedAt: timestamp?`. Initialised at account creation (revisions = 0).
+
+## Revisions and transactions
+- **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, session move/miss, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**.
+- Proposals live only in Riverpod state with the `inputRevision` and `planRevision` they were generated from.
+- **Accept plan** (transaction): re-read `plannerState`; if `inputRevision` or `planRevision` differ from the proposal ⇒ reject as stale. Re-validate against current clock. Replace only active/future `planned` sessions; keep completed/missed/cancelled history; increment `planRevision`; set `lastAcceptedAt`.
+- **Record study** (transaction): if the log ID already exists ⇒ no-op (idempotent). Otherwise write log, set `remainingMinutes = max(0, remaining - actual)`, mark the linked session `completed` when applicable, bump `inputRevision` once. Task status is **not** changed to completed.
+- Allocating sessions never changes `remainingMinutes`.
+- Offline/cross-device conflicts surface as errors; UI never reports success before the write commits.
+
+## Query and index plan (to verify on the emulator)
+| Query | Where | Index |
+|---|---|---|
+| Active courses | `courses` where `isArchived == false` order by `name` | composite (isArchived, name) |
+| Active tasks by deadline | `tasks` where `deletedAt == null` order by `deadline` | composite (deletedAt, deadline) — or filter client-side for small data sets |
+| Tasks of a course | `tasks` where `courseId == x` | single-field (auto) |
+| Sessions in horizon | `studySessions` where `startAt >= h0 && startAt < h1` | single-field (auto) |
+| Logs in range | `studyLogs` where `studiedAt >= a && studiedAt < b` | single-field (auto) |
+| Logs of a task | `studyLogs` where `taskId == x` | single-field (auto) |
+
+Statistics, overdue state and priority scores are **derived** — no aggregate collections.
+
+## Security rules (draft direction — not deployed, not tested)
+Real rules and `firebase.json` / `firestore.indexes.json` are created by SF-002 and hardened/tested by SF-035 with the Firebase Emulator. Required behaviour:
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    match /users/{uid} {
+      allow read, create, update: if isOwner(uid);   // + field/type validation (SF-035)
+      allow delete: if false;
+      match /{collection}/{docId} {
+        allow read, write: if isOwner(uid)
+          && collection in ['courses','tasks','classes','availability',
+                            'availabilityOverrides','studySessions','studyLogs',
+                            'settings','plannerState'];
+        // SF-035: per-collection field whitelist, enum/range checks,
+        // deny hard delete of tasks/courses, studyLogs create-only.
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
+```
+Emulator tests must cover: unauthenticated denied, other-user denied, invalid payloads denied, illegal deletes denied, owner CRUD allowed. Never use test-mode open rules.

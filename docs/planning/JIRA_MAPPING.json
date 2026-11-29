@@ -1,0 +1,597 @@
+{
+  "schema": "studyflow-jira-mapping/1",
+  "status": "pending",
+  "note": "Snapshot of verified Jira identifiers. Jira is authoritative for live status. No tokens or personal data.",
+  "site": null,
+  "cloudId": null,
+  "project": {
+    "key": null,
+    "name": "StudyFlow",
+    "id": null,
+    "type": "Scrum (pending)"
+  },
+  "board": {
+    "id": null,
+    "url": null
+  },
+  "linkType": {
+    "name": "Blocks",
+    "inward": "is blocked by",
+    "outward": "blocks"
+  },
+  "roles": {
+    "M1": {
+      "name": "Team Lead / Core & Auth",
+      "label": "m1",
+      "assignee": null
+    },
+    "M2": {
+      "name": "Academic Management & Analytics",
+      "label": "m2",
+      "assignee": null
+    },
+    "M3": {
+      "name": "Calendar, Availability & Notifications",
+      "label": "m3",
+      "assignee": null
+    },
+    "M4": {
+      "name": "Smart Planner & Engine",
+      "label": "m4",
+      "assignee": null
+    },
+    "M5": {
+      "name": "OCR & Study Tracking",
+      "label": "m5",
+      "assignee": null
+    }
+  },
+  "sprints": {
+    "S0": {
+      "name": "StudyFlow Sprint 0 - Foundation",
+      "start": "2026-11-30",
+      "end": "2026-12-02",
+      "jiraSprintId": null,
+      "state": null
+    },
+    "S1": {
+      "name": "StudyFlow Sprint 1 - Core Features",
+      "start": "2026-12-03",
+      "end": "2026-12-09",
+      "jiraSprintId": null,
+      "state": null
+    },
+    "S2": {
+      "name": "StudyFlow Sprint 2 - Integration & Smart Features",
+      "start": "2026-12-10",
+      "end": "2026-12-15",
+      "jiraSprintId": null,
+      "state": null
+    },
+    "S3": {
+      "name": "StudyFlow Sprint 3 - QA & Release",
+      "start": "2026-12-16",
+      "end": "2026-12-18",
+      "jiraSprintId": null,
+      "state": null
+    }
+  },
+  "tasks": {
+    "SF-001": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M1",
+      "blockedBy": [],
+      "inJiraSprint": false
+    },
+    "SF-002": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-003": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-004": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-005": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-006": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-007": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-001"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-008": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S0",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-002",
+        "SF-003",
+        "SF-004",
+        "SF-005",
+        "SF-006",
+        "SF-007"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-009": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-002",
+        "SF-007",
+        "SF-008"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-010": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-009",
+        "SF-003",
+        "SF-004"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-011": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-008",
+        "SF-003",
+        "SF-002"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-012": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-008",
+        "SF-003",
+        "SF-002",
+        "SF-011"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-013": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-012",
+        "SF-007"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-014": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-008",
+        "SF-004",
+        "SF-011",
+        "SF-002"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-015": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-008",
+        "SF-004",
+        "SF-002"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-016": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-013",
+        "SF-014",
+        "SF-015",
+        "SF-007"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-017": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-008",
+        "SF-004",
+        "SF-005"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-018": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-017",
+        "SF-003",
+        "SF-005"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-019": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-017",
+        "SF-018",
+        "SF-005"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-020": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-006",
+        "SF-007",
+        "SF-008"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-021": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-020",
+        "SF-012",
+        "SF-003"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-022": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-008",
+        "SF-006",
+        "SF-007"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-023": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S1",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-007",
+        "SF-008",
+        "SF-015",
+        "SF-009"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-024": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-019",
+        "SF-012",
+        "SF-014",
+        "SF-015",
+        "SF-002"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-025": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-024",
+        "SF-019",
+        "SF-016",
+        "SF-007"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-026": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-025",
+        "SF-012",
+        "SF-014",
+        "SF-015",
+        "SF-021",
+        "SF-027"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-027": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-012",
+        "SF-022",
+        "SF-002"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-028": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-027",
+        "SF-025",
+        "SF-022"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-029": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-014",
+        "SF-015",
+        "SF-016",
+        "SF-023",
+        "SF-024"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-030": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-029",
+        "SF-026"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-031": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-011",
+        "SF-012",
+        "SF-014",
+        "SF-027"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-032": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-027",
+        "SF-024",
+        "SF-031"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-033": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-013",
+        "SF-016",
+        "SF-025",
+        "SF-031",
+        "SF-032",
+        "SF-009"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-034": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-010",
+        "SF-013",
+        "SF-016",
+        "SF-021",
+        "SF-025",
+        "SF-028",
+        "SF-029",
+        "SF-032",
+        "SF-033"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-035": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S2",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-012",
+        "SF-024",
+        "SF-027",
+        "SF-031"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-036": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M4",
+      "blockedBy": [
+        "SF-026",
+        "SF-028",
+        "SF-035"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-037": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M5",
+      "blockedBy": [
+        "SF-028",
+        "SF-034"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-038": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M3",
+      "blockedBy": [
+        "SF-030",
+        "SF-034"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-039": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M2",
+      "blockedBy": [
+        "SF-032",
+        "SF-034",
+        "SF-035"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-040": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-034",
+        "SF-036",
+        "SF-037",
+        "SF-038",
+        "SF-039"
+      ],
+      "inJiraSprint": false
+    },
+    "SF-041": {
+      "jiraKey": null,
+      "url": null,
+      "sprint": "S3",
+      "owner": "M1",
+      "blockedBy": [
+        "SF-040"
+      ],
+      "inJiraSprint": false
+    }
+  },
+  "links": {
+    "expected": 130,
+    "created": 0,
+    "verified": 0
+  },
+  "setupSummary": [
+    "Jira: pending \u2014 owner is setting up a new dedicated Jira site; no Jira objects referenced by this repo exist yet.",
+    "GitHub: private repo Amr-Heibaa/studyflow created 2026-11-29.",
+    "Flutter scaffold written by hand; not executed in the setup environment (no Flutter SDK). CI is the first real verification.",
+    "android/ and pubspec.lock not generated yet (SF-001 follow-up)."
+  ],
+  "proposedStatuses": [
+    "To Do",
+    "In Progress",
+    "In Review",
+    "Testing",
+    "Done"
+  ]
+}

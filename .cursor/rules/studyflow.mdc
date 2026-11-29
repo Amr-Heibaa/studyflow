@@ -1,0 +1,9 @@
+---
+description: StudyFlow project rules (points to AGENTS.md)
+globs:
+alwaysApply: true
+---
+
+Before any change, read `AGENTS.md` at the repository root and follow it exactly; it is the single source of project rules.
+For a task, read `docs/AI_TASK_WORKFLOW.md`, find the issue in `docs/planning/JIRA_MAPPING.json` / `docs/planning/JIRA_BACKLOG.json`, and open only the relevant docs.
+Do not add or apply rules that conflict with `AGENTS.md`.

@@ -1,0 +1,2154 @@
+{
+  "project": "StudyFlow",
+  "schemaVersion": "1.0",
+  "status": "proposed; no Jira objects created",
+  "timezone": "Africa/Cairo",
+  "internalDeadline": "2026-12-18",
+  "submissionWindow": [
+    "2026-12-19",
+    "2026-12-22"
+  ],
+  "roles": {
+    "M1": "Team Lead / Core & Auth",
+    "M2": "Academic Management & Analytics",
+    "M3": "Calendar, Availability & Notifications",
+    "M4": "Smart Planner & Engine",
+    "M5": "OCR & Study Tracking"
+  },
+  "sprints": [
+    {
+      "id": "S0",
+      "name": "StudyFlow Sprint 0 - Foundation",
+      "start": "2026-11-30",
+      "end": "2026-12-02",
+      "goal": "Runnable Android scaffold, shared contracts, safe Firebase/emulator and integration seams"
+    },
+    {
+      "id": "S1",
+      "name": "StudyFlow Sprint 1 - Core Features",
+      "start": "2026-12-03",
+      "end": "2026-12-09",
+      "goal": "Academic organizer, time management, engine baseline and OCR review"
+    },
+    {
+      "id": "S2",
+      "name": "StudyFlow Sprint 2 - Integration & Smart Features",
+      "start": "2026-12-10",
+      "end": "2026-12-15",
+      "goal": "Complete smart plan, tracking, analytics, reminders and integrated flows"
+    },
+    {
+      "id": "S3",
+      "name": "StudyFlow Sprint 3 - QA & Release",
+      "start": "2026-12-16",
+      "end": "2026-12-18",
+      "goal": "Regression, security, Android verification and submission-ready package"
+    }
+  ],
+  "issues": [
+    {
+      "id": "SF-001",
+      "sprint": "S0",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Initialize repository and verified Flutter Android scaffold",
+      "userStories": [],
+      "waitsFor": [],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Confirm GitHub owner and private repo, toolchain and Android application ID",
+        "Initialize Flutter app and main/develop workflow",
+        "Record tested setup commands, SDK and dependencies",
+        "Configure CI format/analyze/test and repository access"
+      ],
+      "acceptanceCriteria": [
+        "Clean clone runs documented bootstrap",
+        "Flutter scaffold builds or exact local tooling blocker recorded",
+        "CI checks are configured and actual results reported",
+        "No secret or live credential committed"
+      ],
+      "expectedPaths": [
+        "README.md",
+        "pubspec.yaml",
+        ".github/workflows/ci.yml",
+        "docs/GETTING_STARTED.md"
+      ],
+      "stableLabel": "sf-001",
+      "summary": "[SF-001] Initialize repository and verified Flutter Android scaffold",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m1",
+        "sf-001"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-001 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Initialize repository and verified Flutter Android scaffold\n\nImplementation tasks:\n- [ ] Confirm GitHub owner and private repo, toolchain and Android application ID\n- [ ] Initialize Flutter app and main/develop workflow\n- [ ] Record tested setup commands, SDK and dependencies\n- [ ] Configure CI format/analyze/test and repository access\n\nAcceptance criteria:\n- [ ] Clean clone runs documented bootstrap\n- [ ] Flutter scaffold builds or exact local tooling blocker recorded\n- [ ] CI checks are configured and actual results reported\n- [ ] No secret or live credential committed\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- None\n\nExpected code/doc areas:\n- README.md\n- pubspec.yaml\n- .github/workflows/ci.yml\n- docs/GETTING_STARTED.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-002",
+      "sprint": "S0",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Configure Firebase and owner-scoped data foundation",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Confirm Firebase project or use emulators",
+        "Wire Auth/Firestore initialization and dev emulator config",
+        "Define deny-by-default owner scoped rules and indexes",
+        "Document safe local setup"
+      ],
+      "acceptanceCriteria": [
+        "Unauthenticated and cross-user read/write denied in emulator",
+        "App connects to authorized environment or emulator",
+        "No test-mode production rules",
+        "Config requirements documented"
+      ],
+      "expectedPaths": [
+        "lib/main.dart",
+        "lib/core/services/",
+        "firestore.rules",
+        "firestore.indexes.json",
+        "firebase.json"
+      ],
+      "stableLabel": "sf-002",
+      "summary": "[SF-002] Configure Firebase and owner-scoped data foundation",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m1",
+        "sf-002"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-002 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Configure Firebase and owner-scoped data foundation\n\nImplementation tasks:\n- [ ] Confirm Firebase project or use emulators\n- [ ] Wire Auth/Firestore initialization and dev emulator config\n- [ ] Define deny-by-default owner scoped rules and indexes\n- [ ] Document safe local setup\n\nAcceptance criteria:\n- [ ] Unauthenticated and cross-user read/write denied in emulator\n- [ ] App connects to authorized environment or emulator\n- [ ] No test-mode production rules\n- [ ] Config requirements documented\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/main.dart\n- lib/core/services/\n- firestore.rules\n- firestore.indexes.json\n- firebase.json\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-003",
+      "sprint": "S0",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Define shared student, course and task models/contracts",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Implement pure domain models, enum values and date conversion contract",
+        "Define course/task repositories and fixtures",
+        "Review field names with planner/scanner owners",
+        "Write model serialization/validation tests"
+      ],
+      "acceptanceCriteria": [
+        "Models match database spec",
+        "Required/optional fields and enum validation tested",
+        "No Firebase SDK in shared domain models",
+        "Mock repositories available"
+      ],
+      "expectedPaths": [
+        "lib/models/",
+        "lib/features/courses/data/",
+        "lib/features/tasks/data/",
+        "test/models/"
+      ],
+      "stableLabel": "sf-003",
+      "summary": "[SF-003] Define shared student, course and task models/contracts",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m2",
+        "sf-003"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-003 | Owner: M2 (Academic Management & Analytics) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Define shared student, course and task models/contracts\n\nImplementation tasks:\n- [ ] Implement pure domain models, enum values and date conversion contract\n- [ ] Define course/task repositories and fixtures\n- [ ] Review field names with planner/scanner owners\n- [ ] Write model serialization/validation tests\n\nAcceptance criteria:\n- [ ] Models match database spec\n- [ ] Required/optional fields and enum validation tested\n- [ ] No Firebase SDK in shared domain models\n- [ ] Mock repositories available\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/models/\n- lib/features/courses/data/\n- lib/features/tasks/data/\n- test/models/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-004",
+      "sprint": "S0",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Define calendar, availability and settings contracts",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Implement class/time slot/override/settings models",
+        "Establish weekday/minute and local-date semantics",
+        "Provide test fixtures and repository interfaces",
+        "Agree timezone and day-boundary handling"
+      ],
+      "acceptanceCriteria": [
+        "ISO weekday and time ranges validated",
+        "Weekly and override examples round-trip",
+        "Mock availability/calendar interfaces usable by planner",
+        "No duplicate settings model"
+      ],
+      "expectedPaths": [
+        "lib/models/",
+        "lib/features/calendar/",
+        "lib/features/settings/",
+        "test/models/"
+      ],
+      "stableLabel": "sf-004",
+      "summary": "[SF-004] Define calendar, availability and settings contracts",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m3",
+        "sf-004"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-004 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Define calendar, availability and settings contracts\n\nImplementation tasks:\n- [ ] Implement class/time slot/override/settings models\n- [ ] Establish weekday/minute and local-date semantics\n- [ ] Provide test fixtures and repository interfaces\n- [ ] Agree timezone and day-boundary handling\n\nAcceptance criteria:\n- [ ] ISO weekday and time ranges validated\n- [ ] Weekly and override examples round-trip\n- [ ] Mock availability/calendar interfaces usable by planner\n- [ ] No duplicate settings model\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/models/\n- lib/features/calendar/\n- lib/features/settings/\n- test/models/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-005",
+      "sprint": "S0",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Define planner domain interfaces and test fixtures",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Create PlannerInput/PlanResult/TimeSlot/Warning contracts and planner state/session models",
+        "Inject clock and define planner repository contract",
+        "Create deterministic test fixtures, TC-01–18 skeleton with no fake passes"
+      ],
+      "acceptanceCriteria": [
+        "Pure Dart boundary has no Firebase/Widgets import",
+        "Fixtures cover pinned, deadline and shortage",
+        "Unimplemented tests clearly marked, not claimed passing",
+        "M2/M3 contracts reviewed"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/domain/",
+        "lib/models/",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-005",
+      "summary": "[SF-005] Define planner domain interfaces and test fixtures",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m4",
+        "sf-005"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-005 | Owner: M4 (Smart Planner & Engine) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Define planner domain interfaces and test fixtures\n\nImplementation tasks:\n- [ ] Create PlannerInput/PlanResult/TimeSlot/Warning contracts and planner state/session models\n- [ ] Inject clock and define planner repository contract\n- [ ] Create deterministic test fixtures, TC-01–18 skeleton with no fake passes\n\nAcceptance criteria:\n- [ ] Pure Dart boundary has no Firebase/Widgets import\n- [ ] Fixtures cover pinned, deadline and shortage\n- [ ] Unimplemented tests clearly marked, not claimed passing\n- [ ] M2/M3 contracts reviewed\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/features/planner/domain/\n- lib/models/\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-006",
+      "sprint": "S0",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Verify Android OCR and define study log contract",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Run minimal ML Kit Latin recognition spike on Android where available",
+        "Verify image picker permissions and temporary file lifecycle",
+        "Define StudyLog model and tracking repository interface",
+        "Provide sample English announcements and OCR parsing fixtures"
+      ],
+      "acceptanceCriteria": [
+        "Actual OCR smoke result or explicit device blocker recorded",
+        "No image cloud upload",
+        "Stable log identity contract documented",
+        "Parser fixtures cover absent/ambiguous deadlines"
+      ],
+      "expectedPaths": [
+        "lib/features/scanner/",
+        "lib/features/study_tracking/",
+        "lib/models/",
+        "test/scanner/"
+      ],
+      "stableLabel": "sf-006",
+      "summary": "[SF-006] Verify Android OCR and define study log contract",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m5",
+        "sf-006"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-006 | Owner: M5 (OCR & Study Tracking) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Verify Android OCR and define study log contract\n\nImplementation tasks:\n- [ ] Run minimal ML Kit Latin recognition spike on Android where available\n- [ ] Verify image picker permissions and temporary file lifecycle\n- [ ] Define StudyLog model and tracking repository interface\n- [ ] Provide sample English announcements and OCR parsing fixtures\n\nAcceptance criteria:\n- [ ] Actual OCR smoke result or explicit device blocker recorded\n- [ ] No image cloud upload\n- [ ] Stable log identity contract documented\n- [ ] Parser fixtures cover absent/ambiguous deadlines\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/features/scanner/\n- lib/features/study_tracking/\n- lib/models/\n- test/scanner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-007",
+      "sprint": "S0",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Implement shared app shell, theme and auth navigation seam",
+      "userStories": [],
+      "waitsFor": [
+        "SF-001"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Create Material 3 light/dark/system theme and shared components",
+        "Build navigation with five tabs and AuthGate placeholder",
+        "Provide loading/empty/error and confirmation components",
+        "Add placeholder routes for feature owners"
+      ],
+      "acceptanceCriteria": [
+        "Home/Courses/Tasks/Calendar/Planner destinations work",
+        "Themes and shared tokens match V1.2",
+        "Widgets use placeholders without claiming features implemented",
+        "Theme/widget tests pass"
+      ],
+      "expectedPaths": [
+        "lib/app/",
+        "lib/core/theme/",
+        "lib/core/widgets/",
+        "test/widgets/"
+      ],
+      "stableLabel": "sf-007",
+      "summary": "[SF-007] Implement shared app shell, theme and auth navigation seam",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m1",
+        "sf-007"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-007 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Implement shared app shell, theme and auth navigation seam\n\nImplementation tasks:\n- [ ] Create Material 3 light/dark/system theme and shared components\n- [ ] Build navigation with five tabs and AuthGate placeholder\n- [ ] Provide loading/empty/error and confirmation components\n- [ ] Add placeholder routes for feature owners\n\nAcceptance criteria:\n- [ ] Home/Courses/Tasks/Calendar/Planner destinations work\n- [ ] Themes and shared tokens match V1.2\n- [ ] Widgets use placeholders without claiming features implemented\n- [ ] Theme/widget tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-001: Initialize repository and verified Flutter Android scaffold\n\nExpected code/doc areas:\n- lib/app/\n- lib/core/theme/\n- lib/core/widgets/\n- test/widgets/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-008",
+      "sprint": "S0",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Review shared contracts and publish foundation baseline",
+      "userStories": [],
+      "waitsFor": [
+        "SF-002",
+        "SF-003",
+        "SF-004",
+        "SF-005",
+        "SF-006",
+        "SF-007"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Reconcile shared models and repository interfaces without duplicate definitions",
+        "Add AI instructions/docs and clean-clone setup",
+        "Review code/CI with all owners",
+        "Merge foundation into develop after review"
+      ],
+      "acceptanceCriteria": [
+        "Five owners can identify entry points and data contracts",
+        "Dependency and branch workflow documented",
+        "No unresolved shared model conflicts",
+        "Verified or explicitly blocked foundation gate"
+      ],
+      "expectedPaths": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "docs/",
+        "lib/models/",
+        ".github/"
+      ],
+      "stableLabel": "sf-008",
+      "summary": "[SF-008] Review shared contracts and publish foundation baseline",
+      "labels": [
+        "studyflow",
+        "s0",
+        "m1",
+        "sf-008"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-008 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S0\nUser stories: Foundation / QA / Delivery\n\nObjective: Review shared contracts and publish foundation baseline\n\nImplementation tasks:\n- [ ] Reconcile shared models and repository interfaces without duplicate definitions\n- [ ] Add AI instructions/docs and clean-clone setup\n- [ ] Review code/CI with all owners\n- [ ] Merge foundation into develop after review\n\nAcceptance criteria:\n- [ ] Five owners can identify entry points and data contracts\n- [ ] Dependency and branch workflow documented\n- [ ] No unresolved shared model conflicts\n- [ ] Verified or explicitly blocked foundation gate\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-002: Configure Firebase and owner-scoped data foundation\n- SF-003: Define shared student, course and task models/contracts\n- SF-004: Define calendar, availability and settings contracts\n- SF-005: Define planner domain interfaces and test fixtures\n- SF-006: Verify Android OCR and define study log contract\n- SF-007: Implement shared app shell, theme and auth navigation seam\n\nExpected code/doc areas:\n- AGENTS.md\n- CLAUDE.md\n- docs/\n- lib/models/\n- .github/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-009",
+      "sprint": "S1",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Implement email registration, login and logout",
+      "userStories": [
+        "US-01",
+        "US-02"
+      ],
+      "waitsFor": [
+        "SF-002",
+        "SF-007",
+        "SF-008"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Integrate Firebase Auth email/password and Riverpod auth stream",
+        "Validate email/password and surface safe errors",
+        "Create profile/default settings/planner state for new user idempotently",
+        "Route login/register/logout via AuthGate and dispose user state"
+      ],
+      "acceptanceCriteria": [
+        "New account starts empty",
+        "Valid login/logout and invalid credential errors handled",
+        "Switching users does not leak state",
+        "Emulator auth tests and UI validation tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/auth/",
+        "lib/app/auth_gate.dart",
+        "test/auth/"
+      ],
+      "stableLabel": "sf-009",
+      "summary": "[SF-009] Implement email registration, login and logout",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m1",
+        "sf-009"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-009 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S1\nUser stories: US-01, US-02\n\nObjective: Implement email registration, login and logout\n\nImplementation tasks:\n- [ ] Integrate Firebase Auth email/password and Riverpod auth stream\n- [ ] Validate email/password and surface safe errors\n- [ ] Create profile/default settings/planner state for new user idempotently\n- [ ] Route login/register/logout via AuthGate and dispose user state\n\nAcceptance criteria:\n- [ ] New account starts empty\n- [ ] Valid login/logout and invalid credential errors handled\n- [ ] Switching users does not leak state\n- [ ] Emulator auth tests and UI validation tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-002: Configure Firebase and owner-scoped data foundation\n- SF-007: Implement shared app shell, theme and auth navigation seam\n- SF-008: Review shared contracts and publish foundation baseline\n\nExpected code/doc areas:\n- lib/features/auth/\n- lib/app/auth_gate.dart\n- test/auth/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-010",
+      "sprint": "S1",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Implement profile and first-time setup flow",
+      "userStories": [
+        "US-03"
+      ],
+      "waitsFor": [
+        "SF-009",
+        "SF-003",
+        "SF-004"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Implement profile edit and optional university",
+        "Implement skippable onboarding steps for course/availability/preferences using shared interfaces",
+        "Persist completion and allow later setup",
+        "Do not seed demo data"
+      ],
+      "acceptanceCriteria": [
+        "Profile is editable and owner scoped",
+        "Skip routes to main shell",
+        "Incomplete setup blocks only plan generation when needed",
+        "Returning student is not forced through completed onboarding"
+      ],
+      "expectedPaths": [
+        "lib/features/profile/",
+        "lib/features/onboarding/",
+        "lib/features/auth/"
+      ],
+      "stableLabel": "sf-010",
+      "summary": "[SF-010] Implement profile and first-time setup flow",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m1",
+        "sf-010"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-010 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S1\nUser stories: US-03\n\nObjective: Implement profile and first-time setup flow\n\nImplementation tasks:\n- [ ] Implement profile edit and optional university\n- [ ] Implement skippable onboarding steps for course/availability/preferences using shared interfaces\n- [ ] Persist completion and allow later setup\n- [ ] Do not seed demo data\n\nAcceptance criteria:\n- [ ] Profile is editable and owner scoped\n- [ ] Skip routes to main shell\n- [ ] Incomplete setup blocks only plan generation when needed\n- [ ] Returning student is not forced through completed onboarding\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-009: Implement email registration, login and logout\n- SF-003: Define shared student, course and task models/contracts\n- SF-004: Define calendar, availability and settings contracts\n\nExpected code/doc areas:\n- lib/features/profile/\n- lib/features/onboarding/\n- lib/features/auth/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-011",
+      "sprint": "S1",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Implement course repository and management screens",
+      "userStories": [
+        "US-04",
+        "US-06"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-003",
+        "SF-002"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Implement owner-scoped course stream and add/edit/archive/restore",
+        "Validate course fields and enum values",
+        "Use shared form/card widgets",
+        "Update revision on course changes affecting planner"
+      ],
+      "acceptanceCriteria": [
+        "Course CRUD/archive/restore works without losing history",
+        "Archived courses excluded from active lists",
+        "Invalid input rejected",
+        "Repository and widget tests cover owner and archive behavior"
+      ],
+      "expectedPaths": [
+        "lib/features/courses/",
+        "test/courses/"
+      ],
+      "stableLabel": "sf-011",
+      "summary": "[SF-011] Implement course repository and management screens",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m2",
+        "sf-011"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-011 | Owner: M2 (Academic Management & Analytics) | Sprint: S1\nUser stories: US-04, US-06\n\nObjective: Implement course repository and management screens\n\nImplementation tasks:\n- [ ] Implement owner-scoped course stream and add/edit/archive/restore\n- [ ] Validate course fields and enum values\n- [ ] Use shared form/card widgets\n- [ ] Update revision on course changes affecting planner\n\nAcceptance criteria:\n- [ ] Course CRUD/archive/restore works without losing history\n- [ ] Archived courses excluded from active lists\n- [ ] Invalid input rejected\n- [ ] Repository and widget tests cover owner and archive behavior\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-003: Define shared student, course and task models/contracts\n- SF-002: Configure Firebase and owner-scoped data foundation\n\nExpected code/doc areas:\n- lib/features/courses/\n- test/courses/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-012",
+      "sprint": "S1",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Implement academic task repository and transactional CRUD",
+      "userStories": [
+        "US-07",
+        "US-08",
+        "US-09"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-003",
+        "SF-002",
+        "SF-011"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Implement create/edit/soft-delete/complete task and reactive streams",
+        "Validate active course, positive duration, timestamps and enums",
+        "Derive overdue using current time",
+        "Increment inputRevision atomically on planning changes"
+      ],
+      "acceptanceCriteria": [
+        "Valid task saved to owner path",
+        "Overdue uses exact deadline timestamp",
+        "Soft deletion preserves study history",
+        "Completion separate from session status",
+        "Invalid task rejected",
+        "Repository tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/tasks/data/",
+        "lib/features/tasks/domain/",
+        "firestore.rules",
+        "test/tasks/"
+      ],
+      "stableLabel": "sf-012",
+      "summary": "[SF-012] Implement academic task repository and transactional CRUD",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m2",
+        "sf-012"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-012 | Owner: M2 (Academic Management & Analytics) | Sprint: S1\nUser stories: US-07, US-08, US-09\n\nObjective: Implement academic task repository and transactional CRUD\n\nImplementation tasks:\n- [ ] Implement create/edit/soft-delete/complete task and reactive streams\n- [ ] Validate active course, positive duration, timestamps and enums\n- [ ] Derive overdue using current time\n- [ ] Increment inputRevision atomically on planning changes\n\nAcceptance criteria:\n- [ ] Valid task saved to owner path\n- [ ] Overdue uses exact deadline timestamp\n- [ ] Soft deletion preserves study history\n- [ ] Completion separate from session status\n- [ ] Invalid task rejected\n- [ ] Repository tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-003: Define shared student, course and task models/contracts\n- SF-002: Configure Firebase and owner-scoped data foundation\n- SF-011: Implement course repository and management screens\n\nExpected code/doc areas:\n- lib/features/tasks/data/\n- lib/features/tasks/domain/\n- firestore.rules\n- test/tasks/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-013",
+      "sprint": "S1",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Implement task list, details, forms, search and filters",
+      "userStories": [
+        "US-07",
+        "US-08",
+        "US-09",
+        "US-10"
+      ],
+      "waitsFor": [
+        "SF-012",
+        "SF-007"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S10–S12 using shared repository/controller",
+        "Support types, priorities, dates, estimated duration and editable status",
+        "Search/filter active tasks by text/course/type/status/priority",
+        "Wire scanner entry and completion confirmation"
+      ],
+      "acceptanceCriteria": [
+        "Task changes reactively shown",
+        "Forms handle required values and errors",
+        "Combined filters and search correct",
+        "Delete/complete confirmed",
+        "Dark mode and empty state tested"
+      ],
+      "expectedPaths": [
+        "lib/features/tasks/presentation/",
+        "lib/features/tasks/providers/",
+        "test/tasks/"
+      ],
+      "stableLabel": "sf-013",
+      "summary": "[SF-013] Implement task list, details, forms, search and filters",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m2",
+        "sf-013"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-013 | Owner: M2 (Academic Management & Analytics) | Sprint: S1\nUser stories: US-07, US-08, US-09, US-10\n\nObjective: Implement task list, details, forms, search and filters\n\nImplementation tasks:\n- [ ] Build S10–S12 using shared repository/controller\n- [ ] Support types, priorities, dates, estimated duration and editable status\n- [ ] Search/filter active tasks by text/course/type/status/priority\n- [ ] Wire scanner entry and completion confirmation\n\nAcceptance criteria:\n- [ ] Task changes reactively shown\n- [ ] Forms handle required values and errors\n- [ ] Combined filters and search correct\n- [ ] Delete/complete confirmed\n- [ ] Dark mode and empty state tested\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-007: Implement shared app shell, theme and auth navigation seam\n\nExpected code/doc areas:\n- lib/features/tasks/presentation/\n- lib/features/tasks/providers/\n- test/tasks/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-014",
+      "sprint": "S1",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Implement recurring timetable repository and class forms",
+      "userStories": [
+        "US-11"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-004",
+        "SF-011",
+        "SF-002"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Create/add/edit/delete recurring lecture/tutorial/lab",
+        "Validate ISO weekday, start/end minute and conflicts",
+        "Update planner input revision",
+        "Render S14 form with optional location"
+      ],
+      "acceptanceCriteria": [
+        "Class CRUD works",
+        "Invalid or overlapping academic class rejected",
+        "Recurring instances respect local weekday",
+        "Change visible to calendar and planner input"
+      ],
+      "expectedPaths": [
+        "lib/features/calendar/data/",
+        "lib/features/calendar/presentation/screens/",
+        "test/calendar/"
+      ],
+      "stableLabel": "sf-014",
+      "summary": "[SF-014] Implement recurring timetable repository and class forms",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m3",
+        "sf-014"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-014 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S1\nUser stories: US-11\n\nObjective: Implement recurring timetable repository and class forms\n\nImplementation tasks:\n- [ ] Create/add/edit/delete recurring lecture/tutorial/lab\n- [ ] Validate ISO weekday, start/end minute and conflicts\n- [ ] Update planner input revision\n- [ ] Render S14 form with optional location\n\nAcceptance criteria:\n- [ ] Class CRUD works\n- [ ] Invalid or overlapping academic class rejected\n- [ ] Recurring instances respect local weekday\n- [ ] Change visible to calendar and planner input\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-004: Define calendar, availability and settings contracts\n- SF-011: Implement course repository and management screens\n- SF-002: Configure Firebase and owner-scoped data foundation\n\nExpected code/doc areas:\n- lib/features/calendar/data/\n- lib/features/calendar/presentation/screens/\n- test/calendar/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-015",
+      "sprint": "S1",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Implement weekly availability and dated overrides",
+      "userStories": [
+        "US-13",
+        "US-14"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-004",
+        "SF-002"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Implement multi-slot weekly editor, date-specific replacement and blocked slots",
+        "Normalize/validate intervals",
+        "Persist settings for session/break and daily limit via shared repository",
+        "Bump inputRevision atomically"
+      ],
+      "acceptanceCriteria": [
+        "Weekly and override data round-trip",
+        "Explicit empty override means unavailable that day",
+        "Overlaps merged or clearly validated",
+        "Day budget and preference bounds tested",
+        "Planner receives same data"
+      ],
+      "expectedPaths": [
+        "lib/features/calendar/",
+        "lib/features/settings/data/",
+        "lib/features/planner/presentation/",
+        "test/calendar/"
+      ],
+      "stableLabel": "sf-015",
+      "summary": "[SF-015] Implement weekly availability and dated overrides",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m3",
+        "sf-015"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-015 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S1\nUser stories: US-13, US-14\n\nObjective: Implement weekly availability and dated overrides\n\nImplementation tasks:\n- [ ] Implement multi-slot weekly editor, date-specific replacement and blocked slots\n- [ ] Normalize/validate intervals\n- [ ] Persist settings for session/break and daily limit via shared repository\n- [ ] Bump inputRevision atomically\n\nAcceptance criteria:\n- [ ] Weekly and override data round-trip\n- [ ] Explicit empty override means unavailable that day\n- [ ] Overlaps merged or clearly validated\n- [ ] Day budget and preference bounds tested\n- [ ] Planner receives same data\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-004: Define calendar, availability and settings contracts\n- SF-002: Configure Firebase and owner-scoped data foundation\n\nExpected code/doc areas:\n- lib/features/calendar/\n- lib/features/settings/data/\n- lib/features/planner/presentation/\n- test/calendar/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-016",
+      "sprint": "S1",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Implement daily detail and weekly academic calendar",
+      "userStories": [
+        "US-12"
+      ],
+      "waitsFor": [
+        "SF-013",
+        "SF-014",
+        "SF-015",
+        "SF-007"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Render S13 with daily/weekly views",
+        "Expand class recurrence and show task deadlines, blocked periods and planner session input seam",
+        "Provide event details/navigation and empty states"
+      ],
+      "acceptanceCriteria": [
+        "Calendar displays correct day/week and time-zone placement",
+        "Task/course changes update reactively",
+        "No duplicate event data",
+        "Planner sessions can be supplied through mock provider until integration"
+      ],
+      "expectedPaths": [
+        "lib/features/calendar/presentation/",
+        "lib/features/calendar/providers/",
+        "test/calendar/"
+      ],
+      "stableLabel": "sf-016",
+      "summary": "[SF-016] Implement daily detail and weekly academic calendar",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m3",
+        "sf-016"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-016 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S1\nUser stories: US-12\n\nObjective: Implement daily detail and weekly academic calendar\n\nImplementation tasks:\n- [ ] Render S13 with daily/weekly views\n- [ ] Expand class recurrence and show task deadlines, blocked periods and planner session input seam\n- [ ] Provide event details/navigation and empty states\n\nAcceptance criteria:\n- [ ] Calendar displays correct day/week and time-zone placement\n- [ ] Task/course changes update reactively\n- [ ] No duplicate event data\n- [ ] Planner sessions can be supplied through mock provider until integration\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-013: Implement task list, details, forms, search and filters\n- SF-014: Implement recurring timetable repository and class forms\n- SF-015: Implement weekly availability and dated overrides\n- SF-007: Implement shared app shell, theme and auth navigation seam\n\nExpected code/doc areas:\n- lib/features/calendar/presentation/\n- lib/features/calendar/providers/\n- test/calendar/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-017",
+      "sprint": "S1",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Implement free-time and conflict validation engine",
+      "userStories": [
+        "US-15",
+        "US-19"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-004",
+        "SF-005"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Generate seven local calendar days",
+        "Merge availability and overrides, subtract classes/busy/past time and day budget",
+        "Validate breaks, overlap, deadline and manual session move",
+        "Use explicit injected clock"
+      ],
+      "acceptanceCriteria": [
+        "TC-02/04/06/09/18 and overlap/day-boundary cases pass",
+        "Pure Dart, no side effects",
+        "Slots sorted and non-overlapping",
+        "Invalid manual moves return actionable reasons"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/domain/engine/time_slot_generator.dart",
+        "lib/features/planner/domain/engine/conflict_validator.dart",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-017",
+      "summary": "[SF-017] Implement free-time and conflict validation engine",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m4",
+        "sf-017"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-017 | Owner: M4 (Smart Planner & Engine) | Sprint: S1\nUser stories: US-15, US-19\n\nObjective: Implement free-time and conflict validation engine\n\nImplementation tasks:\n- [ ] Generate seven local calendar days\n- [ ] Merge availability and overrides, subtract classes/busy/past time and day budget\n- [ ] Validate breaks, overlap, deadline and manual session move\n- [ ] Use explicit injected clock\n\nAcceptance criteria:\n- [ ] TC-02/04/06/09/18 and overlap/day-boundary cases pass\n- [ ] Pure Dart, no side effects\n- [ ] Slots sorted and non-overlapping\n- [ ] Invalid manual moves return actionable reasons\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-004: Define calendar, availability and settings contracts\n- SF-005: Define planner domain interfaces and test fixtures\n\nExpected code/doc areas:\n- lib/features/planner/domain/engine/time_slot_generator.dart\n- lib/features/planner/domain/engine/conflict_validator.dart\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-018",
+      "sprint": "S1",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Implement hybrid scoring and deadline protection",
+      "userStories": [
+        "US-16",
+        "US-17"
+      ],
+      "waitsFor": [
+        "SF-017",
+        "SF-003",
+        "SF-005"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Calculate urgency, user priority, course difficulty and workload pressure",
+        "Implement deadline-feasibility lookahead and deterministic ties",
+        "Protect partial time for urgent tasks",
+        "Generate explanations"
+      ],
+      "acceptanceCriteria": [
+        "Score bounds and thresholds tested",
+        "Urgent 90-minute quiz beats later project when capacity is last opportunity",
+        "Partial feasible time used",
+        "Future horizon distinguished from actual missed deadline"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/domain/engine/priority_calculator.dart",
+        "lib/features/planner/domain/engine/deadline_protector.dart",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-018",
+      "summary": "[SF-018] Implement hybrid scoring and deadline protection",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m4",
+        "sf-018"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-018 | Owner: M4 (Smart Planner & Engine) | Sprint: S1\nUser stories: US-16, US-17\n\nObjective: Implement hybrid scoring and deadline protection\n\nImplementation tasks:\n- [ ] Calculate urgency, user priority, course difficulty and workload pressure\n- [ ] Implement deadline-feasibility lookahead and deterministic ties\n- [ ] Protect partial time for urgent tasks\n- [ ] Generate explanations\n\nAcceptance criteria:\n- [ ] Score bounds and thresholds tested\n- [ ] Urgent 90-minute quiz beats later project when capacity is last opportunity\n- [ ] Partial feasible time used\n- [ ] Future horizon distinguished from actual missed deadline\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-017: Implement free-time and conflict validation engine\n- SF-003: Define shared student, course and task models/contracts\n- SF-005: Define planner domain interfaces and test fixtures\n\nExpected code/doc areas:\n- lib/features/planner/domain/engine/priority_calculator.dart\n- lib/features/planner/domain/engine/deadline_protector.dart\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-019",
+      "sprint": "S1",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Implement initial pure Dart rolling study plan generator",
+      "userStories": [
+        "US-15",
+        "US-17"
+      ],
+      "waitsFor": [
+        "SF-017",
+        "SF-018",
+        "SF-005"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Allocate session durations within constraints, daily budget and breaks",
+        "Handle short final sessions, pinned valid/invalid reservations, no-time and insufficient-capacity warnings",
+        "Return proposed sessions/explanations without writes"
+      ],
+      "acceptanceCriteria": [
+        "TC-01/03/05/10/11/14/15/17 pass",
+        "No session after deadline or over remaining work",
+        "Completed history not modified",
+        "Engine deterministic with fixed clock",
+        "No writes to Firestore"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/domain/engine/scheduling_engine.dart",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-019",
+      "summary": "[SF-019] Implement initial pure Dart rolling study plan generator",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m4",
+        "sf-019"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-019 | Owner: M4 (Smart Planner & Engine) | Sprint: S1\nUser stories: US-15, US-17\n\nObjective: Implement initial pure Dart rolling study plan generator\n\nImplementation tasks:\n- [ ] Allocate session durations within constraints, daily budget and breaks\n- [ ] Handle short final sessions, pinned valid/invalid reservations, no-time and insufficient-capacity warnings\n- [ ] Return proposed sessions/explanations without writes\n\nAcceptance criteria:\n- [ ] TC-01/03/05/10/11/14/15/17 pass\n- [ ] No session after deadline or over remaining work\n- [ ] Completed history not modified\n- [ ] Engine deterministic with fixed clock\n- [ ] No writes to Firestore\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-017: Implement free-time and conflict validation engine\n- SF-018: Implement hybrid scoring and deadline protection\n- SF-005: Define planner domain interfaces and test fixtures\n\nExpected code/doc areas:\n- lib/features/planner/domain/engine/scheduling_engine.dart\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-020",
+      "sprint": "S1",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Implement English image capture and on-device OCR",
+      "userStories": [
+        "US-20",
+        "US-21",
+        "US-23"
+      ],
+      "waitsFor": [
+        "SF-006",
+        "SF-007",
+        "SF-008"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S19 camera/gallery flow, image preview, permission and error states",
+        "Use ML Kit Latin text recognizer",
+        "Dispose recognizer and temp images created by app",
+        "Support unreadable image recovery"
+      ],
+      "acceptanceCriteria": [
+        "Camera/gallery success and cancel handled",
+        "Actual English OCR on supported Android",
+        "No raw image stored or uploaded",
+        "Original gallery image untouched",
+        "Error states tested"
+      ],
+      "expectedPaths": [
+        "lib/features/scanner/data/",
+        "lib/features/scanner/presentation/",
+        "test/scanner/"
+      ],
+      "stableLabel": "sf-020",
+      "summary": "[SF-020] Implement English image capture and on-device OCR",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m5",
+        "sf-020"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-020 | Owner: M5 (OCR & Study Tracking) | Sprint: S1\nUser stories: US-20, US-21, US-23\n\nObjective: Implement English image capture and on-device OCR\n\nImplementation tasks:\n- [ ] Build S19 camera/gallery flow, image preview, permission and error states\n- [ ] Use ML Kit Latin text recognizer\n- [ ] Dispose recognizer and temp images created by app\n- [ ] Support unreadable image recovery\n\nAcceptance criteria:\n- [ ] Camera/gallery success and cancel handled\n- [ ] Actual English OCR on supported Android\n- [ ] No raw image stored or uploaded\n- [ ] Original gallery image untouched\n- [ ] Error states tested\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-006: Verify Android OCR and define study log contract\n- SF-007: Implement shared app shell, theme and auth navigation seam\n- SF-008: Review shared contracts and publish foundation baseline\n\nExpected code/doc areas:\n- lib/features/scanner/data/\n- lib/features/scanner/presentation/\n- test/scanner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-021",
+      "sprint": "S1",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Implement Dart single-task parsing and editable review",
+      "userStories": [
+        "US-21",
+        "US-22",
+        "US-23"
+      ],
+      "waitsFor": [
+        "SF-020",
+        "SF-012",
+        "SF-003"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Parse title/course/type/deadline/description when explicit",
+        "Flag ambiguous or missing fields",
+        "Build S20 review with required student duration and priority",
+        "Confirm save through shared TaskRepository and source=ocr"
+      ],
+      "acceptanceCriteria": [
+        "Single task only",
+        "No invented deadline/course",
+        "Review edits saved exactly once on confirmation",
+        "Cancel saves nothing",
+        "Task appears in Tasks/Calendar input",
+        "Parser fixtures pass"
+      ],
+      "expectedPaths": [
+        "lib/features/scanner/domain/",
+        "lib/features/scanner/providers/",
+        "lib/features/scanner/presentation/",
+        "test/scanner/"
+      ],
+      "stableLabel": "sf-021",
+      "summary": "[SF-021] Implement Dart single-task parsing and editable review",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m5",
+        "sf-021"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-021 | Owner: M5 (OCR & Study Tracking) | Sprint: S1\nUser stories: US-21, US-22, US-23\n\nObjective: Implement Dart single-task parsing and editable review\n\nImplementation tasks:\n- [ ] Parse title/course/type/deadline/description when explicit\n- [ ] Flag ambiguous or missing fields\n- [ ] Build S20 review with required student duration and priority\n- [ ] Confirm save through shared TaskRepository and source=ocr\n\nAcceptance criteria:\n- [ ] Single task only\n- [ ] No invented deadline/course\n- [ ] Review edits saved exactly once on confirmation\n- [ ] Cancel saves nothing\n- [ ] Task appears in Tasks/Calendar input\n- [ ] Parser fixtures pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-020: Implement English image capture and on-device OCR\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-003: Define shared student, course and task models/contracts\n\nExpected code/doc areas:\n- lib/features/scanner/domain/\n- lib/features/scanner/providers/\n- lib/features/scanner/presentation/\n- test/scanner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-022",
+      "sprint": "S1",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Implement timer controller and manual study log input seam",
+      "userStories": [
+        "US-24",
+        "US-25"
+      ],
+      "waitsFor": [
+        "SF-008",
+        "SF-006",
+        "SF-007"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Implement injected-clock timer start/pause/resume/finish and lifecycle handling",
+        "Build S21/S22 with task/course selection and validation",
+        "Use mock log repository initially",
+        "Ensure duplicate finish cannot create repeated save request"
+      ],
+      "acceptanceCriteria": [
+        "Timer reflects elapsed time across lifecycle changes",
+        "Manual duration >0",
+        "Cancel does not record",
+        "Explicit finish produces one log command",
+        "Unit/widget tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/study_tracking/providers/",
+        "lib/features/study_tracking/presentation/",
+        "test/study_tracking/"
+      ],
+      "stableLabel": "sf-022",
+      "summary": "[SF-022] Implement timer controller and manual study log input seam",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m5",
+        "sf-022"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-022 | Owner: M5 (OCR & Study Tracking) | Sprint: S1\nUser stories: US-24, US-25\n\nObjective: Implement timer controller and manual study log input seam\n\nImplementation tasks:\n- [ ] Implement injected-clock timer start/pause/resume/finish and lifecycle handling\n- [ ] Build S21/S22 with task/course selection and validation\n- [ ] Use mock log repository initially\n- [ ] Ensure duplicate finish cannot create repeated save request\n\nAcceptance criteria:\n- [ ] Timer reflects elapsed time across lifecycle changes\n- [ ] Manual duration >0\n- [ ] Cancel does not record\n- [ ] Explicit finish produces one log command\n- [ ] Unit/widget tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-006: Verify Android OCR and define study log contract\n- SF-007: Implement shared app shell, theme and auth navigation seam\n\nExpected code/doc areas:\n- lib/features/study_tracking/providers/\n- lib/features/study_tracking/presentation/\n- test/study_tracking/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-023",
+      "sprint": "S1",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Build settings and theme controls",
+      "userStories": [
+        "US-33",
+        "US-34"
+      ],
+      "waitsFor": [
+        "SF-007",
+        "SF-008",
+        "SF-015",
+        "SF-009"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Build S25 settings, theme mode persistence and navigation to availability/notifications",
+        "Coordinate shared preferences with M3",
+        "Add loading/error state and sign-out access"
+      ],
+      "acceptanceCriteria": [
+        "Light/dark/system toggle persists",
+        "Settings use shared model and owner state",
+        "Planning-affecting edits update revision through correct repository",
+        "No duplicate settings document"
+      ],
+      "expectedPaths": [
+        "lib/features/settings/",
+        "lib/core/theme/",
+        "test/settings/"
+      ],
+      "stableLabel": "sf-023",
+      "summary": "[SF-023] Build settings and theme controls",
+      "labels": [
+        "studyflow",
+        "s1",
+        "m1",
+        "sf-023"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-023 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S1\nUser stories: US-33, US-34\n\nObjective: Build settings and theme controls\n\nImplementation tasks:\n- [ ] Build S25 settings, theme mode persistence and navigation to availability/notifications\n- [ ] Coordinate shared preferences with M3\n- [ ] Add loading/error state and sign-out access\n\nAcceptance criteria:\n- [ ] Light/dark/system toggle persists\n- [ ] Settings use shared model and owner state\n- [ ] Planning-affecting edits update revision through correct repository\n- [ ] No duplicate settings document\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-007: Implement shared app shell, theme and auth navigation seam\n- SF-008: Review shared contracts and publish foundation baseline\n- SF-015: Implement weekly availability and dated overrides\n- SF-009: Implement email registration, login and logout\n\nExpected code/doc areas:\n- lib/features/settings/\n- lib/core/theme/\n- test/settings/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-024",
+      "sprint": "S2",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Implement atomic planner repository and proposal revision checks",
+      "userStories": [
+        "US-18"
+      ],
+      "waitsFor": [
+        "SF-019",
+        "SF-012",
+        "SF-014",
+        "SF-015",
+        "SF-002"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Wire plan streams and planner state",
+        "Compare expected inputRevision and planRevision inside transaction",
+        "Revalidate current time and constraints before accept",
+        "Replace future planned sessions only, preserve completed/history",
+        "Reject stale proposal and surface errors"
+      ],
+      "acceptanceCriteria": [
+        "TC-12/16 pass including stale revision",
+        "Reject leaves accepted plan unchanged",
+        "Accepted plan stored atomically",
+        "No persistent remaining-work decrement from planning",
+        "Emulator repository tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/data/",
+        "lib/features/planner/providers/",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-024",
+      "summary": "[SF-024] Implement atomic planner repository and proposal revision checks",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m4",
+        "sf-024"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-024 | Owner: M4 (Smart Planner & Engine) | Sprint: S2\nUser stories: US-18\n\nObjective: Implement atomic planner repository and proposal revision checks\n\nImplementation tasks:\n- [ ] Wire plan streams and planner state\n- [ ] Compare expected inputRevision and planRevision inside transaction\n- [ ] Revalidate current time and constraints before accept\n- [ ] Replace future planned sessions only, preserve completed/history\n- [ ] Reject stale proposal and surface errors\n\nAcceptance criteria:\n- [ ] TC-12/16 pass including stale revision\n- [ ] Reject leaves accepted plan unchanged\n- [ ] Accepted plan stored atomically\n- [ ] No persistent remaining-work decrement from planning\n- [ ] Emulator repository tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-019: Implement initial pure Dart rolling study plan generator\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-014: Implement recurring timetable repository and class forms\n- SF-015: Implement weekly availability and dated overrides\n- SF-002: Configure Firebase and owner-scoped data foundation\n\nExpected code/doc areas:\n- lib/features/planner/data/\n- lib/features/planner/providers/\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-025",
+      "sprint": "S2",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Implement planner screens, review and session move workflow",
+      "userStories": [
+        "US-15",
+        "US-17",
+        "US-18",
+        "US-19"
+      ],
+      "waitsFor": [
+        "SF-024",
+        "SF-019",
+        "SF-016",
+        "SF-007"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S16–S18 plan/day list, warnings, reasons and comparison",
+        "Allow manual move with conflict validation",
+        "Revalidate pinned sessions",
+        "Accept/reject explicit",
+        "Link session to timer seam"
+      ],
+      "acceptanceCriteria": [
+        "Seven-day plan displayed",
+        "Invalid move rejected with reason",
+        "Pinned change produces proposal",
+        "Accept/reject correct",
+        "Empty/infeasible setup handled",
+        "UI matches prototype"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/presentation/",
+        "lib/features/planner/providers/",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-025",
+      "summary": "[SF-025] Implement planner screens, review and session move workflow",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m4",
+        "sf-025"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-025 | Owner: M4 (Smart Planner & Engine) | Sprint: S2\nUser stories: US-15, US-17, US-18, US-19\n\nObjective: Implement planner screens, review and session move workflow\n\nImplementation tasks:\n- [ ] Build S16–S18 plan/day list, warnings, reasons and comparison\n- [ ] Allow manual move with conflict validation\n- [ ] Revalidate pinned sessions\n- [ ] Accept/reject explicit\n- [ ] Link session to timer seam\n\nAcceptance criteria:\n- [ ] Seven-day plan displayed\n- [ ] Invalid move rejected with reason\n- [ ] Pinned change produces proposal\n- [ ] Accept/reject correct\n- [ ] Empty/infeasible setup handled\n- [ ] UI matches prototype\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-024: Implement atomic planner repository and proposal revision checks\n- SF-019: Implement initial pure Dart rolling study plan generator\n- SF-016: Implement daily detail and weekly academic calendar\n- SF-007: Implement shared app shell, theme and auth navigation seam\n\nExpected code/doc areas:\n- lib/features/planner/presentation/\n- lib/features/planner/providers/\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-026",
+      "sprint": "S2",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Wire adaptive replanning triggers and regression tests",
+      "userStories": [
+        "US-18",
+        "US-19"
+      ],
+      "waitsFor": [
+        "SF-025",
+        "SF-012",
+        "SF-014",
+        "SF-015",
+        "SF-021",
+        "SF-027"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Observe planning revisions for task/course/class/availability/preferences/session/log changes",
+        "Detect missed sessions",
+        "Generate fresh proposals without silent replacement",
+        "Flag invalid accepted sessions if declined",
+        "Cover all engine tests and edge cases"
+      ],
+      "acceptanceCriteria": [
+        "TC-07/08/11/12/13/16/18 pass",
+        "OCR new task and timer log trigger proposals",
+        "Stale proposal cannot overwrite accepted plan",
+        "No endless stream replan loop",
+        "History retained"
+      ],
+      "expectedPaths": [
+        "lib/features/planner/providers/",
+        "lib/features/planner/domain/",
+        "test/planner/"
+      ],
+      "stableLabel": "sf-026",
+      "summary": "[SF-026] Wire adaptive replanning triggers and regression tests",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m4",
+        "sf-026"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-026 | Owner: M4 (Smart Planner & Engine) | Sprint: S2\nUser stories: US-18, US-19\n\nObjective: Wire adaptive replanning triggers and regression tests\n\nImplementation tasks:\n- [ ] Observe planning revisions for task/course/class/availability/preferences/session/log changes\n- [ ] Detect missed sessions\n- [ ] Generate fresh proposals without silent replacement\n- [ ] Flag invalid accepted sessions if declined\n- [ ] Cover all engine tests and edge cases\n\nAcceptance criteria:\n- [ ] TC-07/08/11/12/13/16/18 pass\n- [ ] OCR new task and timer log trigger proposals\n- [ ] Stale proposal cannot overwrite accepted plan\n- [ ] No endless stream replan loop\n- [ ] History retained\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-025: Implement planner screens, review and session move workflow\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-014: Implement recurring timetable repository and class forms\n- SF-015: Implement weekly availability and dated overrides\n- SF-021: Implement Dart single-task parsing and editable review\n- SF-027: Implement idempotent study log and remaining workload transaction\n\nExpected code/doc areas:\n- lib/features/planner/providers/\n- lib/features/planner/domain/\n- test/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-027",
+      "sprint": "S2",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Implement idempotent study log and remaining workload transaction",
+      "userStories": [
+        "US-25",
+        "US-26"
+      ],
+      "waitsFor": [
+        "SF-012",
+        "SF-022",
+        "SF-002"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Implement actual log repository scoped by UID",
+        "Use stable session/log idempotency key",
+        "Record actual minutes, update remainingMinutes and session state where applicable, increment revision atomically",
+        "Support standalone logs and zero remaining warning"
+      ],
+      "acceptanceCriteria": [
+        "Repeated save creates one log and one decrement",
+        "Manual log valid",
+        "Session completion never auto-completes task",
+        "Remaining never negative",
+        "Failed transaction surfaced",
+        "Emulator and unit tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/study_tracking/data/",
+        "lib/features/study_tracking/providers/",
+        "test/study_tracking/"
+      ],
+      "stableLabel": "sf-027",
+      "summary": "[SF-027] Implement idempotent study log and remaining workload transaction",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m5",
+        "sf-027"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-027 | Owner: M5 (OCR & Study Tracking) | Sprint: S2\nUser stories: US-25, US-26\n\nObjective: Implement idempotent study log and remaining workload transaction\n\nImplementation tasks:\n- [ ] Implement actual log repository scoped by UID\n- [ ] Use stable session/log idempotency key\n- [ ] Record actual minutes, update remainingMinutes and session state where applicable, increment revision atomically\n- [ ] Support standalone logs and zero remaining warning\n\nAcceptance criteria:\n- [ ] Repeated save creates one log and one decrement\n- [ ] Manual log valid\n- [ ] Session completion never auto-completes task\n- [ ] Remaining never negative\n- [ ] Failed transaction surfaced\n- [ ] Emulator and unit tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-022: Implement timer controller and manual study log input seam\n- SF-002: Configure Firebase and owner-scoped data foundation\n\nExpected code/doc areas:\n- lib/features/study_tracking/data/\n- lib/features/study_tracking/providers/\n- test/study_tracking/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-028",
+      "sprint": "S2",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Integrate focus timer and manual logging with planned sessions",
+      "userStories": [
+        "US-24",
+        "US-25",
+        "US-26"
+      ],
+      "waitsFor": [
+        "SF-027",
+        "SF-025",
+        "SF-022"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Wire timer and log forms to real repository",
+        "Support planned and standalone sessions, finish confirmation and error retry",
+        "Show exhausted-estimate action",
+        "Trigger plan proposal via revision and notify analytics stream"
+      ],
+      "acceptanceCriteria": [
+        "Timer or manual session recorded once",
+        "Actual duration persisted",
+        "Remaining minutes change correctly",
+        "Planner and statistics refresh",
+        "App resume/pause and failure paths tested"
+      ],
+      "expectedPaths": [
+        "lib/features/study_tracking/",
+        "lib/features/planner/presentation/",
+        "test/study_tracking/"
+      ],
+      "stableLabel": "sf-028",
+      "summary": "[SF-028] Integrate focus timer and manual logging with planned sessions",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m5",
+        "sf-028"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-028 | Owner: M5 (OCR & Study Tracking) | Sprint: S2\nUser stories: US-24, US-25, US-26\n\nObjective: Integrate focus timer and manual logging with planned sessions\n\nImplementation tasks:\n- [ ] Wire timer and log forms to real repository\n- [ ] Support planned and standalone sessions, finish confirmation and error retry\n- [ ] Show exhausted-estimate action\n- [ ] Trigger plan proposal via revision and notify analytics stream\n\nAcceptance criteria:\n- [ ] Timer or manual session recorded once\n- [ ] Actual duration persisted\n- [ ] Remaining minutes change correctly\n- [ ] Planner and statistics refresh\n- [ ] App resume/pause and failure paths tested\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-027: Implement idempotent study log and remaining workload transaction\n- SF-025: Implement planner screens, review and session move workflow\n- SF-022: Implement timer controller and manual study log input seam\n\nExpected code/doc areas:\n- lib/features/study_tracking/\n- lib/features/planner/presentation/\n- test/study_tracking/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-029",
+      "sprint": "S2",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Implement reminder preferences and Android notifications",
+      "userStories": [
+        "US-27",
+        "US-28"
+      ],
+      "waitsFor": [
+        "SF-014",
+        "SF-015",
+        "SF-016",
+        "SF-023",
+        "SF-024"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S26 and local reminder service for tasks, exams, lectures and sessions",
+        "Handle permissions, stable IDs, timezone scheduling and update/cancel",
+        "Reconcile on app start/boot where supported",
+        "Document approximate alarm limitations"
+      ],
+      "acceptanceCriteria": [
+        "Permission denial safe",
+        "Reschedule/cancel prevents duplicates",
+        "Reminders for valid events and preferences",
+        "No other-user notification leak after logout",
+        "Real Android smoke documented"
+      ],
+      "expectedPaths": [
+        "lib/features/notifications/",
+        "lib/core/services/",
+        "android/",
+        "test/notifications/"
+      ],
+      "stableLabel": "sf-029",
+      "summary": "[SF-029] Implement reminder preferences and Android notifications",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m3",
+        "sf-029"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-029 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S2\nUser stories: US-27, US-28\n\nObjective: Implement reminder preferences and Android notifications\n\nImplementation tasks:\n- [ ] Build S26 and local reminder service for tasks, exams, lectures and sessions\n- [ ] Handle permissions, stable IDs, timezone scheduling and update/cancel\n- [ ] Reconcile on app start/boot where supported\n- [ ] Document approximate alarm limitations\n\nAcceptance criteria:\n- [ ] Permission denial safe\n- [ ] Reschedule/cancel prevents duplicates\n- [ ] Reminders for valid events and preferences\n- [ ] No other-user notification leak after logout\n- [ ] Real Android smoke documented\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-014: Implement recurring timetable repository and class forms\n- SF-015: Implement weekly availability and dated overrides\n- SF-016: Implement daily detail and weekly academic calendar\n- SF-023: Build settings and theme controls\n- SF-024: Implement atomic planner repository and proposal revision checks\n\nExpected code/doc areas:\n- lib/features/notifications/\n- lib/core/services/\n- android/\n- test/notifications/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-030",
+      "sprint": "S2",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Integrate missed-session and overdue notifications",
+      "userStories": [
+        "US-29"
+      ],
+      "waitsFor": [
+        "SF-029",
+        "SF-026"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Detect missed and overdue states at safe evaluation points",
+        "Respect preferences, deduplicate warnings/reminders",
+        "Connect missed session to planner proposal workflow",
+        "Update calendar with accepted plan and actual session state"
+      ],
+      "acceptanceCriteria": [
+        "No duplicate reminder for same event",
+        "Missed session triggers proposal, not silent overwrite",
+        "Overdue calculated from real time",
+        "User can disable reminders",
+        "Calendar reflects accepted schedule"
+      ],
+      "expectedPaths": [
+        "lib/features/notifications/",
+        "lib/features/calendar/",
+        "test/notifications/"
+      ],
+      "stableLabel": "sf-030",
+      "summary": "[SF-030] Integrate missed-session and overdue notifications",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m3",
+        "sf-030"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-030 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S2\nUser stories: US-29\n\nObjective: Integrate missed-session and overdue notifications\n\nImplementation tasks:\n- [ ] Detect missed and overdue states at safe evaluation points\n- [ ] Respect preferences, deduplicate warnings/reminders\n- [ ] Connect missed session to planner proposal workflow\n- [ ] Update calendar with accepted plan and actual session state\n\nAcceptance criteria:\n- [ ] No duplicate reminder for same event\n- [ ] Missed session triggers proposal, not silent overwrite\n- [ ] Overdue calculated from real time\n- [ ] User can disable reminders\n- [ ] Calendar reflects accepted schedule\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-029: Implement reminder preferences and Android notifications\n- SF-026: Wire adaptive replanning triggers and regression tests\n\nExpected code/doc areas:\n- lib/features/notifications/\n- lib/features/calendar/\n- test/notifications/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-031",
+      "sprint": "S2",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Implement course details and progress aggregation",
+      "userStories": [
+        "US-05",
+        "US-31"
+      ],
+      "waitsFor": [
+        "SF-011",
+        "SF-012",
+        "SF-014",
+        "SF-027"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Build S07 course details and reactive tasks/classes/logs",
+        "Derive course completion and study minutes",
+        "Preserve archived history",
+        "Link detail to task and class actions"
+      ],
+      "acceptanceCriteria": [
+        "Course page shows associated data and correct progress including empty state",
+        "Archived history retained",
+        "No denormalized aggregate writes",
+        "Tests validate counts and minutes"
+      ],
+      "expectedPaths": [
+        "lib/features/courses/presentation/",
+        "lib/features/statistics/domain/",
+        "test/courses/"
+      ],
+      "stableLabel": "sf-031",
+      "summary": "[SF-031] Implement course details and progress aggregation",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m2",
+        "sf-031"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-031 | Owner: M2 (Academic Management & Analytics) | Sprint: S2\nUser stories: US-05, US-31\n\nObjective: Implement course details and progress aggregation\n\nImplementation tasks:\n- [ ] Build S07 course details and reactive tasks/classes/logs\n- [ ] Derive course completion and study minutes\n- [ ] Preserve archived history\n- [ ] Link detail to task and class actions\n\nAcceptance criteria:\n- [ ] Course page shows associated data and correct progress including empty state\n- [ ] Archived history retained\n- [ ] No denormalized aggregate writes\n- [ ] Tests validate counts and minutes\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-011: Implement course repository and management screens\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-014: Implement recurring timetable repository and class forms\n- SF-027: Implement idempotent study log and remaining workload transaction\n\nExpected code/doc areas:\n- lib/features/courses/presentation/\n- lib/features/statistics/domain/\n- test/courses/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-032",
+      "sprint": "S2",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Implement study statistics screen and derived analytics",
+      "userStories": [
+        "US-31",
+        "US-32"
+      ],
+      "waitsFor": [
+        "SF-027",
+        "SF-024",
+        "SF-031"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S23 completion, overdue, daily/course study minutes, planned versus completed",
+        "Define metric denominators/time-window rules",
+        "Query accepted sessions and actual logs",
+        "Charts and empty state"
+      ],
+      "acceptanceCriteria": [
+        "Metrics match deterministic fixtures",
+        "Actual study hours from logs without double-counting",
+        "Completed/overdue accurate",
+        "Theme and filters usable",
+        "No fake statistics for new account"
+      ],
+      "expectedPaths": [
+        "lib/features/statistics/",
+        "test/statistics/"
+      ],
+      "stableLabel": "sf-032",
+      "summary": "[SF-032] Implement study statistics screen and derived analytics",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m2",
+        "sf-032"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-032 | Owner: M2 (Academic Management & Analytics) | Sprint: S2\nUser stories: US-31, US-32\n\nObjective: Implement study statistics screen and derived analytics\n\nImplementation tasks:\n- [ ] Build S23 completion, overdue, daily/course study minutes, planned versus completed\n- [ ] Define metric denominators/time-window rules\n- [ ] Query accepted sessions and actual logs\n- [ ] Charts and empty state\n\nAcceptance criteria:\n- [ ] Metrics match deterministic fixtures\n- [ ] Actual study hours from logs without double-counting\n- [ ] Completed/overdue accurate\n- [ ] Theme and filters usable\n- [ ] No fake statistics for new account\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-027: Implement idempotent study log and remaining workload transaction\n- SF-024: Implement atomic planner repository and proposal revision checks\n- SF-031: Implement course details and progress aggregation\n\nExpected code/doc areas:\n- lib/features/statistics/\n- test/statistics/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-033",
+      "sprint": "S2",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Implement reactive student dashboard and navigation shortcuts",
+      "userStories": [
+        "US-30"
+      ],
+      "waitsFor": [
+        "SF-013",
+        "SF-016",
+        "SF-025",
+        "SF-031",
+        "SF-032",
+        "SF-009"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Build S05 using derived Riverpod state for classes, deadlines, overdue, progress and next session",
+        "Wire quick Add/Scan/Plan and statistics/profile actions",
+        "Handle partial loading and empty accounts"
+      ],
+      "acceptanceCriteria": [
+        "Dashboard reflects task/calendar/planner/log changes without duplicate data",
+        "Quick actions open correct screens",
+        "New account displays useful empty state",
+        "UI and theme tests pass"
+      ],
+      "expectedPaths": [
+        "lib/features/dashboard/",
+        "lib/app/",
+        "test/dashboard/"
+      ],
+      "stableLabel": "sf-033",
+      "summary": "[SF-033] Implement reactive student dashboard and navigation shortcuts",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m1",
+        "sf-033"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-033 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S2\nUser stories: US-30\n\nObjective: Implement reactive student dashboard and navigation shortcuts\n\nImplementation tasks:\n- [ ] Build S05 using derived Riverpod state for classes, deadlines, overdue, progress and next session\n- [ ] Wire quick Add/Scan/Plan and statistics/profile actions\n- [ ] Handle partial loading and empty accounts\n\nAcceptance criteria:\n- [ ] Dashboard reflects task/calendar/planner/log changes without duplicate data\n- [ ] Quick actions open correct screens\n- [ ] New account displays useful empty state\n- [ ] UI and theme tests pass\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-013: Implement task list, details, forms, search and filters\n- SF-016: Implement daily detail and weekly academic calendar\n- SF-025: Implement planner screens, review and session move workflow\n- SF-031: Implement course details and progress aggregation\n- SF-032: Implement study statistics screen and derived analytics\n- SF-009: Implement email registration, login and logout\n\nExpected code/doc areas:\n- lib/features/dashboard/\n- lib/app/\n- test/dashboard/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-034",
+      "sprint": "S2",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Integrate authentication, onboarding and all module routes",
+      "userStories": [
+        "US-01",
+        "US-02",
+        "US-03",
+        "US-30",
+        "US-33",
+        "US-34"
+      ],
+      "waitsFor": [
+        "SF-010",
+        "SF-013",
+        "SF-016",
+        "SF-021",
+        "SF-025",
+        "SF-028",
+        "SF-029",
+        "SF-032",
+        "SF-033"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Integrate branches and verify dependency contracts",
+        "Check real feature screens replace placeholders",
+        "Validate login/logout and per-user provider disposal",
+        "Wire explicit demo fixtures only for testing"
+      ],
+      "acceptanceCriteria": [
+        "All 26 views reachable through intended navigation",
+        "No placeholder advertised as implemented",
+        "Two-account switch test passes",
+        "Integrated smoke flow passes or blockers recorded",
+        "No duplicate Firebase setup"
+      ],
+      "expectedPaths": [
+        "lib/app/",
+        "lib/features/",
+        "integration_test/"
+      ],
+      "stableLabel": "sf-034",
+      "summary": "[SF-034] Integrate authentication, onboarding and all module routes",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m1",
+        "sf-034"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-034 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S2\nUser stories: US-01, US-02, US-03, US-30, US-33, US-34\n\nObjective: Integrate authentication, onboarding and all module routes\n\nImplementation tasks:\n- [ ] Integrate branches and verify dependency contracts\n- [ ] Check real feature screens replace placeholders\n- [ ] Validate login/logout and per-user provider disposal\n- [ ] Wire explicit demo fixtures only for testing\n\nAcceptance criteria:\n- [ ] All 26 views reachable through intended navigation\n- [ ] No placeholder advertised as implemented\n- [ ] Two-account switch test passes\n- [ ] Integrated smoke flow passes or blockers recorded\n- [ ] No duplicate Firebase setup\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-010: Implement profile and first-time setup flow\n- SF-013: Implement task list, details, forms, search and filters\n- SF-016: Implement daily detail and weekly academic calendar\n- SF-021: Implement Dart single-task parsing and editable review\n- SF-025: Implement planner screens, review and session move workflow\n- SF-028: Integrate focus timer and manual logging with planned sessions\n- SF-029: Implement reminder preferences and Android notifications\n- SF-032: Implement study statistics screen and derived analytics\n- SF-033: Implement reactive student dashboard and navigation shortcuts\n\nExpected code/doc areas:\n- lib/app/\n- lib/features/\n- integration_test/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-035",
+      "sprint": "S2",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Harden task/course lifecycle and Firestore validation rules",
+      "userStories": [
+        "US-04",
+        "US-06",
+        "US-07",
+        "US-08",
+        "US-09"
+      ],
+      "waitsFor": [
+        "SF-012",
+        "SF-024",
+        "SF-027",
+        "SF-031"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Coordinate with M1 on rule changes",
+        "Enforce payload types/enums/ownership and reference checks as practical",
+        "Preserve history for archive/soft-delete and completion",
+        "Test revision behavior and invalid mutations"
+      ],
+      "acceptanceCriteria": [
+        "Owner CRUD allowed, unauthorized/cross-user/invalid mutations denied",
+        "History retained",
+        "Planning-affecting mutations update revision",
+        "Constraints not enforceable by rules documented accurately"
+      ],
+      "expectedPaths": [
+        "firestore.rules",
+        "firestore.indexes.json",
+        "test/security/",
+        "lib/features/tasks/data/"
+      ],
+      "stableLabel": "sf-035",
+      "summary": "[SF-035] Harden task/course lifecycle and Firestore validation rules",
+      "labels": [
+        "studyflow",
+        "s2",
+        "m2",
+        "sf-035"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-035 | Owner: M2 (Academic Management & Analytics) | Sprint: S2\nUser stories: US-04, US-06, US-07, US-08, US-09\n\nObjective: Harden task/course lifecycle and Firestore validation rules\n\nImplementation tasks:\n- [ ] Coordinate with M1 on rule changes\n- [ ] Enforce payload types/enums/ownership and reference checks as practical\n- [ ] Preserve history for archive/soft-delete and completion\n- [ ] Test revision behavior and invalid mutations\n\nAcceptance criteria:\n- [ ] Owner CRUD allowed, unauthorized/cross-user/invalid mutations denied\n- [ ] History retained\n- [ ] Planning-affecting mutations update revision\n- [ ] Constraints not enforceable by rules documented accurately\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-012: Implement academic task repository and transactional CRUD\n- SF-024: Implement atomic planner repository and proposal revision checks\n- SF-027: Implement idempotent study log and remaining workload transaction\n- SF-031: Implement course details and progress aggregation\n\nExpected code/doc areas:\n- firestore.rules\n- firestore.indexes.json\n- test/security/\n- lib/features/tasks/data/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-036",
+      "sprint": "S3",
+      "owner": "M4",
+      "issueType": "Task",
+      "title": "Run full scheduling regression and edge-case QA",
+      "userStories": [],
+      "waitsFor": [
+        "SF-026",
+        "SF-028",
+        "SF-035"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Execute TC-01–18 and extra minute-boundary/partial deadline/pinned break/DST/duplicate-log scenarios",
+        "Correct blocking defects",
+        "Record actual test commands and results"
+      ],
+      "acceptanceCriteria": [
+        "All required engine tests pass or explicit blocker prevents release",
+        "No silent replacement or over-allocation",
+        "Reproducible fixtures checked in",
+        "Test evidence recorded"
+      ],
+      "expectedPaths": [
+        "test/planner/",
+        "docs/TEST_RESULTS.md",
+        "lib/features/planner/"
+      ],
+      "stableLabel": "sf-036",
+      "summary": "[SF-036] Run full scheduling regression and edge-case QA",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m4",
+        "sf-036"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-036 | Owner: M4 (Smart Planner & Engine) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Run full scheduling regression and edge-case QA\n\nImplementation tasks:\n- [ ] Execute TC-01–18 and extra minute-boundary/partial deadline/pinned break/DST/duplicate-log scenarios\n- [ ] Correct blocking defects\n- [ ] Record actual test commands and results\n\nAcceptance criteria:\n- [ ] All required engine tests pass or explicit blocker prevents release\n- [ ] No silent replacement or over-allocation\n- [ ] Reproducible fixtures checked in\n- [ ] Test evidence recorded\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-026: Wire adaptive replanning triggers and regression tests\n- SF-028: Integrate focus timer and manual logging with planned sessions\n- SF-035: Harden task/course lifecycle and Firestore validation rules\n\nExpected code/doc areas:\n- test/planner/\n- docs/TEST_RESULTS.md\n- lib/features/planner/\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-037",
+      "sprint": "S3",
+      "owner": "M5",
+      "issueType": "Task",
+      "title": "Run real Android OCR and study tracking QA",
+      "userStories": [],
+      "waitsFor": [
+        "SF-028",
+        "SF-034"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Test camera/gallery cancellation, denied permission, unreadable/missing-deadline images, review and save",
+        "Test timer pause/resume/background and duplicate finish",
+        "Check image cleanup and failure handling"
+      ],
+      "acceptanceCriteria": [
+        "Device/emulator and OS documented",
+        "Actual results and failures recorded",
+        "No duplicate logs or invented OCR fields",
+        "Blocking defects fixed or reported"
+      ],
+      "expectedPaths": [
+        "integration_test/",
+        "test/scanner/",
+        "test/study_tracking/",
+        "docs/TEST_RESULTS.md"
+      ],
+      "stableLabel": "sf-037",
+      "summary": "[SF-037] Run real Android OCR and study tracking QA",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m5",
+        "sf-037"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-037 | Owner: M5 (OCR & Study Tracking) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Run real Android OCR and study tracking QA\n\nImplementation tasks:\n- [ ] Test camera/gallery cancellation, denied permission, unreadable/missing-deadline images, review and save\n- [ ] Test timer pause/resume/background and duplicate finish\n- [ ] Check image cleanup and failure handling\n\nAcceptance criteria:\n- [ ] Device/emulator and OS documented\n- [ ] Actual results and failures recorded\n- [ ] No duplicate logs or invented OCR fields\n- [ ] Blocking defects fixed or reported\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-028: Integrate focus timer and manual logging with planned sessions\n- SF-034: Integrate authentication, onboarding and all module routes\n\nExpected code/doc areas:\n- integration_test/\n- test/scanner/\n- test/study_tracking/\n- docs/TEST_RESULTS.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-038",
+      "sprint": "S3",
+      "owner": "M3",
+      "issueType": "Task",
+      "title": "Run Android calendar, reminders and timezone QA",
+      "userStories": [],
+      "waitsFor": [
+        "SF-030",
+        "SF-034"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Exercise recurring events, override, permission denial, local notification update/cancel and missed sessions",
+        "Test day rollover/timezone and app lifecycle",
+        "Confirm no other-account reminders"
+      ],
+      "acceptanceCriteria": [
+        "Android results documented",
+        "Date/time boundaries and notification preference respected",
+        "Known OS limitations disclosed",
+        "Blocking defects fixed or reported"
+      ],
+      "expectedPaths": [
+        "test/calendar/",
+        "test/notifications/",
+        "integration_test/",
+        "docs/TEST_RESULTS.md"
+      ],
+      "stableLabel": "sf-038",
+      "summary": "[SF-038] Run Android calendar, reminders and timezone QA",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m3",
+        "sf-038"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-038 | Owner: M3 (Calendar, Availability & Notifications) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Run Android calendar, reminders and timezone QA\n\nImplementation tasks:\n- [ ] Exercise recurring events, override, permission denial, local notification update/cancel and missed sessions\n- [ ] Test day rollover/timezone and app lifecycle\n- [ ] Confirm no other-account reminders\n\nAcceptance criteria:\n- [ ] Android results documented\n- [ ] Date/time boundaries and notification preference respected\n- [ ] Known OS limitations disclosed\n- [ ] Blocking defects fixed or reported\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-030: Integrate missed-session and overdue notifications\n- SF-034: Integrate authentication, onboarding and all module routes\n\nExpected code/doc areas:\n- test/calendar/\n- test/notifications/\n- integration_test/\n- docs/TEST_RESULTS.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-039",
+      "sprint": "S3",
+      "owner": "M2",
+      "issueType": "Task",
+      "title": "Verify academic flows, analytics and data-isolation tests",
+      "userStories": [],
+      "waitsFor": [
+        "SF-032",
+        "SF-034",
+        "SF-035"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Run course/task CRUD/archive/filter, overdue and workload fixtures",
+        "Validate analytics against logs and plans",
+        "Run emulator owner/other-user/unauthenticated tests",
+        "Fix any blockers"
+      ],
+      "acceptanceCriteria": [
+        "Expected metric fixtures pass",
+        "Soft-delete/archival preserve history",
+        "Cross-account access denied",
+        "Actual evidence captured",
+        "No unauthorized test-mode rules"
+      ],
+      "expectedPaths": [
+        "test/courses/",
+        "test/tasks/",
+        "test/statistics/",
+        "test/security/",
+        "docs/TEST_RESULTS.md"
+      ],
+      "stableLabel": "sf-039",
+      "summary": "[SF-039] Verify academic flows, analytics and data-isolation tests",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m2",
+        "sf-039"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-039 | Owner: M2 (Academic Management & Analytics) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Verify academic flows, analytics and data-isolation tests\n\nImplementation tasks:\n- [ ] Run course/task CRUD/archive/filter, overdue and workload fixtures\n- [ ] Validate analytics against logs and plans\n- [ ] Run emulator owner/other-user/unauthenticated tests\n- [ ] Fix any blockers\n\nAcceptance criteria:\n- [ ] Expected metric fixtures pass\n- [ ] Soft-delete/archival preserve history\n- [ ] Cross-account access denied\n- [ ] Actual evidence captured\n- [ ] No unauthorized test-mode rules\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-032: Implement study statistics screen and derived analytics\n- SF-034: Integrate authentication, onboarding and all module routes\n- SF-035: Harden task/course lifecycle and Firestore validation rules\n\nExpected code/doc areas:\n- test/courses/\n- test/tasks/\n- test/statistics/\n- test/security/\n- docs/TEST_RESULTS.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-040",
+      "sprint": "S3",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Run end-to-end acceptance and CI release gate",
+      "userStories": [],
+      "waitsFor": [
+        "SF-034",
+        "SF-036",
+        "SF-037",
+        "SF-038",
+        "SF-039"
+      ],
+      "priority": "High",
+      "storyPoints": 5,
+      "implementation": [
+        "Run formatter, analyzer, unit/widget and available integration/emulator tests",
+        "Exercise register→course→task/scan→plan→review→study→analytics",
+        "Test dark mode, logout, empty/error states",
+        "Review open blockers and merge approved release PR"
+      ],
+      "acceptanceCriteria": [
+        "Commands and results recorded",
+        "No unresolved release-blocking defects or false pass claims",
+        "Review by second team member",
+        "Stable commit on main only after approvals"
+      ],
+      "expectedPaths": [
+        "integration_test/",
+        ".github/workflows/",
+        "docs/TEST_RESULTS.md",
+        "docs/RELEASE_CHECKLIST.md"
+      ],
+      "stableLabel": "sf-040",
+      "summary": "[SF-040] Run end-to-end acceptance and CI release gate",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m1",
+        "sf-040"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-040 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Run end-to-end acceptance and CI release gate\n\nImplementation tasks:\n- [ ] Run formatter, analyzer, unit/widget and available integration/emulator tests\n- [ ] Exercise register→course→task/scan→plan→review→study→analytics\n- [ ] Test dark mode, logout, empty/error states\n- [ ] Review open blockers and merge approved release PR\n\nAcceptance criteria:\n- [ ] Commands and results recorded\n- [ ] No unresolved release-blocking defects or false pass claims\n- [ ] Review by second team member\n- [ ] Stable commit on main only after approvals\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-034: Integrate authentication, onboarding and all module routes\n- SF-036: Run full scheduling regression and edge-case QA\n- SF-037: Run real Android OCR and study tracking QA\n- SF-038: Run Android calendar, reminders and timezone QA\n- SF-039: Verify academic flows, analytics and data-isolation tests\n\nExpected code/doc areas:\n- integration_test/\n- .github/workflows/\n- docs/TEST_RESULTS.md\n- docs/RELEASE_CHECKLIST.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    },
+    {
+      "id": "SF-041",
+      "sprint": "S3",
+      "owner": "M1",
+      "issueType": "Task",
+      "title": "Prepare APK, submission documentation and demo handoff",
+      "userStories": [],
+      "waitsFor": [
+        "SF-040"
+      ],
+      "priority": "High",
+      "storyPoints": 3,
+      "implementation": [
+        "Build authorized Android release or document debug/release signing limitation",
+        "Verify artifact install and checksum",
+        "Consolidate project report, screenshots, tests, presentation/demo outline and member contributions",
+        "Tag reviewed version and record Jira status"
+      ],
+      "acceptanceCriteria": [
+        "APK path/hash and install result recorded or blocker explicit",
+        "Demo guide reproducible",
+        "Required docs/presentation outline ready for team review",
+        "No private credentials in artifacts",
+        "Internal delivery by Dec 18"
+      ],
+      "expectedPaths": [
+        "docs/DEMO_GUIDE.md",
+        "docs/RELEASE_CHECKLIST.md",
+        "docs/CONTRIBUTIONS.md",
+        "README.md"
+      ],
+      "stableLabel": "sf-041",
+      "summary": "[SF-041] Prepare APK, submission documentation and demo handoff",
+      "labels": [
+        "studyflow",
+        "s3",
+        "m1",
+        "sf-041"
+      ],
+      "definitionOfDone": [
+        "All listed acceptance criteria met with evidence or explicitly blocked.",
+        "Relevant formatter, analyzer and tests run; no unverified claims.",
+        "Reviewed PR to develop (release PR to main only when applicable), Jira key included.",
+        "Update changed contracts/docs and link PR/test evidence to Jira."
+      ],
+      "branchPattern": "feature/<JIRA-KEY>-short-slug (fix/ or docs/ when applicable)",
+      "description": "Stable ID: SF-041 | Owner: M1 (Team Lead / Core & Auth) | Sprint: S3\nUser stories: Foundation / QA / Delivery\n\nObjective: Prepare APK, submission documentation and demo handoff\n\nImplementation tasks:\n- [ ] Build authorized Android release or document debug/release signing limitation\n- [ ] Verify artifact install and checksum\n- [ ] Consolidate project report, screenshots, tests, presentation/demo outline and member contributions\n- [ ] Tag reviewed version and record Jira status\n\nAcceptance criteria:\n- [ ] APK path/hash and install result recorded or blocker explicit\n- [ ] Demo guide reproducible\n- [ ] Required docs/presentation outline ready for team review\n- [ ] No private credentials in artifacts\n- [ ] Internal delivery by Dec 18\n\nWAITS FOR (hard blockers; map to actual Jira keys):\n- SF-040: Run end-to-end acceptance and CI release gate\n\nExpected code/doc areas:\n- docs/DEMO_GUIDE.md\n- docs/RELEASE_CHECKLIST.md\n- docs/CONTRIBUTIONS.md\n- README.md\n\nDefinition of Done:\n- [ ] All listed acceptance criteria met with evidence or explicitly blocked.\n- [ ] Relevant formatter, analyzer and tests run; no unverified claims.\n- [ ] Reviewed PR to develop (release PR to main only when applicable), Jira key included.\n- [ ] Update changed contracts/docs and link PR/test evidence to Jira."
+    }
+  ],
+  "notes": [
+    "Story points are relative planning estimates, not verified effort.",
+    "Owner placeholders require actual Jira accountId mapping.",
+    "Stable IDs are not Jira keys. Create actual Blocks links and verify dependent issue shows is blocked by.",
+    "Bootstrap work performed before import may be attached as evidence but never marked done without verification."
+  ]
+}

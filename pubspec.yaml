@@ -1,0 +1,26 @@
+name: studyflow
+description: "StudyFlow - Plan smarter. Study better. Android student organizer, adaptive study planner and English OCR task scanner."
+publish_to: "none"
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.0
+
+# Foundation (SF-001) keeps dependencies minimal on purpose.
+# Feature dependencies (firebase_*, image_picker, google_mlkit_text_recognition,
+# flutter_local_notifications, timezone, flutter_timezone, intl, uuid, ...)
+# are added by their owning Jira task after version verification and a
+# docs/DECISIONS.md entry. Commit pubspec.lock with every dependency change.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

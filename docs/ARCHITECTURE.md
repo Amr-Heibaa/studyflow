@@ -1,0 +1,77 @@
+# StudyFlow — Architecture
+
+Flutter/Dart, Android first. **Feature-first lightweight MVVM + Repository pattern** with **Riverpod 3**.
+
+## Layers and dependency direction
+```
+presentation (screens, widgets)
+      │ ref.watch / ref.read
+      ▼
+providers (Riverpod providers, Notifier/AsyncNotifier controllers)
+      │
+      ▼
+data (repositories: Firestore/Auth/ML Kit/notifications adapters)   domain (pure Dart logic, e.g. planner engine, OCR parser)
+      │                                                                 ▲
+      └──────────── both depend on ─────────► lib/models (pure shared models & enums)
+```
+- UI → Riverpod controller → repository/service. **No Firestore, Auth or plugin calls in widgets.**
+- Repositories map Firestore `Timestamp` ⇄ `DateTime`, own validation, batching and transactions, and are scoped to the authenticated UID.
+- `domain/` code (planner engine, OCR parser, statistics calculations) is pure Dart with injected inputs/clock so it is unit-testable without Flutter.
+- On logout/account switch, user-scoped providers are invalidated and streams closed (SF-009).
+
+## Folder tree
+```
+lib/
+  main.dart                      # ProviderScope + app (Firebase init added by SF-002)
+  app/                           # studyflow_app.dart, auth_gate.dart, navigation shell (SF-007/009/034)
+  core/
+    theme/                       # Material 3 light/dark, ThemeExtension for semantic colours (SF-007/023)
+    constants/  utils/           # incl. Clock abstraction for injected time
+    errors/                      # typed failures surfaced to UI
+    services/                    # Firebase bootstrap (SF-002), notification service (SF-029)
+    widgets/                     # shared components (SF-007)
+  models/                        # shared pure models/enums (SF-003/004/005/006)
+  features/
+    auth/ onboarding/ profile/ dashboard/ settings/                 # M1
+    courses/ tasks/ statistics/                                     # M2
+    calendar/ notifications/                                        # M3
+    planner/   (domain/engine/ = pure scheduling engine)            # M4
+    scanner/ study_tracking/                                        # M5
+      each: data/ domain/ providers/ presentation/screens/ presentation/widgets/   (only what is needed)
+test/                            # mirrors lib/: test/models, test/planner, test/tasks, test/security …
+integration_test/                # end-to-end flows on emulator/device
+docs/                            # specs, plans, design reference, planning snapshot
+```
+Each `lib/features/<name>/README.md` lists the Jira tasks that touch it.
+
+## Repository / provider contracts
+Signatures are defined **once** in shared code by the Sprint 0 contract tasks and reviewed in SF-008. Each repository has an abstract interface (for mocks) and a Firestore implementation.
+
+| Repository | Operations | Contract task |
+|---|---|---|
+| AuthRepository | register, login, logout, watchAuthState | SF-002 / SF-009 |
+| StudentRepository | watchProfile, updateProfile | SF-003 |
+| CourseRepository | watchCourses, add, update, archive, restore | SF-003 |
+| TaskRepository | watchTasks, add, update, delete (soft), complete | SF-003 |
+| ClassRepository | watchClasses, add, update, delete | SF-004 |
+| AvailabilityRepository | watchAvailability, updateWeekly, saveOverride | SF-004 |
+| SettingsRepository | watchSettings, updateSettings | SF-004 |
+| PlannerRepository | watchSessions, acceptPlan, moveSession | SF-005 |
+| StudyLogRepository | watchLogs, recordStudySession | SF-006 |
+
+Providers: auth state, profile, courses, tasks, classes, availability, settings, studySessions, studyLogs, plannerState; controllers for planner, scanner, timer; derived providers for dashboard and statistics. Every mutation that affects planning bumps `inputRevision` atomically inside the repository (see `DATABASE_DESIGN.md`).
+
+## Navigation
+`MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`.
+
+## Dependencies
+Foundation (`pubspec.yaml`): `flutter_riverpod ^3.0.0`, `flutter_lints ^6.0.0`.
+Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `firebase_core`, `firebase_auth`, `cloud_firestore` (SF-002), `image_picker`, `google_mlkit_text_recognition` (SF-006/020), `flutter_local_notifications`, `timezone`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+
+## Versioning
+- App version in `pubspec.yaml` (`0.1.0+1` foundation). Bump minor per sprint release PR to `main`, build number per APK.
+- Schema version tracked in `DATABASE_DESIGN.md`; breaking schema changes require a decision entry.
+- Flutter SDK pinned in `.github/workflows/ci.yml` (`FLUTTER_VERSION`) and `docs/GETTING_STARTED.md`.
+
+## Firebase
+Firebase Emulator for development and tests. No service-account keys or tokens in Git. Native config (`google-services.json`, `firebase_options.dart`) is committed **only** if the team lead explicitly approves; otherwise each developer generates it with FlutterFire CLI (SF-002 documents the exact steps).

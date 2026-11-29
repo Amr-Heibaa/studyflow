@@ -16,10 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Flutter 3.50 is the current stable line (released Nov 2026).
-  # Pin the exact patch version here once the team verifies it locally
-  # (see docs/GETTING_STARTED.md "Toolchain versions").
-  FLUTTER_VERSION: "3.50.x"
+  # Verified on CI 2026-11-29: Flutter 3.50.1 (stable), Dart 3.14.0.
+  # Everyone uses the same version locally (docs/GETTING_STARTED.md).
+  FLUTTER_VERSION: "3.50.1"
 
 jobs:
   checks:

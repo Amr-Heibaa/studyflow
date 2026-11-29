@@ -5,7 +5,7 @@ publish_to: "none"
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.14.0
 
 # Foundation (SF-001) keeps dependencies minimal on purpose.
 # Feature dependencies (firebase_*, image_picker, google_mlkit_text_recognition,
@@ -16,6 +16,8 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.0.0
+  # Material widgets moved out of the framework in Flutter 3.47+ (official, flutter.dev).
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:

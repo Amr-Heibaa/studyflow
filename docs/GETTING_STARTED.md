@@ -8,8 +8,8 @@
 ## 2. Toolchain versions
 | Tool | Version | Status |
 |---|---|---|
-| Flutter | stable **3.50.x** (exact patch to be pinned, D-P01) | CI uses `subosito/flutter-action` with `3.50.x`; check `flutter --version` in the CI log |
-| Dart | bundled with Flutter | `pubspec.yaml`: `sdk: ^3.9.0` |
+| Flutter | stable **3.50.1** | verified in CI on 2026-11-29 (`flutter --version`) and pinned in `ci.yml` |
+| Dart | 3.14.0 (bundled with Flutter 3.50.1) | `pubspec.yaml`: `sdk: ^3.14.0` |
 | JDK | 17 (Temurin recommended) | used for Android builds |
 | Android SDK | via Android Studio (platform + build-tools that `flutter doctor` asks for) | |
 | Android application ID | `edu.miu.studyflow` | D-S03 |
@@ -32,7 +32,9 @@
 2. Install Flutter: https://docs.flutter.dev/get-started/install/linux/android ; add to `PATH`.
 3. Same SDK/emulator steps; `flutter doctor --android-licenses`; `flutter doctor -v`.
 
-Use the same Flutter version as CI: `flutter --version` must show 3.50.x stable.
+Use the same Flutter version as CI: `flutter --version` must show 3.50.1 stable (`flutter downgrade`/`flutter upgrade` or FVM to match).
+
+> Material import: since Flutter 3.47 widgets come from `package:material_ui/material_ui.dart` (dependency `material_ui`), **not** `package:flutter/material.dart` — the old import fails `flutter analyze`.
 
 ## 4. Clone and run
 ```bash
@@ -77,7 +79,8 @@ See `AI_TASK_WORKFLOW.md` for the full checklist.
 |---|---|
 | `flutter doctor` reports Android licenses | `flutter doctor --android-licenses` |
 | CI format step fails | run `dart format .` locally and commit |
-| Version solving failed on `pub get` | make sure your Flutter is 3.50.x; do not edit `pubspec.lock` by hand |
+| Version solving failed on `pub get` | make sure your Flutter is 3.50.1; do not edit `pubspec.lock` by hand |
+| `'package:flutter/material.dart' is deprecated` in analyze | import `package:material_ui/material_ui.dart` instead (or run `dart fix --apply --code=migrate_design_widgets`) |
 | Gradle/JDK mismatch | use JDK 17; `flutter config --jdk-dir <path>` |
 | Emulator very slow | enable hardware acceleration (HAXM/Hyper-V/KVM), use an x86_64 image |
 | Firebase "no app configured" | expected until SF-002 is merged |

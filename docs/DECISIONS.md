@@ -23,11 +23,12 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | D-S03 | Android application ID **`edu.miu.studyflow`** |
 | D-S04 | Issues start **unassigned** with role labels `m1`–`m5` until the owner supplies the member mapping |
 | D-S05 | Sprint 0 is **not** started by the setup agent; team lead starts it |
+| D-S06 | Flutter pinned to **3.50.1** / Dart 3.14.0 (as reported by the first CI run); `sdk: ^3.14.0` |
+| D-S07 | Material widgets imported from the official `material_ui` package (`^1.11.1`, publisher flutter.dev) because Flutter 3.47+ deprecates `package:flutter/material.dart`; required for `flutter analyze` to pass |
 
 ## Proposed — need team-lead approval
 | ID | Proposal | Why it matters |
 |---|---|---|
-| D-P01 | Pin Flutter to the exact **3.50.x** patch that CI reports on its first green run, and use the same locally | Reproducible builds; CI currently uses `3.50.x` wildcard |
 | D-P02 | Commit `firebase_options.dart` / `google-services.json` **or** have each developer generate them (SF-002) | Native Firebase config is not a secret, but committing it needs explicit approval |
 | D-P03 | Overdue boundary: is a task overdue when `now == deadline` (inclusive) or only after (exclusive)? | TC-14 needs one rule; spec says "exact timestamp" without choosing |
 | D-P04 | Firestore rules/index files live at repo root (created by SF-002), with only a draft direction in `DATABASE_DESIGN.md` until then | Avoid presenting untested rules as configured |

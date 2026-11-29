@@ -16,7 +16,7 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 - **Firebase** not configured — SF-002 (needs owner authorization).
 - **Team member ↔ role mapping** not provided — all Jira issues unassigned with labels `m1`–`m5`.
 - **Branch protection** — see report; depends on GitHub plan for private repos.
-- **Open decisions**: D-P01 … D-P07 in `DECISIONS.md`.
+- **Open decisions**: D-P02 … D-P07 in `DECISIONS.md`.
 
 ## Application features
 None implemented. The app shows a placeholder screen with the tagline. All 41 Jira tasks are To Do.

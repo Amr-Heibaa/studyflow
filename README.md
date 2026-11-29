@@ -42,7 +42,7 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 | [`docs/planning/`](docs/planning/) | Backlog snapshot (JSON/MD), Jira key mapping, import report |
 
 ## Tech stack
-Flutter (stable 3.50.x) · Dart · Riverpod 3 · Firebase Auth + Cloud Firestore · Google ML Kit text recognition (on-device) · flutter_local_notifications · Material 3. Android application ID `edu.miu.studyflow`.
+Flutter 3.50.1 (stable) · Dart · Riverpod 3 · Firebase Auth + Cloud Firestore · Google ML Kit text recognition (on-device) · flutter_local_notifications · Material 3. Android application ID `edu.miu.studyflow`.
 
 ## Branches
 `main` = stable releases · `develop` = integration · `feature|fix|docs/<KEY>-<n>-slug` = work branches. PRs to `develop`, CI must pass. No direct pushes to `main`.

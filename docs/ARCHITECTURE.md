@@ -65,7 +65,7 @@ Providers: auth state, profile, courses, tasks, classes, availability, settings,
 `MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`.
 
 ## Dependencies
-Foundation (`pubspec.yaml`): `flutter_riverpod ^3.0.0`, `flutter_lints ^6.0.0`.
+Foundation (`pubspec.yaml`): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `flutter_lints ^6.0.0`.
 Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `firebase_core`, `firebase_auth`, `cloud_firestore` (SF-002), `image_picker`, `google_mlkit_text_recognition` (SF-006/020), `flutter_local_notifications`, `timezone`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
 
 ## Versioning

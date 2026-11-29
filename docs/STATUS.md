@@ -4,10 +4,13 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 
 ## Setup state (2026-11-29)
 <!-- GEN:STATUS -->
-- Jira: pending — owner is setting up a new dedicated Jira site; no Jira objects referenced by this repo exist yet.
-- GitHub: private repo Amr-Heibaa/studyflow created 2026-11-29.
-- Flutter scaffold written by hand; not executed in the setup environment (no Flutter SDK). CI is the first real verification.
-- android/ and pubspec.lock not generated yet (SF-001 follow-up).
+- Jira: pending - owner is setting up a new dedicated Jira site; no Jira objects referenced by this repo exist yet.
+- GitHub: private repo Amr-Heibaa/studyflow created 2026-11-29; branches main and develop pushed.
+- CI run #1/#2 (commit ddcbcab): FAILED at flutter analyze - package:flutter/material.dart deprecated in Flutter 3.47+ (format passed, tests skipped).
+- CI run #3 on develop (commit 5bf139a, Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated).
+- Nothing was executed locally in the setup environment (no Flutter SDK available there).
+- android/ and pubspec.lock not committed yet (SF-001 follow-up; CI uploads the resolved lock as artifact 'pubspec-lock').
+- Branch protection: not configured yet (awaiting owner approval, D-P06).
 <!-- /GEN:STATUS -->
 
 ## Known gaps / blockers

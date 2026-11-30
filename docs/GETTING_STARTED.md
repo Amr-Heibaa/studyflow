@@ -1,7 +1,7 @@
 # Getting started
 
 ## 1. Access
-- GitHub: private repo `Amr-Heibaa/studyflow`. Ask the team lead to add your GitHub account as a collaborator (invitations go only to confirmed team members).
+- GitHub: public repo `Amr-Heibaa/studyflow`. Ask the team lead to add your GitHub account as a collaborator (invitations go only to confirmed team members).
 - Jira: space **SFP** (“StudyFlow - Mobile Project”) on `https://miuegypt-team-jc11ixpq.atlassian.net`. Ask the team lead for access.
 - Never paste passwords, tokens or keys into chat, Jira, commits or AI prompts.
 

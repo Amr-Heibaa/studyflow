@@ -18,11 +18,12 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 ## Confirmed during setup (by project owner, 2026-11-29)
 | ID | Decision |
 |---|---|
-| D-S01 | GitHub repository `Amr-Heibaa/studyflow`, **private** |
+| D-S01 | GitHub repository `Amr-Heibaa/studyflow`; made **public** by the owner on 2026-11-30 so branch protection can be enforced (history scanned first: no secrets, only noreply emails) |
 | D-S02 | Jira space **SFP** “StudyFlow - Mobile Project” on `https://miuegypt-team-jc11ixpq.atlassian.net`, created 2026-11-30 with the **same structure as the ClearQuery space** (business, team-managed, Project management template, Open access). ClearQuery was only read, never modified. An earlier attempt on another site was deleted by the owner and is not used |
 | D-S03 | Android application ID **`edu.miu.studyflow`** |
 | D-S04 | Issues start **unassigned** with role labels until the owner supplies the member mapping |
 | D-S05 | Nothing is moved to In Progress by the setup agent; all 45 issues start **To Do** |
+| D-S09 | Ruleset “Protect main and develop” (active): PR required with 1 approval, required check `Format, analyze, test`, no force push, no deletion; Repository admin may bypass **for pull requests only** |
 | D-S08 | Like ClearQuery: sprints = **Workstream** issues SFP-1…SFP-4 with start/due dates and label `studyflow-sN`; tasks = **Task** issues parented to their sprint, start/due = sprint dates, labels `studyflow-sN` + role (`m1-core-auth`, `m2-academic-analytics`, `m3-calendar-notifications`, `m4-smart-planner`, `m5-ocr-tracking`); statuses To Do / In Progress / Done; story points kept in the description (no story-point field in this space) |
 | D-S06 | Flutter pinned to **3.50.1** / Dart 3.14.0 (as reported by the first CI run); `sdk: ^3.14.0` |
 | D-S07 | Material widgets imported from the official `material_ui` package (`^1.11.1`, publisher flutter.dev) because Flutter 3.47+ deprecates `package:flutter/material.dart`; required for `flutter analyze` to pass |
@@ -34,5 +35,4 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | D-P03 | Overdue boundary: is a task overdue when `now == deadline` (inclusive) or only after (exclusive)? | TC-14 needs one rule; spec says "exact timestamp" without choosing |
 | D-P04 | Firestore rules/index files live at repo root (created by SF-002), with only a draft direction in `DATABASE_DESIGN.md` until then | Avoid presenting untested rules as configured |
 | D-P05 | Inter font delivery: bundled asset vs `google_fonts` package | Offline behaviour, dependency count |
-| D-P06 | Branch protection on `main`/`develop` (require PR + passing CI) — depends on what GitHub allows for a private repo on the owner's plan | Prevent direct pushes |
 | D-P07 | Sprint 0 is 3 days and lead-heavy (M1 owns 4 of 8 tasks, 18 of 30 points); rebalance after real capacity estimates | Schedule risk |

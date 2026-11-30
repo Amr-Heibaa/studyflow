@@ -45,4 +45,4 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 Flutter 3.50.1 (stable) · Dart · Riverpod 3 · Firebase Auth + Cloud Firestore · Google ML Kit text recognition (on-device) · flutter_local_notifications · Material 3. Android application ID `edu.miu.studyflow`.
 
 ## Branches
-`main` = stable releases · `develop` = integration · `feature|fix|docs/SFP-<n>-slug` = work branches. PRs to `develop`, CI must pass. No direct pushes to `main`.
+`main` = stable releases · `develop` = integration · `feature|fix|docs/SFP-<n>-slug` = work branches. PRs to `develop`, CI must pass. Direct pushes to `main` and `develop` are blocked by a ruleset: open a PR, get 1 approval and a green `Format, analyze, test` check.

@@ -2,12 +2,12 @@
 
 This is the **single canonical instruction file** for every AI coding agent (Claude Code, Copilot, Cursor, Gemini, Codex, …) and for humans. Other agent files only point here.
 
-You are working on a five-student university Flutter project, **Android-first**. Do not expand product scope or rewrite unrelated modules. **Jira is the source of truth for work/status** (dedicated site and project key pending; written as `<KEY>` below). **GitHub is the source of truth for code, approved specification, decisions and tests.** Design source: `docs/design/StudyFlow_Prototype_V1.2.html` — a mock interactive prototype (simulated date and logic), **not** production code and not a source of real credentials.
+You are working on a five-student university Flutter project, **Android-first**. Do not expand product scope or rewrite unrelated modules. **Jira is the source of truth for work/status** (space **SFP** “StudyFlow - Mobile Project” on `https://miuegypt-team-jc11ixpq.atlassian.net`). **GitHub is the source of truth for code, approved specification, decisions and tests.** Design source: `docs/design/StudyFlow_Prototype_V1.2.html` — a mock interactive prototype (simulated date and logic), **not** production code and not a source of real credentials.
 
 ## Identifiers you will see
 - **Stable task ID** `SF-001` … `SF-041`: from the planning backlog; never changes.
-- **Jira key** `<KEY>-<n>`: the real issue key (`<KEY>` = Jira project key, **pending** until the dedicated Jira site is set up). Mapping lives in `docs/planning/JIRA_MAPPING.json` (`tasks[<SF-ID>].jiraKey`). The Jira summary is `[SF-xxx] Title` and carries label `sf-xxx`.
-- **Roles** `M1`–`M5` (labels `m1`–`m5`): M1 Lead/Core/Auth/Profile/Dashboard/Settings, M2 Courses/Tasks/Analytics, M3 Calendar/Availability/Notifications, M4 Planner engine, M5 OCR/Study tracking. Real people per role: `docs/TEAM_DISTRIBUTION.md`.
+- **Jira key** `SFP-<n>`: the real issue key (`SFP-n`; stable ID `SF-nnn` maps to `SFP-(nnn+4)`, e.g. SF-001 → SFP-5; sprints are Workstreams SFP-1…SFP-4). Mapping lives in `docs/planning/JIRA_MAPPING.json` (`tasks[<SF-ID>].jiraKey`). The Jira summary is `[SF-xxx] Title`; its parent is the sprint Workstream.
+- **Roles** `M1`–`M5` (Jira labels `m1-core-auth`, `m2-academic-analytics`, `m3-calendar-notifications`, `m4-smart-planner`, `m5-ocr-tracking`; sprint labels `studyflow-s0`…`s3`): M1 Lead/Core/Auth/Profile/Dashboard/Settings, M2 Courses/Tasks/Analytics, M3 Calendar/Availability/Notifications, M4 Planner engine, M5 OCR/Study tracking. Real people per role: `docs/TEAM_DISTRIBUTION.md`.
 - **User stories** `US-01`–`US-34` (`docs/USER_STORIES.md`), **requirements** `FR-01`–`FR-11` (`docs/REQUIREMENTS.md`), **screens** `S01`–`S26` (`docs/UI_UX_DESIGN.md`), **engine tests** `TC-01`–`TC-18` (`docs/SCHEDULING_ENGINE.md`).
 
 ## Before work
@@ -26,7 +26,7 @@ You are working on a five-student university Flutter project, **Android-first**.
 - **Out of scope** (do not add): chatbot, Arabic OCR, multi-task scan, image storage, university portal, AI quiz/summary, GPA, social, gamification, multiple active semesters, behavior prediction, iOS-specific work, paid AI/custom backend.
 
 ## Development workflow
-- Branch from latest `develop`: `feature/<JIRA-KEY>-short-slug` (or `fix/…`, `docs/…`), e.g. `feature/<KEY>-12-course-repository`. Commit messages start with the Jira key: `<KEY>-12: add course repository`. PR to `develop` with Jira key, acceptance-criteria checklist and **actual** test output. Release PR `develop → main` only after lead approval. No direct pushes to `main`.
+- Branch from latest `develop`: `feature/<JIRA-KEY>-short-slug` (or `fix/…`, `docs/…`), e.g. `feature/SFP-15-course-repository` (SF-011). Commit messages start with the Jira key: `SFP-15: add course repository`. PR to `develop` with Jira key, acceptance-criteria checklist and **actual** test output. Release PR `develop → main` only after lead approval. No direct pushes to `main`.
 - Baseline checks (must pass locally and in CI): `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `flutter test`. Add emulator/integration/Android checks where relevant. **Never claim a test passed if it was not executed.** Test with mock repositories or the Firebase Emulator, never real student data.
 - If a contract/decision changes, update the relevant doc and append to `docs/DECISIONS.md`; record gaps in `docs/STATUS.md`. Keep task status in Jira, not in GitHub Issues.
 

@@ -14,4 +14,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
 - SF-035 — M2 (Academic Management & Analytics) — Harden task/course lifecycle and Firestore validation rules
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and the Jira project (key pending).
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.

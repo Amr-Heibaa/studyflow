@@ -11,4 +11,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SF-033 — M1 (Team Lead / Core & Auth) — Implement reactive student dashboard and navigation shortcuts
 - SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and the Jira project (key pending).
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.

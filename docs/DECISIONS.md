@@ -19,10 +19,11 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | ID | Decision |
 |---|---|
 | D-S01 | GitHub repository `Amr-Heibaa/studyflow`, **private** |
-| D-S02 | Jira lives on a **new dedicated Atlassian site**, separate from every existing project/site; the owner sets it up. A first attempt on a shared site was deleted by the owner (2026-11-29) and is not used. Site URL and project key: pending |
+| D-S02 | Jira space **SFP** “StudyFlow - Mobile Project” on `https://miuegypt-team-jc11ixpq.atlassian.net`, created 2026-11-30 with the **same structure as the ClearQuery space** (business, team-managed, Project management template, Open access). ClearQuery was only read, never modified. An earlier attempt on another site was deleted by the owner and is not used |
 | D-S03 | Android application ID **`edu.miu.studyflow`** |
-| D-S04 | Issues start **unassigned** with role labels `m1`–`m5` until the owner supplies the member mapping |
-| D-S05 | Sprint 0 is **not** started by the setup agent; team lead starts it |
+| D-S04 | Issues start **unassigned** with role labels until the owner supplies the member mapping |
+| D-S05 | Nothing is moved to In Progress by the setup agent; all 45 issues start **To Do** |
+| D-S08 | Like ClearQuery: sprints = **Workstream** issues SFP-1…SFP-4 with start/due dates and label `studyflow-sN`; tasks = **Task** issues parented to their sprint, start/due = sprint dates, labels `studyflow-sN` + role (`m1-core-auth`, `m2-academic-analytics`, `m3-calendar-notifications`, `m4-smart-planner`, `m5-ocr-tracking`); statuses To Do / In Progress / Done; story points kept in the description (no story-point field in this space) |
 | D-S06 | Flutter pinned to **3.50.1** / Dart 3.14.0 (as reported by the first CI run); `sdk: ^3.14.0` |
 | D-S07 | Material widgets imported from the official `material_ui` package (`^1.11.1`, publisher flutter.dev) because Flutter 3.47+ deprecates `package:flutter/material.dart`; required for `flutter analyze` to pass |
 

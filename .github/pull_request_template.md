@@ -1,6 +1,6 @@
 ## Jira
-- Issue: <KEY>-___ (stable ID SF-___, role M_)
-- Link: <Jira site URL — pending>/browse/<KEY>-___
+- Issue: SFP-___ (stable ID SF-___, role M_)
+- Link: https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-___
 
 ## What changed
 <!-- Short summary. One Jira issue per PR. -->

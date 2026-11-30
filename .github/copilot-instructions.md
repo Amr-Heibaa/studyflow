@@ -7,5 +7,5 @@ The canonical rules are in `/AGENTS.md`; read it first. Key points (summary only
 - `lib/features/planner/domain/` engine is pure Dart (no Flutter/Firebase imports), deterministic, injected clock.
 - Study logging is idempotent and transactional; never mark tasks complete automatically.
 - No secrets, no fake Firebase config, no out-of-scope features (see AGENTS.md list).
-- Work only on the assigned Jira issue (`<KEY>-<n>` ↔ `SF-xxx`, see `docs/planning/JIRA_MAPPING.json`); branch `feature/<KEY>-<n>-slug`; PR to `develop`.
+- Work only on the assigned Jira issue (`SFP-<n>` ↔ `SF-xxx`, see `docs/planning/JIRA_MAPPING.json`); branch `feature/SFP-<n>-slug`; PR to `develop`.
 - Must pass: `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `flutter test`.

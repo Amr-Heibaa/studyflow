@@ -1,18 +1,20 @@
 {
   "schema": "studyflow-jira-mapping/1",
-  "status": "pending",
+  "status": "imported-and-verified",
   "note": "Snapshot of verified Jira identifiers. Jira is authoritative for live status. No tokens or personal data.",
-  "site": null,
-  "cloudId": null,
+  "site": "https://miuegypt-team-jc11ixpq.atlassian.net",
+  "cloudId": "be3b6307-6a4c-4058-8062-2bf8562367c3",
   "project": {
-    "key": null,
-    "name": "StudyFlow",
-    "id": null,
-    "type": "Scrum (pending)"
+    "key": "SFP",
+    "name": "StudyFlow - Mobile Project",
+    "id": "10035",
+    "type": "business, team-managed, Project management template (same structure as the ClearQuery space on this site)",
+    "access": "Open (same as ClearQuery)"
   },
   "board": {
     "id": null,
-    "url": null
+    "url": "https://miuegypt-team-jc11ixpq.atlassian.net/jira/core/projects/SFP/board",
+    "listUrl": "https://miuegypt-team-jc11ixpq.atlassian.net/jira/core/projects/SFP/list"
   },
   "linkType": {
     "name": "Blocks",
@@ -52,102 +54,129 @@
       "start": "2026-11-30",
       "end": "2026-12-02",
       "jiraSprintId": null,
-      "state": null
+      "state": "To Do",
+      "workstreamKey": "SFP-1",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-1"
     },
     "S1": {
       "name": "StudyFlow Sprint 1 - Core Features",
       "start": "2026-12-03",
       "end": "2026-12-09",
       "jiraSprintId": null,
-      "state": null
+      "state": "To Do",
+      "workstreamKey": "SFP-2",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-2"
     },
     "S2": {
       "name": "StudyFlow Sprint 2 - Integration & Smart Features",
       "start": "2026-12-10",
       "end": "2026-12-15",
       "jiraSprintId": null,
-      "state": null
+      "state": "To Do",
+      "workstreamKey": "SFP-3",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-3"
     },
     "S3": {
       "name": "StudyFlow Sprint 3 - QA & Release",
       "start": "2026-12-16",
       "end": "2026-12-18",
       "jiraSprintId": null,
-      "state": null
+      "state": "To Do",
+      "workstreamKey": "SFP-4",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-4"
     }
   },
   "tasks": {
     "SF-001": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-5",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-5",
       "sprint": "S0",
       "owner": "M1",
       "blockedBy": [],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": []
     },
     "SF-002": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-6",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-6",
       "sprint": "S0",
       "owner": "M1",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-003": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-7",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-7",
       "sprint": "S0",
       "owner": "M2",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-004": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-8",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-8",
       "sprint": "S0",
       "owner": "M3",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-005": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-9",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-9",
       "sprint": "S0",
       "owner": "M4",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-006": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-10",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-10",
       "sprint": "S0",
       "owner": "M5",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-007": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-11",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-11",
       "sprint": "S0",
       "owner": "M1",
       "blockedBy": [
         "SF-001"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-5"
+      ]
     },
     "SF-008": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-12",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-12",
       "sprint": "S0",
       "owner": "M1",
       "blockedBy": [
@@ -158,11 +187,19 @@
         "SF-006",
         "SF-007"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-1",
+      "blockedByKeys": [
+        "SFP-6",
+        "SFP-7",
+        "SFP-8",
+        "SFP-9",
+        "SFP-10",
+        "SFP-11"
+      ]
     },
     "SF-009": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-13",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-13",
       "sprint": "S1",
       "owner": "M1",
       "blockedBy": [
@@ -170,11 +207,16 @@
         "SF-007",
         "SF-008"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-6",
+        "SFP-11",
+        "SFP-12"
+      ]
     },
     "SF-010": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-14",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-14",
       "sprint": "S1",
       "owner": "M1",
       "blockedBy": [
@@ -182,11 +224,16 @@
         "SF-003",
         "SF-004"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-13",
+        "SFP-7",
+        "SFP-8"
+      ]
     },
     "SF-011": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-15",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-15",
       "sprint": "S1",
       "owner": "M2",
       "blockedBy": [
@@ -194,11 +241,16 @@
         "SF-003",
         "SF-002"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-7",
+        "SFP-6"
+      ]
     },
     "SF-012": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-16",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-16",
       "sprint": "S1",
       "owner": "M2",
       "blockedBy": [
@@ -207,22 +259,32 @@
         "SF-002",
         "SF-011"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-7",
+        "SFP-6",
+        "SFP-15"
+      ]
     },
     "SF-013": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-17",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-17",
       "sprint": "S1",
       "owner": "M2",
       "blockedBy": [
         "SF-012",
         "SF-007"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-16",
+        "SFP-11"
+      ]
     },
     "SF-014": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-18",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-18",
       "sprint": "S1",
       "owner": "M3",
       "blockedBy": [
@@ -231,11 +293,17 @@
         "SF-011",
         "SF-002"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-8",
+        "SFP-15",
+        "SFP-6"
+      ]
     },
     "SF-015": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-19",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-19",
       "sprint": "S1",
       "owner": "M3",
       "blockedBy": [
@@ -243,11 +311,16 @@
         "SF-004",
         "SF-002"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-8",
+        "SFP-6"
+      ]
     },
     "SF-016": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-20",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-20",
       "sprint": "S1",
       "owner": "M3",
       "blockedBy": [
@@ -256,11 +329,17 @@
         "SF-015",
         "SF-007"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-17",
+        "SFP-18",
+        "SFP-19",
+        "SFP-11"
+      ]
     },
     "SF-017": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-21",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-21",
       "sprint": "S1",
       "owner": "M4",
       "blockedBy": [
@@ -268,11 +347,16 @@
         "SF-004",
         "SF-005"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-8",
+        "SFP-9"
+      ]
     },
     "SF-018": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-22",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-22",
       "sprint": "S1",
       "owner": "M4",
       "blockedBy": [
@@ -280,11 +364,16 @@
         "SF-003",
         "SF-005"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-21",
+        "SFP-7",
+        "SFP-9"
+      ]
     },
     "SF-019": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-23",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-23",
       "sprint": "S1",
       "owner": "M4",
       "blockedBy": [
@@ -292,11 +381,16 @@
         "SF-018",
         "SF-005"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-21",
+        "SFP-22",
+        "SFP-9"
+      ]
     },
     "SF-020": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-24",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-24",
       "sprint": "S1",
       "owner": "M5",
       "blockedBy": [
@@ -304,11 +398,16 @@
         "SF-007",
         "SF-008"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-10",
+        "SFP-11",
+        "SFP-12"
+      ]
     },
     "SF-021": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-25",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-25",
       "sprint": "S1",
       "owner": "M5",
       "blockedBy": [
@@ -316,11 +415,16 @@
         "SF-012",
         "SF-003"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-24",
+        "SFP-16",
+        "SFP-7"
+      ]
     },
     "SF-022": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-26",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-26",
       "sprint": "S1",
       "owner": "M5",
       "blockedBy": [
@@ -328,11 +432,16 @@
         "SF-006",
         "SF-007"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-12",
+        "SFP-10",
+        "SFP-11"
+      ]
     },
     "SF-023": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-27",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-27",
       "sprint": "S1",
       "owner": "M1",
       "blockedBy": [
@@ -341,11 +450,17 @@
         "SF-015",
         "SF-009"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-2",
+      "blockedByKeys": [
+        "SFP-11",
+        "SFP-12",
+        "SFP-19",
+        "SFP-13"
+      ]
     },
     "SF-024": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-28",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-28",
       "sprint": "S2",
       "owner": "M4",
       "blockedBy": [
@@ -355,11 +470,18 @@
         "SF-015",
         "SF-002"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-23",
+        "SFP-16",
+        "SFP-18",
+        "SFP-19",
+        "SFP-6"
+      ]
     },
     "SF-025": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-29",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-29",
       "sprint": "S2",
       "owner": "M4",
       "blockedBy": [
@@ -368,11 +490,17 @@
         "SF-016",
         "SF-007"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-28",
+        "SFP-23",
+        "SFP-20",
+        "SFP-11"
+      ]
     },
     "SF-026": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-30",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-30",
       "sprint": "S2",
       "owner": "M4",
       "blockedBy": [
@@ -383,11 +511,19 @@
         "SF-021",
         "SF-027"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-29",
+        "SFP-16",
+        "SFP-18",
+        "SFP-19",
+        "SFP-25",
+        "SFP-31"
+      ]
     },
     "SF-027": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-31",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-31",
       "sprint": "S2",
       "owner": "M5",
       "blockedBy": [
@@ -395,11 +531,16 @@
         "SF-022",
         "SF-002"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-16",
+        "SFP-26",
+        "SFP-6"
+      ]
     },
     "SF-028": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-32",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-32",
       "sprint": "S2",
       "owner": "M5",
       "blockedBy": [
@@ -407,11 +548,16 @@
         "SF-025",
         "SF-022"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-31",
+        "SFP-29",
+        "SFP-26"
+      ]
     },
     "SF-029": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-33",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-33",
       "sprint": "S2",
       "owner": "M3",
       "blockedBy": [
@@ -421,22 +567,33 @@
         "SF-023",
         "SF-024"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-18",
+        "SFP-19",
+        "SFP-20",
+        "SFP-27",
+        "SFP-28"
+      ]
     },
     "SF-030": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-34",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-34",
       "sprint": "S2",
       "owner": "M3",
       "blockedBy": [
         "SF-029",
         "SF-026"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-33",
+        "SFP-30"
+      ]
     },
     "SF-031": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-35",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-35",
       "sprint": "S2",
       "owner": "M2",
       "blockedBy": [
@@ -445,11 +602,17 @@
         "SF-014",
         "SF-027"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-15",
+        "SFP-16",
+        "SFP-18",
+        "SFP-31"
+      ]
     },
     "SF-032": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-36",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-36",
       "sprint": "S2",
       "owner": "M2",
       "blockedBy": [
@@ -457,11 +620,16 @@
         "SF-024",
         "SF-031"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-31",
+        "SFP-28",
+        "SFP-35"
+      ]
     },
     "SF-033": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-37",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-37",
       "sprint": "S2",
       "owner": "M1",
       "blockedBy": [
@@ -472,11 +640,19 @@
         "SF-032",
         "SF-009"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-17",
+        "SFP-20",
+        "SFP-29",
+        "SFP-35",
+        "SFP-36",
+        "SFP-13"
+      ]
     },
     "SF-034": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-38",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-38",
       "sprint": "S2",
       "owner": "M1",
       "blockedBy": [
@@ -490,11 +666,22 @@
         "SF-032",
         "SF-033"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-14",
+        "SFP-17",
+        "SFP-20",
+        "SFP-25",
+        "SFP-29",
+        "SFP-32",
+        "SFP-33",
+        "SFP-36",
+        "SFP-37"
+      ]
     },
     "SF-035": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-39",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-39",
       "sprint": "S2",
       "owner": "M2",
       "blockedBy": [
@@ -503,11 +690,17 @@
         "SF-027",
         "SF-031"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-3",
+      "blockedByKeys": [
+        "SFP-16",
+        "SFP-28",
+        "SFP-31",
+        "SFP-35"
+      ]
     },
     "SF-036": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-40",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-40",
       "sprint": "S3",
       "owner": "M4",
       "blockedBy": [
@@ -515,33 +708,46 @@
         "SF-028",
         "SF-035"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-30",
+        "SFP-32",
+        "SFP-39"
+      ]
     },
     "SF-037": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-41",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-41",
       "sprint": "S3",
       "owner": "M5",
       "blockedBy": [
         "SF-028",
         "SF-034"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-32",
+        "SFP-38"
+      ]
     },
     "SF-038": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-42",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-42",
       "sprint": "S3",
       "owner": "M3",
       "blockedBy": [
         "SF-030",
         "SF-034"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-34",
+        "SFP-38"
+      ]
     },
     "SF-039": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-43",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-43",
       "sprint": "S3",
       "owner": "M2",
       "blockedBy": [
@@ -549,11 +755,16 @@
         "SF-034",
         "SF-035"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-36",
+        "SFP-38",
+        "SFP-39"
+      ]
     },
     "SF-040": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-44",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-44",
       "sprint": "S3",
       "owner": "M1",
       "blockedBy": [
@@ -563,38 +774,67 @@
         "SF-038",
         "SF-039"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-38",
+        "SFP-40",
+        "SFP-41",
+        "SFP-42",
+        "SFP-43"
+      ]
     },
     "SF-041": {
-      "jiraKey": null,
-      "url": null,
+      "jiraKey": "SFP-45",
+      "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-45",
       "sprint": "S3",
       "owner": "M1",
       "blockedBy": [
         "SF-040"
       ],
-      "inJiraSprint": false
+      "parent": "SFP-4",
+      "blockedByKeys": [
+        "SFP-44"
+      ]
     }
   },
   "links": {
     "expected": 130,
-    "created": 0,
-    "verified": 0
+    "created": 130,
+    "verified": 130,
+    "missing": 0,
+    "extra": 0,
+    "duplicates": 0,
+    "type": "Blocks (blocker 'blocks' dependent; dependent 'is blocked by' blocker)"
   },
   "setupSummary": [
-    "Jira: pending - owner is setting up a new dedicated Jira site; no Jira objects referenced by this repo exist yet.",
-    "GitHub: private repo Amr-Heibaa/studyflow created 2026-11-29; branches main and develop pushed.",
-    "CI run #1/#2 (commit ddcbcab): FAILED at flutter analyze - package:flutter/material.dart deprecated in Flutter 3.47+ (format passed, tests skipped).",
-    "CI run #3 on develop (commit 5bf139a, Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated).",
+    "Jira: space SFP 'StudyFlow - Mobile Project' on miuegypt-team-jc11ixpq.atlassian.net, same structure as ClearQuery (2026-11-30).",
+    "Jira import verified by read-back: 4 Workstreams (SFP-1..4), 41 Tasks (SFP-5..45, SF-nnn -> SFP-(n+4)), 130/130 Blocks links, all To Do, priority High, unassigned.",
+    "ClearQuery (CQP) only read; 38 issues, none modified.",
+    "GitHub: private repo Amr-Heibaa/studyflow; branches main and develop.",
+    "CI run #3/#4/#5 (Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated). First runs #1/#2 failed at analyze (fixed with material_ui).",
     "Nothing was executed locally in the setup environment (no Flutter SDK available there).",
-    "android/ and pubspec.lock not committed yet (SF-001 follow-up; CI uploads the resolved lock as artifact 'pubspec-lock').",
-    "Branch protection: not configured yet (awaiting owner approval, D-P06)."
+    "android/ and pubspec.lock not committed yet (SF-001 follow-up).",
+    "Branch protection: NOT enforced - GitHub says rulesets are not enforced on this private repo on the current plan (needs a paid plan or a public repo)."
   ],
-  "proposedStatuses": [
+  "structure": "Sprints are Workstream issues (parent); tasks are Task issues whose parent is their sprint's Workstream. No Jira sprint objects (business space).",
+  "statuses": [
     "To Do",
     "In Progress",
-    "In Review",
-    "Testing",
     "Done"
-  ]
+  ],
+  "fields": {
+    "startDate": "customfield_10015",
+    "dueDate": "duedate",
+    "storyPoints": "not a field in this space - recorded in each description"
+  },
+  "labels": {
+    "sprint": "studyflow-s0..s3",
+    "role": {
+      "M1": "m1-core-auth",
+      "M2": "m2-academic-analytics",
+      "M3": "m3-calendar-notifications",
+      "M4": "m4-smart-planner",
+      "M5": "m5-ocr-tracking"
+    }
+  }
 }

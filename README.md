@@ -2,7 +2,7 @@
 
 **Plan smarter. Study better.** — an Android Flutter app for university students: academic organizer, adaptive 7-day study planner and English OCR task scanner. University team project (5 members), Mobile Application Development (Flutter).
 
-> Status: **foundation only**. No application features are implemented yet. Live task status: Jira (dedicated site and project key **pending** — see `docs/planning/JIRA_MAPPING.json`). Setup facts and blockers: [`docs/STATUS.md`](docs/STATUS.md).
+> Status: **foundation only**. No application features are implemented yet. Live task status: Jira space **SFP** — https://miuegypt-team-jc11ixpq.atlassian.net/jira/core/projects/SFP/board Setup facts and blockers: [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Quick start for team members
 1. Get access (GitHub collaborator + Jira project) from the team lead.
@@ -12,12 +12,12 @@
    cd studyflow && git checkout develop
    flutter pub get && flutter analyze && flutter test
    ```
-3. Take **your assigned Jira issue** (`<KEY>-<n>`). Find its stable ID (`SF-xxx`), blockers and description in [`docs/planning/JIRA_MAPPING.json`](docs/planning/JIRA_MAPPING.json) and [`docs/planning/JIRA_BACKLOG.json`](docs/planning/JIRA_BACKLOG.json).
+3. Take **your assigned Jira issue** (`SFP-<n>`). Find its stable ID (`SF-xxx`), blockers and description in [`docs/planning/JIRA_MAPPING.json`](docs/planning/JIRA_MAPPING.json) and [`docs/planning/JIRA_BACKLOG.json`](docs/planning/JIRA_BACKLOG.json).
 4. Check that **every blocker is Done and merged to `develop`**. If not, don't start.
-5. Branch `feature/<KEY>-<n>-short-slug`, read only the relevant docs, implement **only that issue**, run format/analyze/test, open a PR to `develop` with the Jira key and real test output.
+5. Branch `feature/SFP-<n>-short-slug`, read only the relevant docs, implement **only that issue**, run format/analyze/test, open a PR to `develop` with the Jira key and real test output.
 
 ### Copy-paste prompt for any AI coding agent
-> Read AGENTS.md, README.md, docs/GETTING_STARTED.md and docs/AI_TASK_WORKFLOW.md. My assigned Jira issue is **<KEY>-__** (stable ID **SF-___**, role **M_**). Locate the issue in docs/planning/JIRA_MAPPING.json and docs/planning/JIRA_BACKLOG.json, read the live Jira issue if you are authorized, and check the real status of every blocker and whether its PR is merged to develop. Explain the issue, the relevant design/schema/architecture docs, what I need to implement, and the test plan. Ask me only if a dependency or requirement is missing. Do not implement unrelated tasks or assume blockers are done. After I approve your plan, work only on this issue and report tests and blockers honestly.
+> Read AGENTS.md, README.md, docs/GETTING_STARTED.md and docs/AI_TASK_WORKFLOW.md. My assigned Jira issue is **SFP-__** (stable ID **SF-___**, role **M_**). Locate the issue in docs/planning/JIRA_MAPPING.json and docs/planning/JIRA_BACKLOG.json, read the live Jira issue if you are authorized, and check the real status of every blocker and whether its PR is merged to develop. Explain the issue, the relevant design/schema/architecture docs, what I need to implement, and the test plan. Ask me only if a dependency or requirement is missing. Do not implement unrelated tasks or assume blockers are done. After I approve your plan, work only on this issue and report tests and blockers honestly.
 
 Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.github/copilot-instructions.md`, Cursor reads `.cursor/rules/studyflow.mdc`, Gemini CLI reads `GEMINI.md`. Not every agent auto-loads these — the prompt above always works.
 
@@ -45,4 +45,4 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 Flutter 3.50.1 (stable) · Dart · Riverpod 3 · Firebase Auth + Cloud Firestore · Google ML Kit text recognition (on-device) · flutter_local_notifications · Material 3. Android application ID `edu.miu.studyflow`.
 
 ## Branches
-`main` = stable releases · `develop` = integration · `feature|fix|docs/<KEY>-<n>-slug` = work branches. PRs to `develop`, CI must pass. No direct pushes to `main`.
+`main` = stable releases · `develop` = integration · `feature|fix|docs/SFP-<n>-slug` = work branches. PRs to `develop`, CI must pass. No direct pushes to `main`.

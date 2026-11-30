@@ -1,4 +1,4 @@
-> **Repository copy note:** canonical baseline copied unchanged from the handoff package (V1.0). The design reference path `design/StudyFlow_Prototype_V1.2.html` below is relative to this `docs/` folder, i.e. `docs/design/StudyFlow_Prototype_V1.2.html` from the repo root. Jira project key is **pending** (new dedicated site) (stable task IDs `SF-xxx` map to real keys in `docs/planning/JIRA_MAPPING.json`). Changes to this file require team-lead approval and a `docs/DECISIONS.md` entry.
+> **Repository copy note:** canonical baseline copied unchanged from the handoff package (V1.0). The design reference path `design/StudyFlow_Prototype_V1.2.html` below is relative to this `docs/` folder, i.e. `docs/design/StudyFlow_Prototype_V1.2.html` from the repo root. Jira space key is **SFP** (`SF-nnn` → `SFP-(nnn+4)`) (stable task IDs `SF-xxx` map to real keys in `docs/planning/JIRA_MAPPING.json`). Changes to this file require team-lead approval and a `docs/DECISIONS.md` entry.
 
 # StudyFlow — Project baseline V1.0
 

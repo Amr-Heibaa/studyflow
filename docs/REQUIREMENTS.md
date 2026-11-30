@@ -47,40 +47,40 @@ Generic chatbot · Arabic OCR · multiple tasks per scan · permanent image stor
 <!-- GEN:TRACE -->
 | Story | Tasks |
 |---|---|
-| US-01 | SF-009, SF-034 |
-| US-02 | SF-009, SF-034 |
-| US-03 | SF-010, SF-034 |
-| US-04 | SF-011, SF-035 |
-| US-05 | SF-031 |
-| US-06 | SF-011, SF-035 |
-| US-07 | SF-012, SF-013, SF-035 |
-| US-08 | SF-012, SF-013, SF-035 |
-| US-09 | SF-012, SF-013, SF-035 |
-| US-10 | SF-013 |
-| US-11 | SF-014 |
-| US-12 | SF-016 |
-| US-13 | SF-015 |
-| US-14 | SF-015 |
-| US-15 | SF-017, SF-019, SF-025 |
-| US-16 | SF-018 |
-| US-17 | SF-018, SF-019, SF-025 |
-| US-18 | SF-024, SF-025, SF-026 |
-| US-19 | SF-017, SF-025, SF-026 |
-| US-20 | SF-020 |
-| US-21 | SF-020, SF-021 |
-| US-22 | SF-021 |
-| US-23 | SF-020, SF-021 |
-| US-24 | SF-022, SF-028 |
-| US-25 | SF-022, SF-027, SF-028 |
-| US-26 | SF-027, SF-028 |
-| US-27 | SF-029 |
-| US-28 | SF-029 |
-| US-29 | SF-030 |
-| US-30 | SF-033, SF-034 |
-| US-31 | SF-031, SF-032 |
-| US-32 | SF-032 |
-| US-33 | SF-023, SF-034 |
-| US-34 | SF-023, SF-034 |
+| US-01 | SFP-13 (SF-009), SFP-38 (SF-034) |
+| US-02 | SFP-13 (SF-009), SFP-38 (SF-034) |
+| US-03 | SFP-14 (SF-010), SFP-38 (SF-034) |
+| US-04 | SFP-15 (SF-011), SFP-39 (SF-035) |
+| US-05 | SFP-35 (SF-031) |
+| US-06 | SFP-15 (SF-011), SFP-39 (SF-035) |
+| US-07 | SFP-16 (SF-012), SFP-17 (SF-013), SFP-39 (SF-035) |
+| US-08 | SFP-16 (SF-012), SFP-17 (SF-013), SFP-39 (SF-035) |
+| US-09 | SFP-16 (SF-012), SFP-17 (SF-013), SFP-39 (SF-035) |
+| US-10 | SFP-17 (SF-013) |
+| US-11 | SFP-18 (SF-014) |
+| US-12 | SFP-20 (SF-016) |
+| US-13 | SFP-19 (SF-015) |
+| US-14 | SFP-19 (SF-015) |
+| US-15 | SFP-21 (SF-017), SFP-23 (SF-019), SFP-29 (SF-025) |
+| US-16 | SFP-22 (SF-018) |
+| US-17 | SFP-22 (SF-018), SFP-23 (SF-019), SFP-29 (SF-025) |
+| US-18 | SFP-28 (SF-024), SFP-29 (SF-025), SFP-30 (SF-026) |
+| US-19 | SFP-21 (SF-017), SFP-29 (SF-025), SFP-30 (SF-026) |
+| US-20 | SFP-24 (SF-020) |
+| US-21 | SFP-24 (SF-020), SFP-25 (SF-021) |
+| US-22 | SFP-25 (SF-021) |
+| US-23 | SFP-24 (SF-020), SFP-25 (SF-021) |
+| US-24 | SFP-26 (SF-022), SFP-32 (SF-028) |
+| US-25 | SFP-26 (SF-022), SFP-31 (SF-027), SFP-32 (SF-028) |
+| US-26 | SFP-31 (SF-027), SFP-32 (SF-028) |
+| US-27 | SFP-33 (SF-029) |
+| US-28 | SFP-33 (SF-029) |
+| US-29 | SFP-34 (SF-030) |
+| US-30 | SFP-37 (SF-033), SFP-38 (SF-034) |
+| US-31 | SFP-35 (SF-031), SFP-36 (SF-032) |
+| US-32 | SFP-36 (SF-032) |
+| US-33 | SFP-27 (SF-023), SFP-38 (SF-034) |
+| US-34 | SFP-27 (SF-023), SFP-38 (SF-034) |
 
-Foundation / QA / delivery tasks without a direct story: SF-001, SF-002, SF-003, SF-004, SF-005, SF-006, SF-007, SF-008, SF-036, SF-037, SF-038, SF-039, SF-040, SF-041.
+Foundation / QA / delivery tasks without a direct story: SFP-5 (SF-001), SFP-6 (SF-002), SFP-7 (SF-003), SFP-8 (SF-004), SFP-9 (SF-005), SFP-10 (SF-006), SFP-11 (SF-007), SFP-12 (SF-008), SFP-40 (SF-036), SFP-41 (SF-037), SFP-42 (SF-038), SFP-43 (SF-039), SFP-44 (SF-040), SFP-45 (SF-041).
 <!-- /GEN:TRACE -->

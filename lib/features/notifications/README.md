@@ -12,4 +12,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SF-030 — M3 (Calendar, Availability & Notifications) — Integrate missed-session and overdue notifications
 - SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and the Jira project (key pending).
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.

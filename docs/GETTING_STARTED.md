@@ -2,7 +2,7 @@
 
 ## 1. Access
 - GitHub: private repo `Amr-Heibaa/studyflow`. Ask the team lead to add your GitHub account as a collaborator (invitations go only to confirmed team members).
-- Jira: **new dedicated Jira site — pending setup by the team lead**. Site URL and project key will be recorded in `docs/planning/JIRA_MAPPING.json`. Ask the team lead for access.
+- Jira: space **SFP** (“StudyFlow - Mobile Project”) on `https://miuegypt-team-jc11ixpq.atlassian.net`. Ask the team lead for access.
 - Never paste passwords, tokens or keys into chat, Jira, commits or AI prompts.
 
 ## 2. Toolchain versions
@@ -48,7 +48,7 @@ flutter test
 ```
 
 ### One-time Android platform generation (SF-001 follow-up, M1 only)
-The `android/` folder could not be generated during setup (no Flutter SDK in that environment). The SF-001 owner runs **once**, on a branch `feature/<KEY>-<n>-android-platform` (use SF-001's Jira key):
+The `android/` folder could not be generated during setup (no Flutter SDK in that environment). The SF-001 owner runs **once**, on a branch `feature/SFP-<n>-android-platform` (use SF-001's Jira key):
 ```bash
 flutter create --platforms=android --org edu.miu --project-name studyflow .
 git status          # should add android/ and .metadata only; existing lib/ and test/ files are kept
@@ -65,11 +65,11 @@ Confirm `android/app/build.gradle(.kts)` has `applicationId = "edu.miu.studyflow
 ## 6. Daily workflow
 ```bash
 git checkout develop && git pull
-git checkout -b feature/<KEY>-<n>-short-slug
+git checkout -b feature/SFP-<n>-short-slug
 # …work only on that issue…
 dart format . && flutter analyze && flutter test
-git commit -m "<KEY>-<n>: short description"
-git push -u origin feature/<KEY>-<n>-short-slug
+git commit -m "SFP-<n>: short description"
+git push -u origin feature/SFP-<n>-short-slug
 # open PR to develop using the template
 ```
 See `AI_TASK_WORKFLOW.md` for the full checklist.

@@ -32,11 +32,11 @@ lib/
     widgets/                     # shared components (SF-007)
   models/                        # shared pure models/enums (SF-003/004/005/006)
   features/
-    auth/ onboarding/ profile/ dashboard/ settings/                 # M1
-    courses/ tasks/ statistics/                                     # M2
-    calendar/ notifications/                                        # M3
+    auth/                                                           # M1
+    courses/ tasks/ statistics/   (+ planner/data repository SF-024) # M2
+    onboarding/ profile/ calendar/ notifications/                   # M3
     planner/   (domain/engine/ = pure scheduling engine)            # M4
-    scanner/ study_tracking/                                        # M5
+    scanner/ study_tracking/ settings/ dashboard/                   # M5
       each: data/ domain/ providers/ presentation/screens/ presentation/widgets/   (only what is needed)
 test/                            # mirrors lib/: test/models, test/planner, test/tasks, test/security …
 integration_test/                # end-to-end flows on emulator/device

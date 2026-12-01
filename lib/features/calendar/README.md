@@ -6,13 +6,13 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
-## Jira tasks touching this folder (stable ID — role — title)
+## Jira tasks touching this folder (key — owner — title)
 
-- SF-004 — M3 (Calendar, Availability & Notifications) — Define calendar, availability and settings contracts
-- SF-014 — M3 (Calendar, Availability & Notifications) — Implement recurring timetable repository and class forms
-- SF-015 — M3 (Calendar, Availability & Notifications) — Implement weekly availability and dated overrides
-- SF-016 — M3 (Calendar, Availability & Notifications) — Implement daily detail and weekly academic calendar
-- SF-030 — M3 (Calendar, Availability & Notifications) — Integrate missed-session and overdue notifications
-- SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
+- SFP-8 (SF-004) — M3 Abdelrahman Selim — Define calendar, availability and settings contracts
+- SFP-18 (SF-014) — M3 Abdelrahman Selim — Implement recurring timetable repository and class forms
+- SFP-19 (SF-015) — M3 Abdelrahman Selim — Implement weekly availability and dated overrides
+- SFP-20 (SF-016) — M3 Abdelrahman Selim — Implement daily detail and weekly academic calendar
+- SFP-34 (SF-030) — M3 Abdelrahman Selim — Integrate missed-session and overdue notifications
+- SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.

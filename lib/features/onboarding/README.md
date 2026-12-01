@@ -6,9 +6,9 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
-## Jira tasks touching this folder (stable ID — role — title)
+## Jira tasks touching this folder (key — owner — title)
 
-- SF-010 — M1 (Team Lead / Core & Auth) — Implement profile and first-time setup flow
-- SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
+- SFP-14 (SF-010) — M3 Abdelrahman Selim — Implement profile and first-time setup flow
+- SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.

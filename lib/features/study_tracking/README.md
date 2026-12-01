@@ -6,12 +6,12 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
-## Jira tasks touching this folder (stable ID — role — title)
+## Jira tasks touching this folder (key — owner — title)
 
-- SF-006 — M5 (OCR & Study Tracking) — Verify Android OCR and define study log contract
-- SF-022 — M5 (OCR & Study Tracking) — Implement timer controller and manual study log input seam
-- SF-027 — M5 (OCR & Study Tracking) — Implement idempotent study log and remaining workload transaction
-- SF-028 — M5 (OCR & Study Tracking) — Integrate focus timer and manual logging with planned sessions
-- SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
+- SFP-10 (SF-006) — M5 George Bassem — Verify Android OCR and define study log contract
+- SFP-26 (SF-022) — M5 George Bassem — Implement timer controller and manual study log input seam
+- SFP-31 (SF-027) — M5 George Bassem — Implement idempotent study log and remaining workload transaction
+- SFP-32 (SF-028) — M5 George Bassem — Integrate focus timer and manual logging with planned sessions
+- SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.

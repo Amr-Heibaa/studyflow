@@ -6,12 +6,12 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
-## Jira tasks touching this folder (stable ID — role — title)
+## Jira tasks touching this folder (key — owner — title)
 
-- SF-003 — M2 (Academic Management & Analytics) — Define shared student, course and task models/contracts
-- SF-012 — M2 (Academic Management & Analytics) — Implement academic task repository and transactional CRUD
-- SF-013 — M2 (Academic Management & Analytics) — Implement task list, details, forms, search and filters
-- SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
-- SF-035 — M2 (Academic Management & Analytics) — Harden task/course lifecycle and Firestore validation rules
+- SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts
+- SFP-16 (SF-012) — M2 Abdallah ELSayed — Implement academic task repository and transactional CRUD
+- SFP-17 (SF-013) — M2 Abdallah ELSayed — Implement task list, details, forms, search and filters
+- SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
+- SFP-39 (SF-035) — M2 Abdallah ELSayed — Harden task/course lifecycle and Firestore validation rules
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.

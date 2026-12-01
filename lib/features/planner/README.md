@@ -6,18 +6,18 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
-## Jira tasks touching this folder (stable ID — role — title)
+## Jira tasks touching this folder (key — owner — title)
 
-- SF-005 — M4 (Smart Planner & Engine) — Define planner domain interfaces and test fixtures
-- SF-015 — M3 (Calendar, Availability & Notifications) — Implement weekly availability and dated overrides
-- SF-017 — M4 (Smart Planner & Engine) — Implement free-time and conflict validation engine
-- SF-018 — M4 (Smart Planner & Engine) — Implement hybrid scoring and deadline protection
-- SF-019 — M4 (Smart Planner & Engine) — Implement initial pure Dart rolling study plan generator
-- SF-024 — M4 (Smart Planner & Engine) — Implement atomic planner repository and proposal revision checks
-- SF-025 — M4 (Smart Planner & Engine) — Implement planner screens, review and session move workflow
-- SF-026 — M4 (Smart Planner & Engine) — Wire adaptive replanning triggers and regression tests
-- SF-028 — M5 (OCR & Study Tracking) — Integrate focus timer and manual logging with planned sessions
-- SF-034 — M1 (Team Lead / Core & Auth) — Integrate authentication, onboarding and all module routes
-- SF-036 — M4 (Smart Planner & Engine) — Run full scheduling regression and edge-case QA
+- SFP-9 (SF-005) — M4 Sayed Abdo — Define planner domain interfaces and test fixtures
+- SFP-19 (SF-015) — M3 Abdelrahman Selim — Implement weekly availability and dated overrides
+- SFP-21 (SF-017) — M4 Sayed Abdo — Implement free-time and conflict validation engine
+- SFP-22 (SF-018) — M4 Sayed Abdo — Implement hybrid scoring and deadline protection
+- SFP-23 (SF-019) — M4 Sayed Abdo — Implement initial pure Dart rolling study plan generator
+- SFP-28 (SF-024) — M2 Abdallah ELSayed — Implement atomic planner repository and proposal revision checks
+- SFP-29 (SF-025) — M4 Sayed Abdo — Implement planner screens, review and session move workflow
+- SFP-30 (SF-026) — M4 Sayed Abdo — Wire adaptive replanning triggers and regression tests
+- SFP-32 (SF-028) — M5 George Bassem — Integrate focus timer and manual logging with planned sessions
+- SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
+- SFP-40 (SF-036) — M4 Sayed Abdo — Run full scheduling regression and edge-case QA
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira space SFP.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.

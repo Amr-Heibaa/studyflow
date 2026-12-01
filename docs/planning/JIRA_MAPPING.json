@@ -23,29 +23,40 @@
   },
   "roles": {
     "M1": {
-      "name": "Team Lead / Core & Auth",
-      "label": "m1",
-      "assignee": null
+      "scope": "Team lead · scaffold, app shell/theme, auth, integration, release, code review & merges",
+      "label": "m1-core-auth",
+      "assignee": "Amr Heiba",
+      "shortName": "Amr Heiba",
+      "github": "Amr-Heibaa",
+      "teamLead": true
     },
     "M2": {
-      "name": "Academic Management & Analytics",
-      "label": "m2",
-      "assignee": null
+      "scope": "Courses, tasks, planner repository (transactions), statistics, Firestore rules, academic QA",
+      "label": "m2-academic-analytics",
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "shortName": "Abdallah ELSayed",
+      "github": null
     },
     "M3": {
-      "name": "Calendar, Availability & Notifications",
-      "label": "m3",
-      "assignee": null
+      "scope": "Firebase/emulator setup, onboarding & profile, timetable, availability, calendar, notifications",
+      "label": "m3-calendar-notifications",
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "shortName": "Abdelrahman Selim",
+      "github": null
     },
     "M4": {
-      "name": "Smart Planner & Engine",
-      "label": "m4",
-      "assignee": null
+      "scope": "Pure scheduling engine, planner UI, adaptive replanning, course progress, engine QA",
+      "label": "m4-smart-planner",
+      "assignee": "Sayed abdo",
+      "shortName": "Sayed Abdo",
+      "github": null
     },
     "M5": {
-      "name": "OCR & Study Tracking",
-      "label": "m5",
-      "assignee": null
+      "scope": "OCR scanner, focus timer & study logging, settings, dashboard, Android QA",
+      "label": "m5-ocr-tracking",
+      "assignee": "George George Bassem Maurice Mikhael",
+      "shortName": "George Bassem",
+      "github": null
     }
   },
   "sprints": {
@@ -94,20 +105,26 @@
       "owner": "M1",
       "blockedBy": [],
       "parent": "SFP-1",
-      "blockedByKeys": []
+      "blockedByKeys": [],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-002": {
       "jiraKey": "SFP-6",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-6",
       "sprint": "S0",
-      "owner": "M1",
+      "owner": "M3",
       "blockedBy": [
         "SF-001"
       ],
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M1",
+      "reassigned": true
     },
     "SF-003": {
       "jiraKey": "SFP-7",
@@ -120,7 +137,10 @@
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-004": {
       "jiraKey": "SFP-8",
@@ -133,7 +153,10 @@
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-005": {
       "jiraKey": "SFP-9",
@@ -146,7 +169,10 @@
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-006": {
       "jiraKey": "SFP-10",
@@ -159,7 +185,10 @@
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-007": {
       "jiraKey": "SFP-11",
@@ -172,7 +201,10 @@
       "parent": "SFP-1",
       "blockedByKeys": [
         "SFP-5"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-008": {
       "jiraKey": "SFP-12",
@@ -195,7 +227,10 @@
         "SFP-9",
         "SFP-10",
         "SFP-11"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-009": {
       "jiraKey": "SFP-13",
@@ -212,13 +247,16 @@
         "SFP-6",
         "SFP-11",
         "SFP-12"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-010": {
       "jiraKey": "SFP-14",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-14",
       "sprint": "S1",
-      "owner": "M1",
+      "owner": "M3",
       "blockedBy": [
         "SF-009",
         "SF-003",
@@ -229,7 +267,10 @@
         "SFP-13",
         "SFP-7",
         "SFP-8"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M1",
+      "reassigned": true
     },
     "SF-011": {
       "jiraKey": "SFP-15",
@@ -246,7 +287,10 @@
         "SFP-12",
         "SFP-7",
         "SFP-6"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-012": {
       "jiraKey": "SFP-16",
@@ -265,7 +309,10 @@
         "SFP-7",
         "SFP-6",
         "SFP-15"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-013": {
       "jiraKey": "SFP-17",
@@ -280,7 +327,10 @@
       "blockedByKeys": [
         "SFP-16",
         "SFP-11"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-014": {
       "jiraKey": "SFP-18",
@@ -299,7 +349,10 @@
         "SFP-8",
         "SFP-15",
         "SFP-6"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-015": {
       "jiraKey": "SFP-19",
@@ -316,7 +369,10 @@
         "SFP-12",
         "SFP-8",
         "SFP-6"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-016": {
       "jiraKey": "SFP-20",
@@ -335,7 +391,10 @@
         "SFP-18",
         "SFP-19",
         "SFP-11"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-017": {
       "jiraKey": "SFP-21",
@@ -352,7 +411,10 @@
         "SFP-12",
         "SFP-8",
         "SFP-9"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-018": {
       "jiraKey": "SFP-22",
@@ -369,7 +431,10 @@
         "SFP-21",
         "SFP-7",
         "SFP-9"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-019": {
       "jiraKey": "SFP-23",
@@ -386,7 +451,10 @@
         "SFP-21",
         "SFP-22",
         "SFP-9"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-020": {
       "jiraKey": "SFP-24",
@@ -403,7 +471,10 @@
         "SFP-10",
         "SFP-11",
         "SFP-12"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-021": {
       "jiraKey": "SFP-25",
@@ -420,7 +491,10 @@
         "SFP-24",
         "SFP-16",
         "SFP-7"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-022": {
       "jiraKey": "SFP-26",
@@ -437,13 +511,16 @@
         "SFP-12",
         "SFP-10",
         "SFP-11"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-023": {
       "jiraKey": "SFP-27",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-27",
       "sprint": "S1",
-      "owner": "M1",
+      "owner": "M5",
       "blockedBy": [
         "SF-007",
         "SF-008",
@@ -456,13 +533,16 @@
         "SFP-12",
         "SFP-19",
         "SFP-13"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M1",
+      "reassigned": true
     },
     "SF-024": {
       "jiraKey": "SFP-28",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-28",
       "sprint": "S2",
-      "owner": "M4",
+      "owner": "M2",
       "blockedBy": [
         "SF-019",
         "SF-012",
@@ -477,7 +557,10 @@
         "SFP-18",
         "SFP-19",
         "SFP-6"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M4",
+      "reassigned": true
     },
     "SF-025": {
       "jiraKey": "SFP-29",
@@ -496,7 +579,10 @@
         "SFP-23",
         "SFP-20",
         "SFP-11"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-026": {
       "jiraKey": "SFP-30",
@@ -519,7 +605,10 @@
         "SFP-19",
         "SFP-25",
         "SFP-31"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-027": {
       "jiraKey": "SFP-31",
@@ -536,7 +625,10 @@
         "SFP-16",
         "SFP-26",
         "SFP-6"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-028": {
       "jiraKey": "SFP-32",
@@ -553,7 +645,10 @@
         "SFP-31",
         "SFP-29",
         "SFP-26"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-029": {
       "jiraKey": "SFP-33",
@@ -574,7 +669,10 @@
         "SFP-20",
         "SFP-27",
         "SFP-28"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-030": {
       "jiraKey": "SFP-34",
@@ -589,13 +687,16 @@
       "blockedByKeys": [
         "SFP-33",
         "SFP-30"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-031": {
       "jiraKey": "SFP-35",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-35",
       "sprint": "S2",
-      "owner": "M2",
+      "owner": "M4",
       "blockedBy": [
         "SF-011",
         "SF-012",
@@ -608,7 +709,10 @@
         "SFP-16",
         "SFP-18",
         "SFP-31"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M2",
+      "reassigned": true
     },
     "SF-032": {
       "jiraKey": "SFP-36",
@@ -625,13 +729,16 @@
         "SFP-31",
         "SFP-28",
         "SFP-35"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-033": {
       "jiraKey": "SFP-37",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-37",
       "sprint": "S2",
-      "owner": "M1",
+      "owner": "M5",
       "blockedBy": [
         "SF-013",
         "SF-016",
@@ -648,7 +755,10 @@
         "SFP-35",
         "SFP-36",
         "SFP-13"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M1",
+      "reassigned": true
     },
     "SF-034": {
       "jiraKey": "SFP-38",
@@ -677,7 +787,10 @@
         "SFP-33",
         "SFP-36",
         "SFP-37"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-035": {
       "jiraKey": "SFP-39",
@@ -696,7 +809,10 @@
         "SFP-28",
         "SFP-31",
         "SFP-35"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-036": {
       "jiraKey": "SFP-40",
@@ -713,7 +829,10 @@
         "SFP-30",
         "SFP-32",
         "SFP-39"
-      ]
+      ],
+      "assignee": "Sayed abdo",
+      "plannedRole": "M4",
+      "reassigned": false
     },
     "SF-037": {
       "jiraKey": "SFP-41",
@@ -728,7 +847,10 @@
       "blockedByKeys": [
         "SFP-32",
         "SFP-38"
-      ]
+      ],
+      "assignee": "George George Bassem Maurice Mikhael",
+      "plannedRole": "M5",
+      "reassigned": false
     },
     "SF-038": {
       "jiraKey": "SFP-42",
@@ -743,7 +865,10 @@
       "blockedByKeys": [
         "SFP-34",
         "SFP-38"
-      ]
+      ],
+      "assignee": "Abdelrahman Mohamed Selim Ahmed",
+      "plannedRole": "M3",
+      "reassigned": false
     },
     "SF-039": {
       "jiraKey": "SFP-43",
@@ -760,7 +885,10 @@
         "SFP-36",
         "SFP-38",
         "SFP-39"
-      ]
+      ],
+      "assignee": "Abdallah Abdallah ELSayed Fathy ELsayed",
+      "plannedRole": "M2",
+      "reassigned": false
     },
     "SF-040": {
       "jiraKey": "SFP-44",
@@ -781,7 +909,10 @@
         "SFP-41",
         "SFP-42",
         "SFP-43"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     },
     "SF-041": {
       "jiraKey": "SFP-45",
@@ -794,7 +925,10 @@
       "parent": "SFP-4",
       "blockedByKeys": [
         "SFP-44"
-      ]
+      ],
+      "assignee": "Amr Heiba",
+      "plannedRole": "M1",
+      "reassigned": false
     }
   },
   "links": {
@@ -808,13 +942,13 @@
   },
   "setupSummary": [
     "Jira: space SFP 'StudyFlow - Mobile Project' on miuegypt-team-jc11ixpq.atlassian.net, same structure as ClearQuery (2026-11-30).",
-    "Jira import verified by read-back: 4 Workstreams (SFP-1..4), 41 Tasks (SFP-5..45, SF-nnn -> SFP-(n+4)), 130/130 Blocks links, all To Do, priority High, unassigned.",
     "ClearQuery (CQP) only read; 38 issues, none modified.",
     "GitHub: public repo Amr-Heibaa/studyflow (made public 2026-11-30); branches main and develop.",
     "CI run #3/#4/#5 (Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated). First runs #1/#2 failed at analyze (fixed with material_ui).",
     "Nothing was executed locally in the setup environment (no Flutter SDK available there).",
     "android/ and pubspec.lock not committed yet (SF-001 follow-up).",
-    "Branch protection: ruleset 'Protect main and develop' active - PR + 1 approval + required check 'Format, analyze, test', no force push/deletion; admin bypass for pull requests only."
+    "Branch protection: ruleset 'Protect main and develop' active - PR + 1 approval + required check 'Format, analyze, test', no force push/deletion; admin bypass for pull requests only.",
+    "Jira assignments (2026-12-01): all 41 tasks assigned and verified - M1 Amr Heiba 7 / 31 SP, M2 Abdallah ELSayed 8 / 34, M3 Abdelrahman Selim 9 / 35, M4 Sayed Abdo 8 / 34, M5 George Bassem 9 / 35; role labels updated; descriptions, links, dates unchanged."
   ],
   "structure": "Sprints are Workstream issues (parent); tasks are Task issues whose parent is their sprint's Workstream. No Jira sprint objects (business space).",
   "statuses": [
@@ -836,5 +970,6 @@
       "M4": "m4-smart-planner",
       "M5": "m5-ocr-tracking"
     }
-  }
+  },
+  "ownershipNote": "tasks[].owner/assignee = current owner (matches Jira assignee, set 2026-12-01). tasks[].plannedRole = role in the original backlog snapshot and in the Jira description 'Role' line, which is kept unchanged by decision."
 }

@@ -15,7 +15,9 @@
 | Android application ID | `edu.miu.studyflow` | D-S03 |
 | Firebase CLI / FlutterFire CLI | latest, installed by SF-002 owner first | only for SF-002 onward |
 
-> Setup note (2026-11-29): the repository was prepared in an environment **without** Flutter/Android SDK access, so `flutter pub get`, `flutter analyze`, `flutter test` and an APK build were **not** run locally during setup. CI is the first real verification; see `STATUS.md`.
+> Setup note (2026-11-29): the repository was prepared in an environment **without** Flutter/Android SDK access. First local verification (SFP-5, 2026-12-03, Windows 11): `pub get`, format, analyze, test, `flutter build apk --debug` and an emulator launch all succeeded with Flutter 3.50.1 — details in `STATUS.md`.
+>
+> Already have another Flutter version for other projects? Extract the official 3.50.1 archive (https://docs.flutter.dev/install/archive) into its own folder (e.g. `C:\dev\flutter-3.50.1`) and call that folder's `bin\flutter` for StudyFlow, or point your IDE's Flutter SDK path at it. `flutter doctor` will warn that `flutter` on `PATH` is a different SDK; that is expected.
 
 ## 3. Install
 ### Windows
@@ -47,15 +49,13 @@ flutter analyze
 flutter test
 ```
 
-### One-time Android platform generation (SF-001 follow-up, M1 only)
-The `android/` folder could not be generated during setup (no Flutter SDK in that environment). The SF-001 owner runs **once**, on a branch `feature/SFP-<n>-android-platform` (use SF-001's Jira key):
+### Run on Android
+`android/` is committed (generated once in SFP-5 with `flutter create --platforms=android --org edu.miu --project-name studyflow .`; do **not** re-run it). Start an emulator or connect a device, then:
 ```bash
-flutter create --platforms=android --org edu.miu --project-name studyflow .
-git status          # should add android/ and .metadata only; existing lib/ and test/ files are kept
-flutter build apk --debug
-flutter run          # on an emulator or device
+flutter devices
+flutter run          # or: flutter build apk --debug
 ```
-Confirm `android/app/build.gradle(.kts)` has `applicationId = "edu.miu.studyflow"`, commit `android/`, `.metadata` and `pubspec.lock`, open a PR. Everyone else pulls `develop` afterwards. CI then starts building the debug APK automatically.
+The first Gradle build downloads Gradle/AGP/NDK and can take 10+ minutes. Application ID is `edu.miu.studyflow` (`android/app/build.gradle.kts`). `android/local.properties` is machine-specific and ignored by git.
 
 ## 5. Firebase (from SF-002 onward)
 - SF-002 owner creates/configures the Firebase project **only with team-lead authorization**, enables Email/Password auth, and documents the exact FlutterFire steps here.

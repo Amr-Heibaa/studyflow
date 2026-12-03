@@ -107,7 +107,7 @@ void main() {
       const c = StudyFlowColors.light;
       expect(c.onSuccessTint, const Color(0xFF0F766E));
       expect(c.onWarningTint, const Color(0xFFB45309));
-      expect(c.onUrgentTint, const Color(0xFFB91C1C)); // D-P06 (proposed)
+      expect(c.onUrgentTint, const Color(0xFFB91C1C)); // D-011
     });
 
     test('copyWith replaces only the given colour', () {

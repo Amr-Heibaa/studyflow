@@ -33,6 +33,7 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | ID | Date | Decision | Reason |
 |---|---|---|---|
 | D-010 | 2026-12-03 | **Temporary typography deviation (SF-007):** the app uses the platform default font (Roboto on Android) instead of the approved **Inter**. Inter stays the approved design font. Integration point: `AppTheme.fontFamily` in `lib/core/theme/app_theme.dart` (set to `'Inter'` once the font is delivered per D-P05). No font asset or package added in SF-007 | Lead approved: no `pubspec.yaml`/`pubspec.lock` change while Sprint 0 tasks add dependencies in parallel |
+| D-011 | 2026-12-03 | **Approves D-P06.** Urgent text on its tinted background uses `#B91C1C` (light theme, `StudyFlowColors.onUrgentTint`) instead of the prototype's `#DC2626`. The rest of the semantic palette is unchanged: urgent fill/dot/error `#EF4444`, success `#14B8A6` / text `#0F766E`, warning `#F59E0B` / text `#B45309`. Dark theme urgent text on tint stays `#F87171`. Text-on-tint contrast ≥ 4.5:1 in both themes is enforced by `test/widgets/theme_test.dart` | `#DC2626` reaches only 4.2:1 on the urgent tint (WCAG AA small text needs 4.5:1); `#B91C1C` reaches 5.7:1. Approved by the team lead |
 
 ## Proposed — need team-lead approval
 | ID | Proposal | Why it matters |
@@ -41,4 +42,4 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | D-P03 | Overdue boundary: is a task overdue when `now == deadline` (inclusive) or only after (exclusive)? | TC-14 needs one rule; spec says "exact timestamp" without choosing |
 | D-P04 | Firestore rules/index files live at repo root (created by SF-002), with only a draft direction in `DATABASE_DESIGN.md` until then | Avoid presenting untested rules as configured |
 | D-P05 | Inter font delivery: bundled asset vs `google_fonts` package | Offline behaviour, dependency count |
-| D-P06 | Urgent text on tinted surfaces: `#B91C1C` instead of the prototype's `#DC2626` (light theme, `StudyFlowColors.onUrgentTint`; fill `#EF4444` unchanged). SF-007 uses `#B91C1C` pending this decision | `#DC2626` reaches only 4.2:1 on the urgent tint (WCAG AA small text needs 4.5:1); `#B91C1C` reaches 5.7:1 |
+| D-P06 | **Approved 2026-12-03 → D-011.** Urgent text on tinted surfaces: `#B91C1C` instead of the prototype's `#DC2626` (light theme, `StudyFlowColors.onUrgentTint`; fill `#EF4444` unchanged) | `#DC2626` reaches only 4.2:1 on the urgent tint (WCAG AA small text needs 4.5:1); `#B91C1C` reaches 5.7:1 |

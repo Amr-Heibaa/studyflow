@@ -20,7 +20,7 @@ abstract final class StudyFlowPalette {
   static const Color warningText = Color(0xFFB45309);
 
   /// Prototype V1.2 lists #DC2626, which reaches only 4.2:1 on the urgent
-  /// tint; #B91C1C (5.7:1) meets WCAG AA for small text (proposed decision D-P06).
+  /// tint; #B91C1C (5.7:1) meets WCAG AA for small text (decision D-011).
   static const Color urgentText = Color(0xFFB91C1C);
 
   // Light theme neutrals.

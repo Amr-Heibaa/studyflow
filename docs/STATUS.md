@@ -9,7 +9,7 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 - GitHub: public repo Amr-Heibaa/studyflow (made public 2026-11-30); branches main and develop.
 - CI run #3/#4/#5 (Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated). First runs #1/#2 failed at analyze (fixed with material_ui).
 - Nothing was executed locally in the setup environment (no Flutter SDK available there).
-- SFP-5 follow-up (2026-12-03): android/, .metadata and pubspec.lock generated with Flutter 3.50.1 on branch feature/SFP-5-android-platform (see "Local verification" in docs/STATUS.md).
+- SFP-5 (2026-12-03): android/, .metadata and pubspec.lock generated with Flutter 3.50.1; PR #4 merged into develop (merge commit 245c079); post-merge CI passed including the Android debug build; SFP-5 Done in Jira (see "Local verification" in docs/STATUS.md).
 - Branch protection: ruleset 'Protect main and develop' active - PR + 1 approval + required check 'Format, analyze, test', no force push/deletion; admin bypass for pull requests only.
 - Jira assignments (2026-12-01): all 41 tasks assigned and verified - M1 Amr Heiba 7 / 31 SP, M2 Abdallah ELSayed 8 / 34, M3 Abdelrahman Selim 9 / 35, M4 Sayed Abdo 8 / 34, M5 George Bassem 9 / 35; role labels updated; descriptions, links, dates unchanged.
 <!-- /GEN:STATUS -->
@@ -21,14 +21,20 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 - Installed and launched on emulator `Pixel_10_Pro_XL` (Android 17, API 37, x86_64, WHPX): cold start OK, placeholder tagline rendered, no crash in logcat.
 - Fresh clone of the PR branch in a separate folder: documented bootstrap passed and `flutter build apk --debug` succeeded with Temurin JDK 17.0.21 (same JDK as CI).
 - CI on PR #4 (run 47105132658): `Format, analyze, test` success; `Android debug build` success on JDK 17 (`✓ Built build/app/outputs/flutter-apk/app-debug.apk`). The first attempt failed only because Maven Central returned HTTP 429 (rate limit); re-running the job passed.
+- PR #4 approved by M4 (sayeddabdou) on head 16c817e and merged into `develop` (merge commit 245c079, 2026-12-03). Post-merge CI on `develop` (run 47132572614): `Format, analyze, test` success; `Android debug build` success on Temurin JDK 17.0.21. `develop` now contains `android/`, `.metadata` and `pubspec.lock`.
 - Not yet verified: physical device (planned for the QA phase).
 - Known template defaults to revisit later: launcher label `studyflow` (branding → SF-007); release build signed with the debug key (release signing → SF-041).
 
+## Sprint 0 progress (2026-12-03, from Jira)
+- Done: SFP-5 (SF-001).
+- Unblocked (only blocker SFP-5 is Done), To Do: SFP-6 (SF-002, M3), SFP-7 (SF-003, M2), SFP-8 (SF-004, M3), SFP-9 (SF-005, M4), SFP-10 (SF-006, M5), SFP-11 (SF-007, M1).
+- SFP-12 (SF-008) waits for SFP-6 … SFP-11. Sprint 0 Jira due date (2026-12-02) has passed; schedule under review by the team lead (Jira dates unchanged).
+
 ## Known gaps / blockers
 - **Setup environment** (2026-11-29) had no Flutter/Android SDK; first local verification is recorded above.
-- **Firebase** not configured — SF-002 (needs owner authorization).
-- **GitHub collaborators**: only the lead's account is known; invite M2–M5 when they share their GitHub usernames.
+- **Firebase** not configured — SF-002 (SFP-6) is unblocked but needs separate owner authorization before the Firebase project is created.
+- **GitHub collaborators**: write access for `sayeddabdou` (M4) and `selimmmm7` (M3); invitations sent 2026-12-01 to `abdallahjr111` (M2) and `GeorgeBassem-dev` (M5) are not yet accepted, so they cannot push branches or review PRs.
 - **Open decisions**: D-P02 … D-P05 in `DECISIONS.md`.
 
 ## Application features
-None implemented. The app shows a placeholder screen with the tagline. All 41 Jira tasks are To Do.
+None implemented. The app shows a placeholder screen with the tagline. Jira (2026-12-03): SFP-5 Done; the other 40 tasks are To Do.

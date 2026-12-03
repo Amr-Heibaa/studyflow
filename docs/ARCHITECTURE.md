@@ -62,7 +62,7 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 Providers: auth state, profile, courses, tasks, classes, availability, settings, studySessions, studyLogs, plannerState; controllers for planner, scanner, timer; derived providers for dashboard and statistics. Every mutation that affects planning bumps `inputRevision` atomically inside the repository (see `DATABASE_DESIGN.md`).
 
 ## Navigation
-`MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`.
+`MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`. Implemented in SF-007: tab root screens are registered in `shellDestinationsProvider` (`lib/app/shell_destinations.dart`), the selected tab is `shellTabProvider`, and navigation reads auth only through `authStatusProvider` (`lib/app/auth_gate.dart`). How to plug in a tab screen: `lib/app/README.md`. Shared loading/empty/error/confirm widgets: `lib/core/widgets/README.md`.
 
 ## Dependencies
 Foundation (`pubspec.yaml`): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `flutter_lints ^6.0.0`.

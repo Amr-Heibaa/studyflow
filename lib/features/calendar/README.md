@@ -15,4 +15,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-34 (SF-030) — M3 Abdelrahman Selim — Integrate missed-session and overdue notifications
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.

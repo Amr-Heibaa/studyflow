@@ -13,4 +13,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-35 (SF-031) — M4 Sayed Abdo — Implement course details and progress aggregation
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.

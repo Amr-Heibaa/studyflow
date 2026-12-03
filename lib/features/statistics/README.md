@@ -12,4 +12,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-36 (SF-032) — M2 Abdallah ELSayed — Implement study statistics screen and derived analytics
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.

@@ -1,6 +1,6 @@
 # StudyFlow — Database design (Cloud Firestore, proposed V1.0)
 
-Status: **proposed schema from the approved baseline**. No Firebase project exists yet (SF-002). Contract changes need team agreement and a `docs/DECISIONS.md` entry. Owners: shared models SF-003 (M2), SF-004 (M3), SF-005 (M4), SF-006 (M5); review SF-008 (M1); rules hardening SF-035 (M2).
+Status: **proposed schema from the approved baseline**. Firebase project `studyflow-miu` and baseline owner-only rules exist (SF-002, D-012, D-021); the schema itself is not implemented yet. Contract changes need team agreement and a `docs/DECISIONS.md` entry. Owners: shared models SF-003 (M2), SF-004 (M3), SF-005 (M4), SF-006 (M5); review SF-008 (M1); rules hardening SF-035 (M2).
 
 ## Ownership model
 Everything lives under the authenticated user's document. No owner UID is duplicated inside subcollection documents; ownership is the path.
@@ -111,8 +111,8 @@ Idempotency: a log for a planned session uses a **deterministic ID derived from 
 
 Statistics, overdue state and priority scores are **derived** — no aggregate collections.
 
-## Security rules (draft direction — not deployed, not tested)
-Real rules and `firebase.json` / `firestore.indexes.json` are created by SF-002 and hardened/tested by SF-035 with the Firebase Emulator. Required behaviour:
+## Security rules
+The baseline rules live in `/firestore.rules` and the indexes in `/firestore.indexes.json` (SF-002, D-021); `test/security/` proves them in the Firestore Emulator. SF-035 hardens them (field validation, delete restrictions). Original draft direction, kept for reference:
 ```
 rules_version = '2';
 service cloud.firestore {

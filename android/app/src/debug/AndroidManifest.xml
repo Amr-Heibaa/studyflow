@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: allow plain HTTP to the Firebase Emulator hosts
+         (res/xml/network_security_config.xml in src/debug). SF-002 (SFP-6). -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>

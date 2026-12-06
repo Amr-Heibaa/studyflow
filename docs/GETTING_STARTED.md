@@ -10,10 +10,13 @@
 |---|---|---|
 | Flutter | stable **3.50.1** | verified in CI on 2026-11-29 (`flutter --version`) and pinned in `ci.yml` |
 | Dart | 3.14.0 (bundled with Flutter 3.50.1) | `pubspec.yaml`: `sdk: ^3.14.0` |
-| JDK | 17 (Temurin recommended) | used for Android builds |
+| JDK (Android builds) | **17** (Temurin recommended) | Flutter/Gradle and the Android CI job; point Flutter at it with `flutter config --jdk-dir` |
+| JDK (Firebase Emulator) | **21 or newer**, separate from the JDK 17 above | firebase-tools 15 refuses older Java; only for the emulator shell (section 5) |
 | Android SDK | via Android Studio (platform + build-tools that `flutter doctor` asks for) | |
 | Android application ID | `edu.miu.studyflow` | D-S03 |
-| Firebase CLI / FlutterFire CLI | latest, installed by SF-002 owner first | only for SF-002 onward |
+| Node.js | 20 or newer (LTS) | only for the Firebase CLI and the rules tests |
+| Firebase CLI | `firebase-tools` 15.x (verified 15.38.1) | `npm install -g firebase-tools` |
+| FlutterFire CLI | 1.5.x (verified 1.5.0) | only to regenerate the Firebase client config |
 
 > Setup note (2026-11-29): the repository was prepared in an environment **without** Flutter/Android SDK access. First local verification (SFP-5, 2026-12-03, Windows 11): `pub get`, format, analyze, test, `flutter build apk --debug` and an emulator launch all succeeded with Flutter 3.50.1 — details in `STATUS.md`.
 >
@@ -57,10 +60,62 @@ flutter run          # or: flutter build apk --debug
 ```
 The first Gradle build downloads Gradle/AGP/NDK and can take 10+ minutes. Application ID is `edu.miu.studyflow` (`android/app/build.gradle.kts`). `android/local.properties` is machine-specific and ignored by git.
 
-## 5. Firebase (from SF-002 onward)
-- SF-002 owner creates/configures the Firebase project **only with team-lead authorization**, enables Email/Password auth, and documents the exact FlutterFire steps here.
-- Local development and tests use the **Firebase Emulator Suite** (`firebase emulators:start --only auth,firestore`). Do not use production data for tests.
-- Never commit service-account keys, `.env` files or tokens. Committing native config (`google-services.json` / `firebase_options.dart`) depends on decision D-P02.
+## 5. Firebase (SF-002)
+The cloud project is **`studyflow-miu`** (D-012). Its client config is committed (D-016): `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`. A fresh clone needs **no** `flutterfire configure`.
+
+**Never commit** service-account JSON, private keys, OAuth secrets, tokens, keystores or Firebase CLI credentials. Use only emulator test data, never real student data.
+
+### 5.1 Which backend the app uses
+`lib/core/services/firebase_environment.dart` decides at startup and logs it (`StudyFlow: Firebase EMULATOR at …` or `… CLOUD project`):
+
+| Run | Backend |
+|---|---|
+| `flutter run` (debug/profile), no defines | **Emulator** at `10.0.2.2` (the development machine, seen from the Android Emulator) |
+| `flutter run --dart-define=FIREBASE_ENV=cloud` | cloud project `studyflow-miu` (explicit opt-in only) |
+| release build | cloud project; `FIREBASE_ENV=emulator` is refused |
+| physical device over USB | `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:8080 tcp:8080`, then `flutter run --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1` |
+
+There is **no silent fallback**: if the emulators are not running, Firebase calls fail with a network error instead of reaching the cloud. Debug builds allow plain HTTP only to `10.0.2.2`, `127.0.0.1` and `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`); release builds keep Android's HTTPS-only default.
+
+### 5.2 One-time setup
+```powershell
+npm install -g firebase-tools
+firebase --version          # 15.x
+firebase login              # your university Google account
+firebase projects:list      # must show studyflow-miu
+```
+Console access is managed by the team lead (D-017). FlutterFire CLI is only needed to regenerate the client config (`dart pub global activate flutterfire_cli`, then `flutterfire configure --project=studyflow-miu --platforms=android` and pick the existing `edu.miu.studyflow` app).
+
+### 5.3 Start the emulators (JDK 21+ in this shell only)
+Keep JDK 17 as Flutter's JDK and as your global `JAVA_HOME`. Open a **separate** terminal for the emulators and point only that shell at a JDK 21+:
+```powershell
+# Windows PowerShell — affects this window only
+$env:JAVA_HOME = "C:\path\to\jdk-21"
+$env:Path = "$env:JAVA_HOME\bin;" + $env:Path
+java -version               # must show 21 or newer
+firebase emulators:start --only auth,firestore
+```
+```bash
+# macOS / Linux — this shell only
+export JAVA_HOME=/path/to/jdk-21 && export PATH="$JAVA_HOME/bin:$PATH"
+firebase emulators:start --only auth,firestore
+```
+Ports (from `firebase.json`): Auth `9099`, Firestore `8080`, Emulator UI http://127.0.0.1:4000. Then run the app from another terminal with `flutter run`. Emulator data is thrown away when the emulators stop.
+
+### 5.4 Firestore rules tests
+`firestore.rules` is deny-by-default and owner-only under `/users/{uid}`; the tests are in `test/security/` (Node, `@firebase/rules-unit-testing`). In the JDK 21+ shell:
+```powershell
+cd test/security
+npm ci                      # first time
+npm test                    # starts the Firestore emulator, runs the tests, stops it
+```
+They use the local-only project `demo-studyflow`, so they can never reach the cloud. They are not part of `flutter test` or CI yet; if they are added to CI, that job must use JDK 21.
+
+### 5.5 Deploying rules and indexes
+Only after the PR is reviewed and merged, by the SF-002 owner or the lead:
+```powershell
+firebase deploy --only firestore:rules,firestore:indexes --project studyflow-miu
+```
 
 ## 6. Daily workflow
 ```bash
@@ -83,4 +138,7 @@ See `AI_TASK_WORKFLOW.md` for the full checklist.
 | `'package:flutter/material.dart' is deprecated` in analyze | import `package:material_ui/material_ui.dart` instead (or run `dart fix --apply --code=migrate_design_widgets`) |
 | Gradle/JDK mismatch | use JDK 17; `flutter config --jdk-dir <path>` |
 | Emulator very slow | enable hardware acceleration (HAXM/Hyper-V/KVM), use an x86_64 image |
-| Firebase "no app configured" | expected until SF-002 is merged |
+| `firebase-tools no longer supports Java version before 21` | run the emulators from a shell whose `JAVA_HOME`/`PATH` point at JDK 21+ (section 5.3); do not change Flutter's JDK 17 |
+| App can't reach the emulators (network error) | start them first (`firebase emulators:start --only auth,firestore`); on a physical device use `adb reverse` + `FIREBASE_EMULATOR_HOST=127.0.0.1` |
+| `Cleartext HTTP traffic … not permitted` | you are running a release build against the emulator; use `flutter run` (debug) |
+| `ArgumentError: FIREBASE_ENV` at startup | the value must be `emulator` or `cloud` |

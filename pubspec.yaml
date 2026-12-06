@@ -13,6 +13,9 @@ environment:
 # are added by their owning Jira task after version verification and a
 # docs/DECISIONS.md entry. Commit pubspec.lock with every dependency change.
 dependencies:
+  cloud_firestore: ^7.2.0
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.0.0

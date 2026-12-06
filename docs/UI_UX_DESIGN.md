@@ -49,9 +49,9 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | textPrimary | `#1E293B` | main text (light) |
 | textSecondary | `#64748B` | secondary text (light) |
 | backgroundLight | `#F8F9FC` | scaffold background (light) |
-| font | Inter | all text (bundle via assets or `google_fonts` if approved) |
+| font | Inter | all text (bundle via assets or `google_fonts` if approved). **Temporarily the platform default font** until D-P05 is decided (D-010; switch point `AppTheme.fontFamily`) |
 
-Dark theme: derive from the same seed with `Brightness.dark`; semantic colours (success/warning/urgent) exposed via a `ThemeExtension` so widgets never hard-code hex values (SF-007). Course colour is user-chosen and stored as a hex string.
+Dark theme: derive from the same seed with `Brightness.dark`; semantic colours (success/warning/urgent) exposed via a `ThemeExtension` so widgets never hard-code hex values (SF-007). Implemented in `lib/core/theme/` (`AppTheme`, `StudyFlowColors`, `StudyFlowSpacing`, `StudyFlowRadius`); usage rules in `lib/core/widgets/README.md`. Course colour is user-chosen and stored as a hex string.
 
 ## Component and state rules
 - Consistent sizes for cards, chips, list tiles, FABs and form fields across modules; reuse `lib/core/widgets/` instead of re-styling per screen.

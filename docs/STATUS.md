@@ -32,9 +32,10 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 
 ## Known gaps / blockers
 - **Setup environment** (2026-11-29) had no Flutter/Android SDK; first local verification is recorded above.
-- **Firebase** not configured — SF-002 (SFP-6) is unblocked but needs separate owner authorization before the Firebase project is created.
-- **GitHub collaborators**: write access for `sayeddabdou` (M4) and `selimmmm7` (M3); invitations sent 2026-12-01 to `abdallahjr111` (M2) and `GeorgeBassem-dev` (M5) are not yet accepted, so they cannot push branches or review PRs.
-- **Open decisions**: D-P02 … D-P05 in `DECISIONS.md`.
+- **Firebase cloud side ready (2026-12-06, D-012…D-017):** project `studyflow-miu` (Spark, no billing), Android app `edu.miu.studyflow` registered, Email/Password enabled, Firestore `(default)` in `eur3` with deny-all rules (unauthenticated REST read/write verified `403`). **Not yet done (SF-002 / SFP-6, M3):** FlutterFire config files, app initialization, emulator configuration, owner-scoped rules + emulator tests, rules deployment. No Firebase file is in the repo yet.
+- **GitHub collaborators** (checked 2026-12-06): all four members have write access (`selimmmm7`, `abdallahjr111`, `sayeddabdou`, `GeorgeBassem-dev`); no pending invitations.
+- **Jira** (checked 2026-12-06): all five members are active site users and assignable in SFP (open-access space).
+- **Open decisions**: D-P03 … D-P05 in `DECISIONS.md`.
 
 ## Application features
 None implemented. The app shows a placeholder screen with the tagline. Jira (2026-12-03): SFP-5 Done; the other 40 tasks are To Do.

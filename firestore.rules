@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// StudyFlow Firestore Security Rules — SF-002 (SFP-6) baseline.
+//
+// Deny by default. A signed-in student can read and write only their own
+// document /users/{uid} and the approved subcollections under it
+// (docs/DATABASE_DESIGN.md). Everything else is denied, including other
+// students' data and any path outside /users.
+//
+// SF-035 (M2) hardens these rules: per-collection field whitelists, type,
+// enum and range checks, no hard delete of tasks/courses, create-only
+// studyLogs. Never replace them with test-mode / open rules (D-015).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, create, update: if isOwner(uid);
+      // The profile document is never deleted from the client.
+      allow delete: if false;
+
+      match /{collection}/{docId} {
+        allow read, write: if isOwner(uid)
+          && collection in [
+            'courses',
+            'tasks',
+            'classes',
+            'availability',
+            'availabilityOverrides',
+            'studySessions',
+            'studyLogs',
+            'settings',
+            'plannerState'
+          ];
+      }
+    }
+
+    // Anything not matched above: denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

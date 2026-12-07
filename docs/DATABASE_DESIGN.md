@@ -18,6 +18,12 @@ users/{uid}
   plannerState/current
 ```
 
+Actual instants use UTC `DateTime` in shared models and Firestore timestamps in
+repositories (D-024). Weekly recurring schedules and local availability retain
+their local calendar representation.
+Nullable model fields are serialized explicitly as `null` when absent or
+cleared so partial/merging repository writes cannot retain stale values.
+
 ## Documents and fields
 ### `users/{uid}`
 | Field | Type | Notes |
@@ -53,11 +59,11 @@ users/{uid}
 | priority | enum `low`/`medium`/`high` | student priority |
 | estimatedMinutes | int > 0 | student-entered |
 | remainingMinutes | int ≥ 0 | decremented only by study logs |
-| status | enum `pending`/`inProgress`/`completed` | **overdue is derived** (deadline passed and status != completed; exact `==` boundary pending decision D-P03), never stored |
+| status | enum `pending`/`inProgress`/`completed` | **overdue is derived** (`now > deadline` and status != completed; D-025), never stored |
 | source | enum `manual`/`ocr` | |
 | createdAt, updatedAt | timestamp | |
 | completedAt | timestamp? | set when the student marks complete |
-| deletedAt | timestamp? | soft delete; excluded from active lists and planner |
+| deletedAt | timestamp? | soft delete; write explicit `null` on create so the active-task query includes the document; excluded from active lists and planner |
 
 ### `classes/{classId}`
 | Field | Type | Notes |

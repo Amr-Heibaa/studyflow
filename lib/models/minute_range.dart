@@ -3,7 +3,7 @@ import 'model_parsing.dart';
 import 'model_validation_exception.dart';
 
 /// A local time-of-day interval `[startMinute, endMinute)` in minutes from
-/// local midnight (D-024, D-P08). Stored as `{startMinute, endMinute}` in
+/// local midnight (D-024, D-029). Stored as `{startMinute, endMinute}` in
 /// availability and overrides. Example: 09:00–10:30 is `MinuteRange(540, 630)`.
 ///
 /// A range never crosses midnight: 22:00–01:00 is two ranges on two dates.

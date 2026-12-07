@@ -43,11 +43,12 @@ Shared pure Dart models and enums, defined once (SF-003 student/course/task, SF-
   student's time zone, never inside these models.
 - `LocalDate` and `MinuteRange` are the shared building blocks. The planner
   (SF-005) still has its own copies in `features/planner/domain/time_slot.dart`
-  until M4 switches its imports (D-P08).
+  until M4 removes them and switches imports (D-029).
 - `StudyAvailability` always stores all seven weekdays; intervals are
   normalized on construction. `AvailabilityOverride.availableSlots`: `null` =
   weekly applies, `[]` = not available that day.
-- `UserSettings` is the only stored settings model; the planner's
+- `UserSettings` is the single source of truth for settings (D-029); ranges
+  are D-030 (session 1–1440, break 0–1440, daily limit 1–1440). The planner's
   `StudyPreferences` is a view built from it. Notifications are stored as
   `{type: {enabled: bool}}` so SF-029 can add lead times.
 - `ClassRepository`, `AvailabilityRepository` and `SettingsRepository` are the

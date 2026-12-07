@@ -87,8 +87,8 @@ final class UserSettings {
   final NotificationPreferences notifications;
   final DateTime updatedAt;
 
-  /// Only physical limits are enforced here; product ranges for the settings
-  /// screen are not specified yet (open question to the lead).
+  /// Approved ranges (D-030): integer minutes, inclusive bounds, no other
+  /// restrictions. Session 1–1440, break 0–1440, daily limit 1–1440.
   static List<String> validateFields({
     required int sessionMinutes,
     required int breakMinutes,

@@ -86,10 +86,42 @@ void main() {
     });
 
     test('rejects values longer than one day', () {
-      expect(
+      for (final settings in [
+        () => buildUserSettings().copyWith(sessionMinutes: 1441),
+        () => buildUserSettings().copyWith(breakMinutes: 1441),
         () => buildUserSettings().copyWith(dailyLimitMinutes: 1441),
-        throwsA(isA<ModelValidationException>()),
+      ]) {
+        expect(settings, throwsA(isA<ModelValidationException>()));
+      }
+    });
+
+    test('accepts the inclusive D-030 boundaries', () {
+      final minimum = buildUserSettings().copyWith(
+        sessionMinutes: 1,
+        breakMinutes: 0,
+        dailyLimitMinutes: 1,
       );
+      final maximum = buildUserSettings().copyWith(
+        sessionMinutes: 1440,
+        breakMinutes: 1440,
+        dailyLimitMinutes: 1440,
+      );
+
+      expect(minimum.sessionMinutes, 1);
+      expect(minimum.breakMinutes, 0);
+      expect(minimum.dailyLimitMinutes, 1);
+      expect(maximum.sessionMinutes, 1440);
+      expect(maximum.breakMinutes, 1440);
+      expect(maximum.dailyLimitMinutes, 1440);
+    });
+
+    test('allows a session longer than the daily limit (no extra rules)', () {
+      final settings = buildUserSettings().copyWith(
+        sessionMinutes: 120,
+        dailyLimitMinutes: 60,
+      );
+
+      expect(settings.sessionMinutes, greaterThan(settings.dailyLimitMinutes));
     });
 
     test('normalizes updatedAt to UTC', () {

@@ -3,7 +3,7 @@ import 'model_validation_exception.dart';
 final _isoDatePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 
 /// A calendar date in the student's IANA time zone, without a time or zone
-/// (D-024, D-P08). Used for availability overrides (`YYYY-MM-DD` document IDs)
+/// (D-024, D-029). Used for availability overrides (`YYYY-MM-DD` document IDs)
 /// and the planner's day keys.
 ///
 /// Arithmetic uses the proleptic Gregorian calendar in UTC internally, so

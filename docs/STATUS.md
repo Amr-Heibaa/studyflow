@@ -9,7 +9,7 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 - GitHub: public repo Amr-Heibaa/studyflow (made public 2026-11-30); branches main and develop.
 - CI run #3/#4/#5 (Flutter 3.50.1 / Dart 3.14.0): format PASSED, analyze PASSED, flutter test PASSED (1 test), Android build SKIPPED (android/ not generated). First runs #1/#2 failed at analyze (fixed with material_ui).
 - Nothing was executed locally in the setup environment (no Flutter SDK available there).
-- SFP-5 follow-up (2026-12-03): android/, .metadata and pubspec.lock generated with Flutter 3.50.1 on branch feature/SFP-5-android-platform (see "Local verification" in docs/STATUS.md).
+- SFP-5 (2026-12-03): android/, .metadata and pubspec.lock generated with Flutter 3.50.1; PR #4 merged into develop (merge commit 245c079); post-merge CI passed including the Android debug build; SFP-5 Done in Jira (see "Local verification" in docs/STATUS.md).
 - Branch protection: ruleset 'Protect main and develop' active - PR + 1 approval + required check 'Format, analyze, test', no force push/deletion; admin bypass for pull requests only.
 - Jira assignments (2026-12-01): all 41 tasks assigned and verified - M1 Amr Heiba 7 / 31 SP, M2 Abdallah ELSayed 8 / 34, M3 Abdelrahman Selim 9 / 35, M4 Sayed Abdo 8 / 34, M5 George Bassem 9 / 35; role labels updated; descriptions, links, dates unchanged.
 <!-- /GEN:STATUS -->
@@ -21,14 +21,30 @@ Actual state only. Live task status is in Jira; this file records setup facts, b
 - Installed and launched on emulator `Pixel_10_Pro_XL` (Android 17, API 37, x86_64, WHPX): cold start OK, placeholder tagline rendered, no crash in logcat.
 - Fresh clone of the PR branch in a separate folder: documented bootstrap passed and `flutter build apk --debug` succeeded with Temurin JDK 17.0.21 (same JDK as CI).
 - CI on PR #4 (run 47105132658): `Format, analyze, test` success; `Android debug build` success on JDK 17 (`✓ Built build/app/outputs/flutter-apk/app-debug.apk`). The first attempt failed only because Maven Central returned HTTP 429 (rate limit); re-running the job passed.
+- PR #4 approved by M4 (sayeddabdou) on head 16c817e and merged into `develop` (merge commit 245c079, 2026-12-03). Post-merge CI on `develop` (run 47132572614): `Format, analyze, test` success; `Android debug build` success on Temurin JDK 17.0.21. `develop` now contains `android/`, `.metadata` and `pubspec.lock`.
 - Not yet verified: physical device (planned for the QA phase).
 - Known template defaults to revisit later: launcher label `studyflow` (branding → SF-007); release build signed with the debug key (release signing → SF-041).
 
+## Sprint 0 progress (2026-12-03, from Jira)
+- Done: SFP-5 (SF-001).
+- Unblocked (only blocker SFP-5 is Done), To Do: SFP-6 (SF-002, M3), SFP-7 (SF-003, M2), SFP-8 (SF-004, M3), SFP-9 (SF-005, M4), SFP-10 (SF-006, M5), SFP-11 (SF-007, M1).
+- SFP-12 (SF-008) waits for SFP-6 … SFP-11. Sprint 0 Jira due date (2026-12-02) has passed; schedule under review by the team lead (Jira dates unchanged).
+
 ## Known gaps / blockers
 - **Setup environment** (2026-11-29) had no Flutter/Android SDK; first local verification is recorded above.
-- **Firebase** not configured — SF-002 (needs owner authorization).
-- **GitHub collaborators**: only the lead's account is known; invite M2–M5 when they share their GitHub usernames.
-- **Open decisions**: D-P02 … D-P05 in `DECISIONS.md`.
+- **Firebase cloud side ready (2026-12-06, D-012…D-017):** project `studyflow-miu` (Spark, no billing), Android app `edu.miu.studyflow` registered, Email/Password enabled, Firestore `(default)` in `eur3` with deny-all rules (unauthenticated REST read/write verified `403`).
+- **Firebase app side (SF-002 / SFP-6, PR to `develop`, 2026-12-06):** FlutterFire client config committed (D-016), Firebase dependencies (D-018), explicit emulator/cloud selection (D-019), debug-only emulator cleartext (D-020), owner-only rules + indexes (D-021), rules tests (D-022), two-JDK setup (D-023). **Still open:** deploying rules and indexes to `studyflow-miu` (after the PR is reviewed and merged; the cloud keeps deny-all until then); rules tests not in CI; physical-device run against the emulators.
+
+## SFP-6 verification (2026-12-06, M3's Windows 11 machine)
+- Toolchain: Flutter 3.50.1 / Dart 3.14.0 (separate SDK folder), Android builds on Microsoft OpenJDK 17.0.17 (`flutter config --jdk-dir`), emulators on JDK 23 in their own shell (D-023), Node 24.12, firebase-tools 15.38.1, FlutterFire CLI 1.5.0.
+- `flutter pub get` with 3.50.1: only the Firebase packages added to `pubspec.lock` (no side upgrades) · `dart format --output=none --set-exit-if-changed .` 0 changed · `flutter analyze` no issues · `flutter test` 44/44 passed (8 new backend-selection tests).
+- Rules tests (`cd test/security && npm test`, Firestore emulator, project `demo-studyflow`): **18/18 passed** — signed-out denied (4), other user denied (6), owner allowed (3), deny-by-default (5). Sanity check: with the weaker rule `allow read, write: if request.auth != null` the same suite fails 11/18.
+- Android Emulator `Pixel_6` (x86_64) + local Auth/Firestore emulators, debug build: app logs `StudyFlow: Firebase EMULATOR at 10.0.2.2 (auth :9099, firestore :8080)`; a temporary (uncommitted) smoke script signed up a user in the Auth emulator over HTTP, wrote and read back `users/{uid}` from the Firestore emulator, and was denied `users/someone-else` (`permission-denied`). The user appeared in the Auth emulator only.
+- `flutter build apk --debug`: merged debug manifest contains `networkSecurityConfig`.
+- `flutter build apk --release` (Gradle on JDK 17): the merged release manifest (`build/app/intermediates/merged_manifests/release/…`) has **no** `networkSecurityConfig` and no cleartext setting, as intended. The build itself then **failed** at `:firebase_core:lintVitalAnalyzeRelease` with `NoSuchMethodError: java.util.List.removeLast()` — Android lint's Kotlin analysis calls a Java 21 API while Gradle runs on JDK 17. Debug builds and CI (debug only) are not affected. Not fixed here: the options (run release builds on JDK 21, or change the lint configuration) need a lead decision → SF-041 (release).
+- **GitHub collaborators** (checked 2026-12-06): all four members have write access (`selimmmm7`, `abdallahjr111`, `sayeddabdou`, `GeorgeBassem-dev`); no pending invitations.
+- **Jira** (checked 2026-12-06): all five members are active site users and assignable in SFP (open-access space).
+- **Open decisions**: D-P03 … D-P05 in `DECISIONS.md`.
 
 ## Application features
-None implemented. The app shows a placeholder screen with the tagline. All 41 Jira tasks are To Do.
+None implemented. The app shows a placeholder screen with the tagline. Jira (2026-12-03): SFP-5 Done; the other 40 tasks are To Do.

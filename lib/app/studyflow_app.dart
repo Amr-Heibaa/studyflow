@@ -1,40 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../core/theme/app_theme.dart';
+import '../core/theme/theme_mode_provider.dart';
+import 'auth_gate.dart';
 
 /// Root widget of StudyFlow.
 ///
-/// Foundation placeholder created for SF-001. The real app shell, the full
-/// Material 3 theme tokens and the auth navigation seam belong to SF-007.
-class StudyFlowApp extends StatelessWidget {
+/// Entry-point contract (unchanged since SF-001): `main.dart` runs
+/// `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase initialisation
+/// in `main.dart` before `runApp`; nothing here needs to change for that.
+class StudyFlowApp extends ConsumerWidget {
   const StudyFlowApp({super.key});
 
-  /// Approved primary colour from the V1.2 design reference.
-  static const Color seedColor = Color(0xFF635BDB);
-
   @override
-  Widget build(BuildContext context) {
-    final light = ColorScheme.fromSeed(seedColor: seedColor);
-    final dark = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: Brightness.dark,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'StudyFlow',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: light),
-      darkTheme: ThemeData(colorScheme: dark),
-      home: const FoundationPlaceholderScreen(),
-    );
-  }
-}
-
-/// Temporary home screen until SF-007 delivers the navigation shell.
-class FoundationPlaceholderScreen extends StatelessWidget {
-  const FoundationPlaceholderScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Plan smarter. Study better.')),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
+      home: const AuthGate(),
     );
   }
 }

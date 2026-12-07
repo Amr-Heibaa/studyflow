@@ -14,4 +14,4 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 - SFP-39 (SF-035) — M2 Abdallah ELSayed — Harden task/course lifecycle and Firestore validation rules
 
-Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project STF.
+Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.

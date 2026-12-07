@@ -61,6 +61,12 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 
 Providers: auth state, profile, courses, tasks, classes, availability, settings, studySessions, studyLogs, plannerState; controllers for planner, scanner, timer; derived providers for dashboard and statistics. Every mutation that affects planning bumps `inputRevision` atomically inside the repository (see `DATABASE_DESIGN.md`).
 
+### Planner contracts (SF-005)
+- `lib/core/utils/clock.dart`: `Clock` (`SystemClock` in the app, `FixedClock` in tests).
+- `lib/models/`: `StudySession` + `SessionStatus`, `PlannerState`.
+- `lib/features/planner/domain/`: `LocalDate`, `MinuteRange`, `TimeSlot` (`time_slot.dart`); `PlanInput`, `PlanTask`, `PlanLevel`, `ClassSlot`, `WeeklyAvailability`, `DateOverride`, `LoggedStudy`, `StudyPreferences` (`planner_input.dart`); `PlanResult`, `ProposedSession`, `PlanWarning`, `PlanWarningType` (`plan_result.dart`); `PlannerEngine.generatePlan` (`planner_engine.dart`); `PlannerRepository`, `PlanProposal`, `StaleProposalException`, `InvalidMoveException` (`planner_repository.dart`).
+- `PlanTask`, `ClassSlot`, `PlanLevel` etc. are planner-side views: the planner repository (SF-024) maps the shared models of SF-003/SF-004/SF-006 into them. Fixtures: `test/planner/fixtures/`.
+
 ## Navigation
 `MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`. Implemented in SF-007: tab root screens are registered in `shellDestinationsProvider` (`lib/app/shell_destinations.dart`), the selected tab is `shellTabProvider`, and navigation reads auth only through `authStatusProvider` (`lib/app/auth_gate.dart`). How to plug in a tab screen: `lib/app/README.md`. Shared loading/empty/error/confirm widgets: `lib/core/widgets/README.md`.
 

@@ -90,6 +90,7 @@ cleared so partial/merging repository writes cannot retain stale values.
 ### `studyLogs/{logId}`
 `taskId`, `courseId`, `sessionId: string?`, `studiedAt: timestamp`, `actualMinutes: int > 0`, `method: timer/manual`, `notes: string?`, `createdAt`.
 Idempotency: a log for a planned session uses a **deterministic ID derived from the session** (one log per session); a standalone manual log uses a generated unique ID.
+Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idForSession(sessionId)` = `session_<sessionId>`; a standalone log ID is generated once when the save starts, reused on retries, and may not start with `session_`. `actualMinutes > 0`, `studiedAt <= createdAt`, nullable fields written as explicit `null` (D-028). Logs are create-only. `StudyLogRepository.recordStudySession` returns `recorded` or `alreadyRecorded`.
 
 ### `settings/main`
 `theme: light/dark/system`, `sessionMinutes: int` (default 50), `breakMinutes: int` (default 10), `dailyLimitMinutes: int` (default 240), `notifications: map` (per-type toggles and lead times), `updatedAt`.

@@ -10,5 +10,6 @@ export 'model_date_codec.dart';
 export 'model_validation_exception.dart';
 export 'student_profile.dart';
 export 'study_availability.dart';
+export 'study_log.dart';
 export 'timetable_class.dart';
 export 'user_settings.dart';

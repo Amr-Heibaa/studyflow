@@ -76,11 +76,11 @@ cleared so partial/merging repository writes cannot retain stale values.
 | createdAt, updatedAt | timestamp | |
 
 ### `availability/weekly`
-`days: map<"1".."7", list<{startMinute:int, endMinute:int}>>`, `updatedAt`. Intervals are normalised (sorted, overlapping/adjacent merged) on save. Recurring personal unavailability = gaps in this map.
+`days: map<"1".."7", list<{startMinute:int, endMinute:int}>>`, `updatedAt`. The model writes all seven keys (empty list = not available). Intervals are normalised (sorted, overlapping/adjacent merged) on save. Recurring personal unavailability = gaps in this map.
 
 ### `availabilityOverrides/{YYYY-MM-DD}`
-`localDate: string`, `availableSlots: list<interval>`, `blockedSlots: list<interval>`, `updatedAt`.
-- **No override document** ⇒ weekly availability applies.
+`localDate: string` (equals the document ID), `availableSlots: list<interval>?`, `blockedSlots: list<interval>`, `updatedAt`.
+- **No override document**, or `availableSlots` absent/`null` ⇒ weekly availability applies (the model writes explicit `null`, D-028).
 - **Override with `availableSlots` present** (even empty `[]`) ⇒ replaces weekly availability for that date; `[]` means "not available at all that day".
 - `blockedSlots` are subtracted afterwards (dated busy periods). Timetable classes are always subtracted.
 
@@ -94,6 +94,7 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 
 ### `settings/main`
 `theme: light/dark/system`, `sessionMinutes: int` (default 50), `breakMinutes: int` (default 10), `dailyLimitMinutes: int` (default 240), `notifications: map` (per-type toggles and lead times), `updatedAt`.
+`notifications` shape (SF-004): `{deadline|exam|classReminder|studySession|missedSession: {enabled: bool}}`; a missing type reads as enabled; SF-029 adds lead times inside each entry.
 
 ### `plannerState/current`
 `planRevision:int`, `inputRevision:int`, `generatedFromInputRevision:int`, `horizonStart: timestamp?`, `horizonEnd: timestamp?`, `lastAcceptedAt: timestamp?`. Initialised at account creation (revisions = 0).

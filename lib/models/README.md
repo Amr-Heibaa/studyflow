@@ -29,3 +29,29 @@ Shared pure Dart models and enums, defined once (SF-003 student/course/task, SF-
 - `fromMap` throws `FormatException` for missing, wrongly typed or unknown
   stored values. It throws `ModelValidationException` when values have the
   correct storage type but violate domain invariants.
+
+## SF-004 contract (calendar, availability, settings)
+
+- `TimetableClass`, `StudyAvailability`, `AvailabilityOverride` and
+  `UserSettings` follow the SF-003 conventions above (validated, `fromMap` /
+  `toMap` / `copyWith`, explicit `null`, UTC `createdAt`/`updatedAt`).
+- Recurring and local values are **not** instants (D-024): an ISO weekday
+  (`1` = Monday … `7` = Sunday) plus minutes from local midnight in the
+  student's IANA time zone, and `LocalDate` (`YYYY-MM-DD`). A `MinuteRange` is
+  `[start, end)` with `0 ≤ start < end ≤ 1440` and never crosses midnight.
+  Converting an instant to a local date/minute is done by the caller with the
+  student's time zone, never inside these models.
+- `LocalDate` and `MinuteRange` are the shared building blocks. The planner
+  (SF-005) still has its own copies in `features/planner/domain/time_slot.dart`
+  until M4 removes them and switches imports (D-029).
+- `StudyAvailability` always stores all seven weekdays; intervals are
+  normalized on construction. `AvailabilityOverride.availableSlots`: `null` =
+  weekly applies, `[]` = not available that day.
+- `UserSettings` is the single source of truth for settings (D-029); ranges
+  are D-030 (session 1–1440, break 0–1440, daily limit 1–1440). The planner's
+  `StudyPreferences` is a view built from it. Notifications are stored as
+  `{type: {enabled: bool}}` so SF-029 can add lead times.
+- `ClassRepository`, `AvailabilityRepository` and `SettingsRepository` are the
+  persistence interfaces. Every class/availability write, and a settings write
+  that changes session, break or daily-limit minutes, bumps `inputRevision`.
+  In-memory fakes: `test/models/calendar_fake_repositories.dart`.

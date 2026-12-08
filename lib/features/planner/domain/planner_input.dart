@@ -9,6 +9,7 @@
 library;
 
 import '../../../models/study_session.dart';
+import '../../../models/user_settings.dart';
 import 'time_slot.dart';
 
 /// Three-step scale shared by student priority (low/medium/high) and course
@@ -103,15 +104,25 @@ class LoggedStudy {
   final int actualMinutes;
 }
 
-/// The student's planning preferences (from settings/main).
+/// The student's planning preferences: a read-only view of the shared
+/// [UserSettings] (D-029). It is never stored on its own; build it with
+/// [StudyPreferences.fromSettings]. Defaults match [UserSettings.defaults].
 class StudyPreferences {
   const StudyPreferences({
-    this.sessionMinutes = 50,
-    this.breakMinutes = 10,
-    this.dailyLimitMinutes = 240,
+    this.sessionMinutes = UserSettings.defaultSessionMinutes,
+    this.breakMinutes = UserSettings.defaultBreakMinutes,
+    this.dailyLimitMinutes = UserSettings.defaultDailyLimitMinutes,
   }) : assert(sessionMinutes > 0),
        assert(breakMinutes >= 0),
        assert(dailyLimitMinutes > 0);
+
+  /// The planner view of [settings] (`users/{uid}/settings/main`).
+  factory StudyPreferences.fromSettings(UserSettings settings) =>
+      StudyPreferences(
+        sessionMinutes: settings.sessionMinutes,
+        breakMinutes: settings.breakMinutes,
+        dailyLimitMinutes: settings.dailyLimitMinutes,
+      );
 
   final int sessionMinutes;
   final int breakMinutes;

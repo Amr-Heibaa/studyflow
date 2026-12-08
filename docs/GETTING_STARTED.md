@@ -136,6 +136,7 @@ See `AI_TASK_WORKFLOW.md` for the full checklist.
 | Version solving failed on `pub get` | make sure your Flutter is 3.50.1; do not edit `pubspec.lock` by hand |
 | `'package:flutter/material.dart' is deprecated` in analyze | import `package:material_ui/material_ui.dart` instead (or run `dart fix --apply --code=migrate_design_widgets`) |
 | Gradle/JDK mismatch | use JDK 21; `flutter config --jdk-dir <path-to-jdk-21>`, then `flutter doctor -v` shows it under "Java binary at" |
+| Windows: Android debug build fails with a Kotlin incremental-cache error while the repo and the pub cache are on different drives (e.g. repo on `E:`, default pub cache on `C:`) | Put the pub cache on the same drive as the repo: set the user environment variable `PUB_CACHE` (e.g. `E:\FlutterPubCache`), open a new terminal, run `flutter pub get`, then `flutter clean` and rebuild. Verified on the lead's machine (SFP-12) |
 | Release build fails at `lintVitalAnalyzeRelease` with `NoSuchMethodError … List.removeLast()` | Gradle is running on JDK 17; switch Flutter to JDK 21 (D-031). Do not disable lint |
 | Emulator very slow | enable hardware acceleration (HAXM/Hyper-V/KVM), use an x86_64 image |
 | `firebase-tools no longer supports Java version before 21` | point `JAVA_HOME`/`PATH` at JDK 21 (section 5.3) |

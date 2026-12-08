@@ -39,6 +39,7 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 | [`docs/AI_TASK_WORKFLOW.md`](docs/AI_TASK_WORKFLOW.md) | Task kickoff checklist and handoff template |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Confirmed and proposed decisions |
 | [`docs/STATUS.md`](docs/STATUS.md) | Actual setup state and blockers |
+| [`docs/FOUNDATION_HANDOFF.md`](docs/FOUNDATION_HANDOFF.md) | Sprint 0 foundation baseline: entry points, shared contracts, fakes and next task per owner |
 | [`docs/planning/`](docs/planning/) | Backlog snapshot (JSON/MD), Jira key mapping, import report |
 
 ## Tech stack

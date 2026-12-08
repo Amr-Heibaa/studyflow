@@ -10,8 +10,7 @@
 |---|---|---|
 | Flutter | stable **3.50.1** | verified in CI on 2026-11-29 (`flutter --version`) and pinned in `ci.yml` |
 | Dart | 3.14.0 (bundled with Flutter 3.50.1) | `pubspec.yaml`: `sdk: ^3.14.0` |
-| JDK (Android builds) | **17** (Temurin recommended) | Flutter/Gradle and the Android CI job; point Flutter at it with `flutter config --jdk-dir` |
-| JDK (Firebase Emulator) | **21 or newer**, separate from the JDK 17 above | firebase-tools 15 refuses older Java; only for the emulator shell (section 5) |
+| JDK | **21** (Temurin 21 LTS recommended) | One JDK for Flutter/Gradle debug and release builds, the Firebase Emulator and the Android CI job (D-031). Point Flutter at it with `flutter config --jdk-dir <path-to-jdk-21>`. Java/Kotlin bytecode targets stay **17** (`android/app/build.gradle.kts`) |
 | Android SDK | via Android Studio (platform + build-tools that `flutter doctor` asks for) | |
 | Android application ID | `edu.miu.studyflow` | D-S03 |
 | Node.js | 20 or newer (LTS) | only for the Firebase CLI and the rules tests |
@@ -86,13 +85,13 @@ firebase projects:list      # must show studyflow-miu
 ```
 Console access is managed by the team lead (D-017). FlutterFire CLI is only needed to regenerate the client config (`dart pub global activate flutterfire_cli`, then `flutterfire configure --project=studyflow-miu --platforms=android` and pick the existing `edu.miu.studyflow` app).
 
-### 5.3 Start the emulators (JDK 21+ in this shell only)
-Keep JDK 17 as Flutter's JDK and as your global `JAVA_HOME`. Open a **separate** terminal for the emulators and point only that shell at a JDK 21+:
+### 5.3 Start the emulators
+The Firebase CLI uses the `java` on `PATH` / `JAVA_HOME`, which must be the JDK 21 from section 2 (D-031). If your global `JAVA_HOME` still points at an older JDK, set it for the emulator terminal:
 ```powershell
 # Windows PowerShell — affects this window only
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
-java -version               # must show 21 or newer
+java -version               # must show 21
 firebase emulators:start --only auth,firestore
 ```
 ```bash
@@ -103,13 +102,13 @@ firebase emulators:start --only auth,firestore
 Ports (from `firebase.json`): Auth `9099`, Firestore `8080`, Emulator UI http://127.0.0.1:4000. Then run the app from another terminal with `flutter run`. Emulator data is thrown away when the emulators stop.
 
 ### 5.4 Firestore rules tests
-`firestore.rules` is deny-by-default and owner-only under `/users/{uid}`; the tests are in `test/security/` (Node, `@firebase/rules-unit-testing`). In the JDK 21+ shell:
+`firestore.rules` is deny-by-default and owner-only under `/users/{uid}`; the tests are in `test/security/` (Node, `@firebase/rules-unit-testing`). In a shell with JDK 21 (section 5.3):
 ```powershell
 cd test/security
 npm ci                      # first time
 npm test                    # starts the Firestore emulator, runs the tests, stops it
 ```
-They use the local-only project `demo-studyflow`, so they can never reach the cloud. They are not part of `flutter test` or CI yet; if they are added to CI, that job must use JDK 21.
+They use the local-only project `demo-studyflow`, so they can never reach the cloud. They are not part of `flutter test` or CI yet; if they are added to CI, that job uses JDK 21 like the Android job.
 
 ### 5.5 Deploying rules and indexes
 Only after the PR is reviewed and merged, by the SF-002 owner or the lead:
@@ -136,9 +135,10 @@ See `AI_TASK_WORKFLOW.md` for the full checklist.
 | CI format step fails | run `dart format .` locally and commit |
 | Version solving failed on `pub get` | make sure your Flutter is 3.50.1; do not edit `pubspec.lock` by hand |
 | `'package:flutter/material.dart' is deprecated` in analyze | import `package:material_ui/material_ui.dart` instead (or run `dart fix --apply --code=migrate_design_widgets`) |
-| Gradle/JDK mismatch | use JDK 17; `flutter config --jdk-dir <path>` |
+| Gradle/JDK mismatch | use JDK 21; `flutter config --jdk-dir <path-to-jdk-21>`, then `flutter doctor -v` shows it under "Java binary at" |
+| Release build fails at `lintVitalAnalyzeRelease` with `NoSuchMethodError … List.removeLast()` | Gradle is running on JDK 17; switch Flutter to JDK 21 (D-031). Do not disable lint |
 | Emulator very slow | enable hardware acceleration (HAXM/Hyper-V/KVM), use an x86_64 image |
-| `firebase-tools no longer supports Java version before 21` | run the emulators from a shell whose `JAVA_HOME`/`PATH` point at JDK 21+ (section 5.3); do not change Flutter's JDK 17 |
+| `firebase-tools no longer supports Java version before 21` | point `JAVA_HOME`/`PATH` at JDK 21 (section 5.3) |
 | App can't reach the emulators (network error) | start them first (`firebase emulators:start --only auth,firestore`); on a physical device use `adb reverse` + `FIREBASE_EMULATOR_HOST=127.0.0.1` |
 | `Cleartext HTTP traffic … not permitted` | you are running a release build against the emulator; use `flutter run` (debug) |
 | `ArgumentError: FIREBASE_ENV` at startup | the value must be `emulator` or `cloud` |

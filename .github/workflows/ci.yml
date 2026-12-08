@@ -77,11 +77,13 @@ jobs:
             echo "::notice::android/ not generated yet (SF-001 follow-up: flutter create --platforms=android). Skipping APK build."
           fi
 
+      # JDK 21 runs Gradle (D-031); Java/Kotlin bytecode targets stay 17 in
+      # android/app/build.gradle.kts.
       - uses: actions/setup-java@v4
         if: steps.platform.outputs.present == 'true'
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: subosito/flutter-action@v2
         if: steps.platform.outputs.present == 'true'

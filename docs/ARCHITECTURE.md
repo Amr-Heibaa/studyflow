@@ -17,7 +17,7 @@ data (repositories: Firestore/Auth/ML Kit/notifications adapters)   domain (pure
 - UI → Riverpod controller → repository/service. **No Firestore, Auth or plugin calls in widgets.**
 - Repositories map Firestore `Timestamp` ⇄ UTC `DateTime`, own validation, batching and transactions, and are scoped to the authenticated UID (D-024).
 - `domain/` code (planner engine, OCR parser, statistics calculations) is pure Dart with injected inputs/clock so it is unit-testable without Flutter.
-- On logout/account switch, user-scoped providers are invalidated and streams closed (SF-009).
+- On logout/account switch, user-scoped providers are rebuilt and their streams closed (SF-009): every provider holding one student's data watches `currentUidProvider` (`lib/features/auth/providers/auth_providers.dart`).
 
 ## Folder tree
 ```

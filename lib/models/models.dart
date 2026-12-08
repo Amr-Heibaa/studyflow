@@ -1,6 +1,14 @@
 export 'academic_enums.dart';
 export 'academic_task.dart';
+export 'availability_override.dart';
+export 'calendar_enums.dart';
+export 'calendar_validation.dart';
 export 'course.dart';
+export 'local_date.dart';
+export 'minute_range.dart';
 export 'model_date_codec.dart';
 export 'model_validation_exception.dart';
 export 'student_profile.dart';
+export 'study_availability.dart';
+export 'timetable_class.dart';
+export 'user_settings.dart';

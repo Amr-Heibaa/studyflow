@@ -5,8 +5,8 @@ import '../domain/auth_user.dart';
 
 /// Default IANA zone written to a new profile until the device zone can be
 /// read. No time-zone package is approved yet (ARCHITECTURE.md; SF-029 adds
-/// `flutter_timezone`), and SF-010 lets the student change it. Proposed as
-/// D-P13 in `docs/DECISIONS.md`.
+/// `flutter_timezone`), and SF-010 lets the student change it. Approved as
+/// D-035 (approves D-P13) in `docs/DECISIONS.md`.
 const defaultStudentTimeZone = 'Africa/Cairo';
 
 /// The three documents every account starts with (DATABASE_DESIGN.md):

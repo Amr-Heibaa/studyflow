@@ -54,7 +54,7 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 | CourseRepository | watchCourses, add, update, archive, restore | SF-003 |
 | TaskRepository | watchTasks, add, update, delete (soft), complete | SF-003 |
 | ClassRepository | watchClasses, add, update, delete | SF-004 |
-| AvailabilityRepository | watchAvailability, updateWeekly, saveOverride | SF-004 |
+| AvailabilityRepository | watchAvailability, watchOverrides, updateWeekly, saveOverride, deleteOverride | SF-004 |
 | SettingsRepository | watchSettings, updateSettings | SF-004 |
 | PlannerRepository | watchSessions, acceptPlan, moveSession | SF-005 |
 | StudyLogRepository | watchLogs, recordStudySession | SF-006 |

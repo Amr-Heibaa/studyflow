@@ -18,7 +18,7 @@ DateTime dayAt(int daysFromToday, int hour, [int minute = 0]) =>
 
 /// 17:00–21:00 every day of the week (240 min/day).
 final WeeklyAvailability eveningsEveryDay = WeeklyAvailability({
-  for (var day = 1; day <= 7; day++) day: const [MinuteRange(1020, 1260)],
+  for (var day = 1; day <= 7; day++) day: [MinuteRange(1020, 1260)],
 });
 
 PlanTask task(
@@ -70,7 +70,7 @@ PlanInput shortageFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',
   weekly: WeeklyAvailability({
-    for (var day = 1; day <= 7; day++) day: const [MinuteRange(1080, 1140)],
+    for (var day = 1; day <= 7; day++) day: [MinuteRange(1080, 1140)],
   }),
   tasks: [task('big-project', deadline: dayAt(2, 12), remainingMinutes: 600)],
 );
@@ -105,7 +105,7 @@ PlanInput pinnedFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',
   weekly: eveningsEveryDay,
-  classes: const [
+  classes: [
     ClassSlot(id: 'lecture-wed', dayOfWeek: 3, time: MinuteRange(1020, 1080)),
   ],
   tasks: [task('essay', deadline: dayAt(4, 23, 59), remainingMinutes: 120)],

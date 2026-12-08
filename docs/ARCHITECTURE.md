@@ -63,16 +63,17 @@ Providers: auth state, profile, courses, tasks, classes, availability, settings,
 
 ### Planner contracts (SF-005)
 - `lib/core/utils/clock.dart`: `Clock` (`SystemClock` in the app, `FixedClock` in tests).
-- `lib/models/`: `StudySession` + `SessionStatus`, `PlannerState`.
-- `lib/features/planner/domain/`: `LocalDate`, `MinuteRange`, `TimeSlot` (`time_slot.dart`); `PlanInput`, `PlanTask`, `PlanLevel`, `ClassSlot`, `WeeklyAvailability`, `DateOverride`, `LoggedStudy`, `StudyPreferences` (`planner_input.dart`); `PlanResult`, `ProposedSession`, `PlanWarning`, `PlanWarningType` (`plan_result.dart`); `PlannerEngine.generatePlan` (`planner_engine.dart`); `PlannerRepository`, `PlanProposal`, `StaleProposalException`, `InvalidMoveException` (`planner_repository.dart`).
-- `PlanTask`, `ClassSlot`, `PlanLevel` etc. are planner-side views: the planner repository (SF-024) maps the shared models of SF-003/SF-004/SF-006 into them. Fixtures: `test/planner/fixtures/`.
+- `lib/models/` (exported from `models.dart`): `StudySession` + `SessionStatus`, `PlannerState`, and the shared `LocalDate` / `MinuteRange` (D-029).
+- `lib/features/planner/domain/`: `TimeSlot` and the `LocalDate.startOfDay` / `MinuteRange.on(date)` helpers, re-exporting the shared `LocalDate`/`MinuteRange` (`time_slot.dart`; no planner copies since SF-008); `PlanInput`, `PlanTask`, `PlanLevel`, `ClassSlot`, `WeeklyAvailability`, `DateOverride`, `LoggedStudy`, `StudyPreferences` (`planner_input.dart`); `PlanResult`, `ProposedSession`, `PlanWarning`, `PlanWarningType` (`plan_result.dart`); `PlannerEngine.generatePlan` (`planner_engine.dart`); `PlannerRepository`, `PlanProposal`, `StaleProposalException`, `InvalidMoveException` (`planner_repository.dart`).
+- `PlanTask`, `ClassSlot`, `PlanLevel` etc. are planner-side views: the planner repository (SF-024) maps the shared models of SF-003/SF-004/SF-006 into them. `StudyPreferences` is only built with `StudyPreferences.fromSettings(UserSettings)` and never stored (D-029). Fixtures: `test/planner/fixtures/`.
+- Time semantics (open, owned by SF-017/SF-024): shared models store instants in UTC (D-024), while `PlanInput.now`, `PlanTask.deadline`, `TimeSlot` and `startOfDay` are wall-clock times in the student's IANA zone. The planner repository converts UTC instants into that zone and back (e.g. `StudySession.startAt`). No time-zone package is approved yet (`timezone`/`flutter_timezone` are proposed for SF-029); choosing one needs a `DECISIONS.md` entry.
 
 ## Navigation
 `MaterialApp` + Material 3 `NavigationBar` + `IndexedStack` for the 5 tabs; `Navigator.push` for secondary screens. No routing package unless approved in `DECISIONS.md`. Implemented in SF-007: tab root screens are registered in `shellDestinationsProvider` (`lib/app/shell_destinations.dart`), the selected tab is `shellTabProvider`, and navigation reads auth only through `authStatusProvider` (`lib/app/auth_gate.dart`). How to plug in a tab screen: `lib/app/README.md`. Shared loading/empty/error/confirm widgets: `lib/core/widgets/README.md`.
 
 ## Dependencies
-Foundation (`pubspec.yaml`): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `flutter_lints ^6.0.0`.
-Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `firebase_core`, `firebase_auth`, `cloud_firestore` (SF-002), `image_picker`, `google_mlkit_text_recognition` (SF-006/020), `flutter_local_notifications`, `timezone`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+In `pubspec.yaml` (foundation baseline): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `firebase_core ^5.2.0`, `firebase_auth ^7.1.0`, `cloud_firestore ^7.2.0` (D-018), `google_mlkit_text_recognition ^1.0.3`, `image_picker ^1.2.4` (D-033); dev: `flutter_lints ^6.0.0`, `integration_test` (SDK, D-033).
+Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `flutter_local_notifications`, `timezone`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
 
 ## Versioning
 - App version in `pubspec.yaml` (`0.1.0+1` foundation). Bump minor per sprint release PR to `main`, build number per APK.

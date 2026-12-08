@@ -41,17 +41,30 @@ Shared pure Dart models and enums, defined once (SF-003 student/course/task, SF-
   `[start, end)` with `0 ≤ start < end ≤ 1440` and never crosses midnight.
   Converting an instant to a local date/minute is done by the caller with the
   student's time zone, never inside these models.
-- `LocalDate` and `MinuteRange` are the shared building blocks. The planner
-  (SF-005) still has its own copies in `features/planner/domain/time_slot.dart`
-  until M4 removes them and switches imports (D-029).
+- `LocalDate` and `MinuteRange` are the shared building blocks, defined only
+  here. Since SF-008 the planner uses them too: `features/planner/domain/time_slot.dart`
+  re-exports them and adds planner-only helpers (D-029).
 - `StudyAvailability` always stores all seven weekdays; intervals are
   normalized on construction. `AvailabilityOverride.availableSlots`: `null` =
   weekly applies, `[]` = not available that day.
 - `UserSettings` is the single source of truth for settings (D-029); ranges
   are D-030 (session 1–1440, break 0–1440, daily limit 1–1440). The planner's
-  `StudyPreferences` is a view built from it. Notifications are stored as
+  `StudyPreferences` is a view built with `StudyPreferences.fromSettings`. Notifications are stored as
   `{type: {enabled: bool}}` so SF-029 can add lead times.
 - `ClassRepository`, `AvailabilityRepository` and `SettingsRepository` are the
   persistence interfaces. Every class/availability write, and a settings write
   that changes session, break or daily-limit minutes, bumps `inputRevision`.
   In-memory fakes: `test/models/calendar_fake_repositories.dart`.
+
+## SF-005 / SF-006 contract (planner records, study logs)
+
+- `StudySession` + `SessionStatus` and `PlannerState` are the planner's shared
+  records (exported from `models.dart`). They are plain data for now:
+  validation, UTC normalization and `fromMap`/`toMap` are added with the
+  Firestore planner repository (SF-024).
+- `StudyLog` follows the SF-003 conventions. Identity (D-032): session logs use
+  `StudyLog.idForSession(sessionId)` = `session_<sessionId>`; a standalone log
+  ID is generated once per save, reused on retry and never starts with
+  `session_`. `StudyLogRepository.recordStudySession` returns `recorded` or
+  `alreadyRecorded`. The transaction that makes this idempotent in Firestore is
+  SF-027. In-memory fake: `test/study_tracking/fake_study_log_repository.dart`.

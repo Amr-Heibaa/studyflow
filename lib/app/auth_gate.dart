@@ -1,31 +1,33 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/studyflow_tokens.dart';
 import '../core/widgets/widgets.dart';
+import '../features/auth/presentation/screens/auth_flow_screen.dart';
+import '../features/auth/providers/auth_providers.dart';
 import 'app_shell.dart';
 
 /// Authentication state as seen by navigation.
 enum AuthStatus {
-  /// Still checking (shows the splash/loading view).
+  /// Still checking, or preparing a signed-in account (shows the splash).
   unknown,
 
-  /// No signed-in student: show the auth flow (S01–S03).
+  /// No signed-in student: show the auth flow (S02–S03).
   signedOut,
 
-  /// A student is signed in: show the tab shell.
+  /// A student is signed in and their account documents exist: show the
+  /// tab shell.
   signedIn,
 }
 
-/// The navigation seam between authentication and the app (SF-007).
+/// The navigation seam between authentication and the app (SF-007, SF-009).
 ///
-/// **PLACEHOLDER — not real authentication.** In SF-007 this is derived only
-/// from [devPreviewSessionProvider], an in-memory, debug-build-only switch.
-/// SF-009 replaces this provider's body with one that maps
-/// `AuthRepository.watchAuthState()` to [AuthStatus] (and SF-010/SF-034 add the
-/// first-time-setup branch). Widgets and tests must depend on this provider,
-/// never on the dev switch directly. Tests override it:
+/// Maps `AuthRepository.watchAuthState()` ([authStateProvider]) and the
+/// idempotent account setup ([accountSetupProvider]) to [AuthStatus].
+/// `signedIn` is reported only once the profile, settings and planner-state
+/// documents are confirmed, so no screen ever runs against a half-created
+/// account. SF-010/SF-034 add the first-time-setup branch. Widgets and tests
+/// depend on this provider; tests may override it:
 ///
 /// ```dart
 /// ProviderScope(
@@ -34,29 +36,18 @@ enum AuthStatus {
 /// )
 /// ```
 final authStatusProvider = Provider<AuthStatus>((ref) {
-  final previewing = ref.watch(devPreviewSessionProvider);
-  return previewing ? AuthStatus.signedIn : AuthStatus.signedOut;
-});
-
-/// DEVELOPMENT ONLY: lets developers open the tab shell without an account
-/// while SF-009 is not merged. It can only be switched on from the button on
-/// [AuthPlaceholderScreen], which exists only in debug builds
-/// ([kDebugMode]); release builds have no way to set it. Removed by SF-009.
-final devPreviewSessionProvider = NotifierProvider<DevPreviewSession, bool>(
-  DevPreviewSession.new,
-);
-
-class DevPreviewSession extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void enter() {
-    assert(kDebugMode, 'Development preview is debug-only');
-    if (kDebugMode) state = true;
+  final auth = ref.watch(authStateProvider);
+  if (!auth.hasValue) {
+    // Still loading, or the auth stream failed: never open the shell.
+    return auth.isLoading ? AuthStatus.unknown : AuthStatus.signedOut;
   }
-
-  void exit() => state = false;
-}
+  final user = auth.value;
+  if (user == null) return AuthStatus.signedOut;
+  final setup = ref.watch(accountSetupProvider(user.uid));
+  return setup.hasValue && !setup.isLoading
+      ? AuthStatus.signedIn
+      : AuthStatus.unknown;
+});
 
 /// Chooses between splash, auth flow and the tab shell from
 /// [authStatusProvider].
@@ -66,89 +57,117 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return switch (ref.watch(authStatusProvider)) {
-      AuthStatus.unknown => const Scaffold(body: LoadingView()),
-      AuthStatus.signedOut => const AuthPlaceholderScreen(),
+      AuthStatus.unknown => const _PendingView(),
+      AuthStatus.signedOut => const AuthFlowScreen(),
       AuthStatus.signedIn => const AppShell(),
     };
   }
 }
 
-/// Stand-in for Splash/Login/Register (S01–S03) until SF-009.
-class AuthPlaceholderScreen extends ConsumerWidget {
-  const AuthPlaceholderScreen({super.key});
+/// Splash while auth resolves; retry screen if account setup failed.
+class _PendingView extends ConsumerWidget {
+  const _PendingView();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final uid = ref.watch(currentUidProvider);
+    final setup = uid == null ? null : ref.watch(accountSetupProvider(uid));
+    if (setup != null && setup.hasError && !setup.isLoading) {
+      return AccountSetupErrorScreen(
+        message: authErrorMessage(setup.error!),
+        onRetry: () => ref.invalidate(accountSetupProvider(uid!)),
+        onSignOut: () => ref.read(authControllerProvider.notifier).logout(),
+      );
+    }
+    return const SplashScreen();
+  }
+}
+
+/// S01 — Splash.
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(StudyFlowSpacing.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(
-                    Icons.school_outlined,
-                    size: 56,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(height: StudyFlowSpacing.lg),
-                  Text(
-                    'StudyFlow',
-                    style: theme.textTheme.displaySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: StudyFlowSpacing.xs),
-                  Text(
-                    'Plan smarter. Study better.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: StudyFlowSpacing.xxl),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        StudyFlowSpacing.cardPadding,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const PlaceholderBadge(),
-                          const SizedBox(height: StudyFlowSpacing.sm),
-                          Text(
-                            'Sign-in is not available yet',
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: StudyFlowSpacing.xs),
-                          Text(
-                            'Email registration and login arrive with '
-                            'SF-009. No account is created or checked in '
-                            'this build.',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (kDebugMode) ...[
-                    const SizedBox(height: StudyFlowSpacing.xl),
-                    OutlinedButton.icon(
-                      key: const Key('devPreviewButton'),
-                      onPressed: () =>
-                          ref.read(devPreviewSessionProvider.notifier).enter(),
-                      icon: const Icon(Icons.developer_mode),
-                      label: const Text('Open app shell (development only)'),
-                    ),
-                  ],
-                ],
+      backgroundColor: scheme.primary,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(StudyFlowSpacing.lg),
+              decoration: BoxDecoration(
+                color: scheme.onPrimary,
+                borderRadius: BorderRadius.circular(StudyFlowSpacing.xl),
+              ),
+              child: Icon(
+                Icons.fact_check_outlined,
+                size: 40,
+                color: scheme.primary,
               ),
             ),
-          ),
+            const SizedBox(height: StudyFlowSpacing.lg),
+            Text(
+              'StudyFlow',
+              style: text.headlineMedium?.copyWith(color: scheme.onPrimary),
+            ),
+            const SizedBox(height: StudyFlowSpacing.xs),
+            Text(
+              'Plan smarter. Study better.',
+              style: text.bodyMedium?.copyWith(color: scheme.onPrimary),
+            ),
+            const SizedBox(height: StudyFlowSpacing.xl),
+            CircularProgressIndicator(
+              color: scheme.onPrimary,
+              semanticsLabel: 'Loading',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when a signed-in account's profile/settings could not be created
+/// (e.g. offline right after registration). Retrying is safe: setup never
+/// overwrites existing documents.
+class AccountSetupErrorScreen extends StatelessWidget {
+  const AccountSetupErrorScreen({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    required this.onSignOut,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ErrorView(
+                title: 'Account setup incomplete',
+                message: message,
+                onRetry: onRetry,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(StudyFlowSpacing.lg),
+              child: TextButton(
+                key: const Key('setupSignOut'),
+                onPressed: onSignOut,
+                child: const Text('Log out'),
+              ),
+            ),
+          ],
         ),
       ),
     );

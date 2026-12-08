@@ -17,7 +17,7 @@ This page is where Sprint 1 starts. It lists who owns what, where each owner's c
 | Clock | `lib/core/utils/clock.dart` | `SystemClock` in the app, `FixedClock` in tests |
 | OCR spike | `integration_test/ocr_smoke_test.dart`, `test/scanner/fixtures/`, `docs/spikes/SF-006_OCR_SPIKE.md` | D-027, D-033, D-034 (Latin-only, release R8 rules) |
 
-**Not implemented yet** (owned by later tasks): `AuthRepository` and the auth screens (SF-009), every Firestore repository (SF-011, 012, 014, 015, 024, 027), a fake `PlannerRepository` (SF-024/SF-025), the planner engine (SF-017…019), and all feature screens.
+**Not implemented yet** (owned by later tasks): every Firestore repository (SF-011, 012, 014, 015, 024, 027), a fake `PlannerRepository` (SF-024/SF-025), the planner engine (SF-017…019), and all feature screens.
 
 ## Sprint 1 by owner (Jira assignee; live status in Jira)
 | Owner | Task (blocked by) | Start in | Builds on |

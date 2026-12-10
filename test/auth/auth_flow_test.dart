@@ -8,6 +8,7 @@ import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/profile/presentation/screens/profile_screen.dart';
 
 import '../widgets/test_harness.dart';
 import 'fake_auth_repository.dart';
@@ -44,9 +45,17 @@ Future<void> _register(
   await _tap(tester, 'registerSubmit');
 }
 
-Future<void> _logout(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('signOutButton')).hitTestable());
+/// Log out is on Profile (S24, SF-010), opened from the app-bar avatar.
+Future<void> _openLogout(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('profileButton')).hitTestable());
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const Key('profileLogout')));
+  await tester.tap(find.byKey(const Key('profileLogout')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _logout(WidgetTester tester) async {
+  await _openLogout(tester);
   await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
   await tester.pumpAndSettle();
 }
@@ -201,9 +210,12 @@ void main() {
     testWidgets('logout can be cancelled', (tester) async {
       await pumpStudyFlowApp(tester, auth: auth);
       await _login(tester, 'a@uni.edu', 'Password1');
-      await tester.tap(find.byKey(const Key('signOutButton')).hitTestable());
-      await tester.pumpAndSettle();
+      await _openLogout(tester);
       await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byType(AuthFlowScreen), findsNothing);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(AppShell), findsOneWidget);
     });

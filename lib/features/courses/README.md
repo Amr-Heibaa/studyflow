@@ -14,3 +14,6 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
 Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.
+
+## Seam for SF-011 (added by SF-010)
+`providers/course_providers.dart` declares `courseRepositoryProvider` (watches `currentUidProvider`). Its body throws until SF-011 replaces it with the Firestore implementation — keep the name and location so first-time setup (S04) uses the same repository. Setup creates courses with a caller-generated 20-character ID, `difficulty: medium`, a palette colour and no credit hours (D-P14).

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/studyflow_tokens.dart';
 import '../core/widgets/widgets.dart';
-import '../features/auth/presentation/widgets/auth_widgets.dart';
+import '../features/profile/presentation/widgets/profile_button.dart';
 
 /// Temporary root screen for a tab whose feature is not implemented yet.
 ///
@@ -25,8 +25,8 @@ class PlaceholderTabScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Log out lives here until Profile/Settings (SF-010, SF-023) host it.
-      appBar: AppBar(title: Text(title), actions: const [SignOutButton()]),
+      // Profile (S24, SF-010) hosts log out.
+      appBar: AppBar(title: Text(title), actions: const [ProfileButton()]),
       body: Column(
         children: [
           const Padding(

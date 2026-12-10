@@ -1,0 +1,126 @@
+/// Free-time computation for the 7-day plan (SF-017).
+///
+/// Follows docs/SCHEDULING_ENGINE.md → "Free-time computation".
+/// Pure Dart: no Flutter, Firebase, I/O or `DateTime.now()`.
+library;
+
+import '../planner_input.dart';
+import '../time_slot.dart';
+
+/// Free study time on one local date of the horizon.
+class DayFreeTime {
+  const DayFreeTime({
+    required this.date,
+    required this.slots,
+    required this.capacityMinutes,
+  });
+
+  final LocalDate date;
+
+  /// Free intervals, sorted and non-overlapping.
+  final List<MinuteRange> slots;
+
+  /// Minutes that may still be planned this day: free minutes, capped by
+  /// the daily limit minus logged and pinned minutes. Never below 0.
+  final int capacityMinutes;
+}
+
+/// The 7 local dates of the plan, starting with the date of `input.now`.
+List<LocalDate> horizonDates(PlanInput input) {
+  final today = LocalDate.fromDateTime(input.now);
+  return [for (var i = 0; i < PlanInput.horizonDays; i++) today.addDays(i)];
+}
+
+/// Free time for every date of the horizon.
+List<DayFreeTime> generateFreeTime(PlanInput input) => [
+  for (final date in horizonDates(input)) _freeTimeOn(input, date),
+];
+
+/// Availability on [date] after overrides, busy periods and classes
+/// (steps 1–2 without past time). Also used by the conflict validator.
+List<MinuteRange> openTimeOn(PlanInput input, LocalDate date) {
+  final override = input.overrides[date];
+  final base =
+      override?.availableSlots ?? input.weekly.days[date.isoWeekday] ?? [];
+  final blocked = [
+    ...?override?.blockedSlots,
+    for (final c in input.classes)
+      if (c.dayOfWeek == date.isoWeekday) c.time,
+  ];
+  return subtractRanges(base, blocked);
+}
+
+DayFreeTime _freeTimeOn(PlanInput input, LocalDate date) {
+  final breakMinutes = input.prefs.breakMinutes;
+  final blocked = <MinuteRange>[];
+
+  // Step 2: time already gone today.
+  if (date == LocalDate.fromDateTime(input.now)) {
+    final nowMinute = minuteOfDayRoundedUp(input.now);
+    if (nowMinute > 0) blocked.add(MinuteRange(0, nowMinute));
+  }
+
+  // Step 3: pinned sessions plus a break before and after each one.
+  var pinnedMinutes = 0;
+  for (final session in input.pinned) {
+    if (LocalDate.fromDateTime(session.startAt) != date) continue;
+    pinnedMinutes += session.plannedMinutes;
+    final start = minuteOfDay(session.startAt) - breakMinutes;
+    final end = minuteOfDay(session.endAt) + breakMinutes;
+    blocked.add(MinuteRange(start < 0 ? 0 : start, end > 1440 ? 1440 : end));
+  }
+
+  // Step 4: subtract and normalise.
+  final slots = subtractRanges(openTimeOn(input, date), blocked);
+
+  // Step 5: capacity.
+  final freeMinutes = slots.fold(0, (sum, r) => sum + r.durationMinutes);
+  final loggedMinutes = date == LocalDate.fromDateTime(input.now)
+      ? input.logsToday.fold(0, (sum, log) => sum + log.actualMinutes)
+      : 0;
+  final budget = input.prefs.dailyLimitMinutes - loggedMinutes - pinnedMinutes;
+  final capacity = freeMinutes < budget ? freeMinutes : budget;
+
+  return DayFreeTime(
+    date: date,
+    slots: slots,
+    capacityMinutes: capacity < 0 ? 0 : capacity,
+  );
+}
+
+/// [base] minus every range in [blocked]; result sorted, merged, no gaps
+/// shorter than one minute.
+List<MinuteRange> subtractRanges(
+  List<MinuteRange> base,
+  List<MinuteRange> blocked,
+) {
+  var free = MinuteRange.normalize(base);
+  for (final block in MinuteRange.normalize(blocked)) {
+    free = [
+      for (final range in free) ...[
+        if (range.startMinute < block.startMinute)
+          MinuteRange(
+            range.startMinute,
+            range.endMinute < block.startMinute
+                ? range.endMinute
+                : block.startMinute,
+          ),
+        if (range.endMinute > block.endMinute)
+          MinuteRange(
+            range.startMinute > block.endMinute
+                ? range.startMinute
+                : block.endMinute,
+            range.endMinute,
+          ),
+      ],
+    ];
+  }
+  return free;
+}
+
+/// Minutes from local midnight of [time] (seconds ignored).
+int minuteOfDay(DateTime time) => time.hour * 60 + time.minute;
+
+/// Like [minuteOfDay] but a partly-gone minute counts as gone.
+int minuteOfDayRoundedUp(DateTime time) =>
+    minuteOfDay(time) + (time.second > 0 || time.millisecond > 0 ? 1 : 0);

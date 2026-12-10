@@ -16,7 +16,7 @@ In the PR that delivers your tab's root screen, change **only** your entry's `bu
 | Home | SF-033 (M5) | dashboard screen |
 | Courses | SF-011 (M2) | courses screen |
 | Tasks | SF-013 (M2) | tasks screen |
-| Calendar | SF-016 (M3) | calendar screen |
+| Calendar | SF-016 (M3) | calendar screen (until then `CalendarTabScreen`, a placeholder with the Study availability entry, SF-015) |
 | Planner | SF-025 (M4) | planner screen |
 
 - Your root screen has its own `Scaffold` (app bar, FAB) but no bottom bar.

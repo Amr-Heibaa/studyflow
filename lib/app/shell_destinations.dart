@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/providers/auth_providers.dart';
+import '../features/calendar/presentation/screens/calendar_tab_screen.dart';
 import 'placeholder_tab_screen.dart';
 
 /// The five persistent bottom tabs, in display order (UI_UX_DESIGN.md).
@@ -77,11 +78,7 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
       label: 'Calendar',
       icon: Icons.calendar_month_outlined,
       selectedIcon: Icons.calendar_month,
-      builder: (_) => const PlaceholderTabScreen(
-        title: 'Calendar',
-        icon: Icons.calendar_month_outlined,
-        deliveredBy: 'SF-016 (calendar)',
-      ),
+      builder: (_) => const CalendarTabScreen(),
     ),
     ShellDestination(
       tab: ShellTab.planner,

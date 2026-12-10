@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/providers/auth_providers.dart';
 import 'placeholder_tab_screen.dart';
 
 /// The five persistent bottom tabs, in display order (UI_UX_DESIGN.md).
@@ -104,7 +105,11 @@ final shellTabProvider = NotifierProvider<ShellTabController, ShellTab>(
 
 class ShellTabController extends Notifier<ShellTab> {
   @override
-  ShellTab build() => ShellTab.home;
+  ShellTab build() {
+    // User-scoped (SF-009): a different account always starts on Home.
+    ref.watch(currentUidProvider);
+    return ShellTab.home;
+  }
 
   void select(ShellTab tab) => state = tab;
 }

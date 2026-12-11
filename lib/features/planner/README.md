@@ -6,6 +6,9 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## Availability input (SF-015, SFP-19)
+`presentation/planner_availability_input.dart`: `plannerAvailabilityInputProvider` gives the next planning run the stored weekly availability (`WeeklyAvailability`), the overrides inside the seven-day horizon (`Map<LocalDate, DateOverride>`, `null` = weekly applies, `[]` = unavailable) and `StudyPreferences.fromSettings(settings/main)`, unchanged. Pure mappers: `toWeeklyAvailability`, `toDateOverrides`.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-9 (SF-005) — M4 Sayed Abdo — Define planner domain interfaces and test fixtures

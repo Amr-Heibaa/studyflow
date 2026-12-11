@@ -26,13 +26,19 @@ abstract final class FirebaseBootstrap {
     );
 
     if (environment.usesEmulator) {
+      // automaticHostMapping is off so the chosen host is used as given:
+      // FlutterFire would otherwise rewrite 127.0.0.1/localhost to 10.0.2.2
+      // on Android, which only exists inside the Android Emulator and breaks
+      // a physical device using `adb reverse` (GETTING_STARTED.md).
       await FirebaseAuth.instance.useAuthEmulator(
         environment.emulatorHost,
         FirebaseEnvironment.authEmulatorPort,
+        automaticHostMapping: false,
       );
       FirebaseFirestore.instance.useFirestoreEmulator(
         environment.emulatorHost,
         FirebaseEnvironment.firestoreEmulatorPort,
+        automaticHostMapping: false,
       );
     }
 

@@ -1,9 +1,12 @@
 // Engine regression tests TC-01 … TC-18 (docs/SCHEDULING_ENGINE.md).
 //
 // Tests still marked `skip:` belong to a later task and are NOT passes.
-// SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18.
+// SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18,
+// SF-018 (scoring + deadline protection) TC-08.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/features/planner/domain/engine/conflict_validator.dart';
+import 'package:studyflow/features/planner/domain/engine/deadline_protector.dart';
+import 'package:studyflow/features/planner/domain/engine/priority_calculator.dart';
 import 'package:studyflow/features/planner/domain/engine/time_slot_generator.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
 import 'package:studyflow/features/planner/domain/time_slot.dart';
@@ -28,6 +31,49 @@ PlanInput evenings({
   classes: classes,
   logsToday: logsToday,
 );
+
+/// TC-08 setup with tight capacity: Monday free only 17:00–18:40,
+/// Tuesday blocked, quiz due Tuesday 10:00, project due Saturday.
+({PlanTask pick, PlanTask quiz, List<PlanTask> tasks, List<DayFreeTime> free})
+quizVsProject({int quizMinutes = 90}) {
+  final quiz = task(
+    'quiz',
+    deadline: dayAt(1, 10),
+    remainingMinutes: quizMinutes,
+    priority: PlanLevel.low,
+  );
+  final project = task(
+    'project',
+    deadline: dayAt(5, 23, 59),
+    remainingMinutes: 300,
+    priority: PlanLevel.high,
+    difficulty: PlanLevel.high,
+  );
+  final input = PlanInput(
+    now: fixtureNow,
+    timeZone: 'Africa/Cairo',
+    tasks: [quiz, project],
+    weekly: WeeklyAvailability({
+      for (var day = 1; day <= 7; day++)
+        day: [
+          day == DateTime.monday
+              ? MinuteRange(1020, 1120)
+              : MinuteRange(1020, 1260),
+        ],
+    }),
+    overrides: {LocalDate(2026, 12, 8): const DateOverride(availableSlots: [])},
+  );
+  final free = generateFreeTime(input);
+  final scores = [
+    for (final t in input.tasks)
+      scoreTask(
+        t,
+        now: fixtureNow,
+        usableMinutes: usableMinutesBefore(free, t.deadline),
+      ),
+  ]..sort(compareScores);
+  return (pick: scores.first.task, quiz: quiz, tasks: input.tasks, free: free);
+}
 
 void main() {
   group('Planner engine regression', () {
@@ -104,11 +150,19 @@ void main() {
       () {},
       skip: _notYet('SF-026'),
     );
-    test(
-      'TC-08 imminent deadline protection (imminentDeadlineFixture)',
-      () {},
-      skip: _notYet('SF-018'),
-    );
+    test('TC-08 imminent quiz protected ahead of a higher-score project', () {
+      final c = quizVsProject();
+      expect(c.pick.id, 'project'); // project has the higher score
+
+      final next = protectDeadlines(
+        pick: c.pick,
+        candidates: c.tasks,
+        need: {'quiz': 90, 'project': 300},
+        freeTime: c.free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'quiz');
+    });
     test('TC-09 invalid manual move refused with reason', () {
       final input = pinnedFixture();
       final essay = input.tasks.single;
@@ -254,6 +308,108 @@ void main() {
           slot: TimeSlot(dayAt(1, 23, 30), dayAt(2, 0, 20)),
         ),
         contains('A session must end on the same day it starts.'),
+      );
+    });
+  });
+
+  group('Scoring and deadline protection (SF-018)', () {
+    test('urgency thresholds follow the spec table', () {
+      expect(urgencyFor(11.9), 100);
+      expect(urgencyFor(12), 90);
+      expect(urgencyFor(24), 90);
+      expect(urgencyFor(24.1), 75);
+      expect(urgencyFor(48), 75);
+      expect(urgencyFor(72), 60);
+      expect(urgencyFor(168), 40);
+      expect(urgencyFor(168.1), 15);
+    });
+
+    test('score stays within 0–100 and ties break by deadline then ID', () {
+      final top = scoreTask(
+        task(
+          'a',
+          deadline: dayAt(0, 12),
+          remainingMinutes: 600,
+          priority: PlanLevel.high,
+          difficulty: PlanLevel.high,
+        ),
+        now: fixtureNow,
+        usableMinutes: 0,
+      );
+      final low = scoreTask(
+        task(
+          'b',
+          deadline: dayAt(30, 12),
+          remainingMinutes: 0,
+          priority: PlanLevel.low,
+          difficulty: PlanLevel.low,
+        ),
+        now: fixtureNow,
+        usableMinutes: 240,
+      );
+      expect(top.score, 100);
+      expect(low.score, closeTo(14.75, 0.001));
+
+      TaskScore same(String id, int day) => scoreTask(
+        task(id, deadline: dayAt(day, 12), remainingMinutes: 60),
+        now: fixtureNow,
+        usableMinutes: 240,
+      );
+      final sorted = [same('z', 3), same('b', 3), same('a', 3)]
+        ..sort(compareScores);
+      expect(sorted.map((s) => s.task.id), ['a', 'b', 'z']);
+    });
+
+    test('partial feasible time still goes to the earlier deadline', () {
+      // Quiz needs 120 min but at most 90 fit before its deadline.
+      final c = quizVsProject(quizMinutes: 120);
+      final next = protectDeadlines(
+        pick: c.pick,
+        candidates: c.tasks,
+        need: {'quiz': 120, 'project': 300},
+        freeTime: c.free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'quiz');
+    });
+
+    test('no protection needed when there is enough time', () {
+      final input = normalWeekFixture();
+      final free = generateFreeTime(input);
+      final essay = input.tasks.firstWhere((t) => t.id == 'essay');
+      final next = protectDeadlines(
+        pick: essay,
+        candidates: input.tasks,
+        need: {'essay': 120, 'lab-report': 90},
+        freeTime: free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'essay');
+    });
+
+    test('deadline after the horizon is not a missed deadline', () {
+      final later = task(
+        'thesis',
+        deadline: dayAt(20, 12),
+        remainingMinutes: 60,
+      );
+      expect(isOverdue(later, fixtureNow), isFalse);
+      expect(scoreTask(later, now: fixtureNow, usableMinutes: 240).urgency, 15);
+
+      final due = task('due', deadline: fixtureNow, remainingMinutes: 60);
+      expect(isOverdue(due, fixtureNow), isFalse); // equal is not overdue
+      expect(
+        isOverdue(due, fixtureNow.add(const Duration(minutes: 1))),
+        isTrue,
+      );
+    });
+
+    test('explanation names the deadline, priority and difficulty', () {
+      final c = quizVsProject();
+      final quiz = scoreTask(c.quiz, now: fixtureNow, usableMinutes: 100);
+      expect(
+        explainScore(quiz, fixtureNow),
+        'Due in 25 h, low priority, medium course, needs 90% of your free time',
       );
     });
   });

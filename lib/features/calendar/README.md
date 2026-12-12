@@ -14,9 +14,20 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 | `presentation/screens/study_availability_screen.dart` | S15: Weekly tab (multi-slot editor per weekday, saved with one tap) and Date changes tab (upcoming overrides) |
 | `presentation/screens/availability_override_screen.dart` | Add/edit one date: Usual (+ busy times), Different times, or Not available (`[]`) |
 | `presentation/widgets/time_range_editor.dart` | Chip list + start/end dialog; overlapping ranges are merged and the student is told; end 00:00 = midnight |
-| `presentation/screens/calendar_tab_screen.dart` | **Temporary** Calendar tab root with an entry to S15, replaced by SF-016 |
+| `presentation/screens/calendar_tab_screen.dart` | **Temporary** Calendar tab root with entries to the timetable (SF-014) and S15, replaced by SF-016 |
 
 Open S15 with `Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudyAvailabilityScreen()))` (Planner S16, Settings S25, first-time setup S04). The planner reads the same data through `plannerAvailabilityInputProvider` (`lib/features/planner/presentation/planner_availability_input.dart`).
+
+## Timetable (SF-014, SFP-18)
+| File | Role |
+|---|---|
+| `data/firebase_class_repository.dart` | `ClassRepository` on Firestore: `classes/{classId}`. Add/update in a batch with the `plannerState/current.inputRevision` bump; delete in a transaction (missing class = no-op). Stamps `createdAt`/`updatedAt` from the injected `Clock`; `update` never rewrites `createdAt` |
+| `domain/timetable.dart` | Pure rules: `classesOverlap`, `findClassConflict` (same weekday, `[start, end)` overlap, back-to-back allowed, archived courses ignored), `classesOn(LocalDate)` (recurring by local ISO weekday), `ClassFormRules` (end after start, ≥ 30 min, location ≤ 100), labels |
+| `providers/timetable_providers.dart` | `classRepositoryProvider` (watches `currentUidProvider`), `timetableClassesProvider`, `visibleClassesProvider` (archived courses hidden), `timetableControllerProvider` (re-checks conflicts before every save) |
+| `presentation/screens/class_form_screen.dart` | S14 Add/Edit academic class: course chips, Lecture/Tutorial/Lab, weekday, time, optional location, live conflict banner, delete with confirmation, discard prompt |
+| `presentation/screens/timetable_screen.dart` | **Temporary** weekly class list (by weekday) opened from the Calendar tab, replaced by the SF-016 calendar views |
+
+Weekly only (D-P15): the prototype's one-off classes are not built. The planner reads classes through `plannerClassSlotsProvider` (`lib/features/planner/presentation/planner_class_input.dart`). Courses come from SF-011's `coursesProvider` and new class IDs from `courseIdGeneratorProvider` (`lib/features/courses/providers/course_providers.dart`).
 
 ## Jira tasks touching this folder (key — owner — title)
 

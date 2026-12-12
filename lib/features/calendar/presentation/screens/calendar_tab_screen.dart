@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../auth/presentation/widgets/auth_widgets.dart';
+import '../../../profile/presentation/widgets/profile_button.dart';
 import 'study_availability_screen.dart';
 
 /// Calendar tab root until SF-016 delivers the calendar (S13).
@@ -18,7 +18,7 @@ class CalendarTabScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Calendar'),
-        actions: const [SignOutButton()],
+        actions: const [ProfileButton()],
       ),
       body: Column(
         children: [

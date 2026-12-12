@@ -5,6 +5,8 @@ import '../core/theme/studyflow_tokens.dart';
 import '../core/widgets/widgets.dart';
 import '../features/auth/presentation/screens/auth_flow_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
+import '../features/onboarding/presentation/screens/first_time_setup_screen.dart';
+import '../features/onboarding/providers/onboarding_providers.dart';
 import 'app_shell.dart';
 
 /// Authentication state as seen by navigation.
@@ -15,9 +17,13 @@ enum AuthStatus {
   /// No signed-in student: show the auth flow (S02–S03).
   signedOut,
 
-  /// A student is signed in and their account documents exist: show the
-  /// tab shell.
+  /// A student is signed in, their account documents exist and first-time
+  /// setup is not pending: show the tab shell.
   signedIn,
+
+  /// A signed-in student has not finished or skipped first-time setup:
+  /// show S04 (SF-010).
+  needsSetup,
 }
 
 /// The navigation seam between authentication and the app (SF-007, SF-009).
@@ -26,7 +32,8 @@ enum AuthStatus {
 /// idempotent account setup ([accountSetupProvider]) to [AuthStatus].
 /// `signedIn` is reported only once the profile, settings and planner-state
 /// documents are confirmed, so no screen ever runs against a half-created
-/// account. SF-010/SF-034 add the first-time-setup branch. Widgets and tests
+/// account. A student whose profile has `onboardingCompleted == false` gets
+/// `needsSetup` ([firstTimeSetupProvider], SF-010). Widgets and tests
 /// depend on this provider; tests may override it:
 ///
 /// ```dart
@@ -44,12 +51,15 @@ final authStatusProvider = Provider<AuthStatus>((ref) {
   final user = auth.value;
   if (user == null) return AuthStatus.signedOut;
   final setup = ref.watch(accountSetupProvider(user.uid));
-  return setup.hasValue && !setup.isLoading
-      ? AuthStatus.signedIn
-      : AuthStatus.unknown;
+  if (!setup.hasValue || setup.isLoading) return AuthStatus.unknown;
+  return switch (ref.watch(firstTimeSetupProvider)) {
+    FirstTimeSetup.checking => AuthStatus.unknown,
+    FirstTimeSetup.required => AuthStatus.needsSetup,
+    FirstTimeSetup.done => AuthStatus.signedIn,
+  };
 });
 
-/// Chooses between splash, auth flow and the tab shell from
+/// Chooses between splash, auth flow, first-time setup and the tab shell from
 /// [authStatusProvider].
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -60,6 +70,7 @@ class AuthGate extends ConsumerWidget {
       AuthStatus.unknown => const _PendingView(),
       AuthStatus.signedOut => const AuthFlowScreen(),
       AuthStatus.signedIn => const AppShell(),
+      AuthStatus.needsSetup => const FirstTimeSetupScreen(),
     };
   }
 }

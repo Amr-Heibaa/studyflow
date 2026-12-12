@@ -12,3 +12,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
 Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.
+
+## SF-010 profile (SFP-14)
+- `data/firebase_student_repository.dart` — `users/{uid}`: `updateProfile` writes only `fullName`, `university` (explicit null when cleared), `timeZone`, `onboardingCompleted` and `updatedAt` in one transaction; `email`/`createdAt` are never rewritten; a time-zone change bumps `plannerState/current.inputRevision`; another UID is rejected before any write.
+- `providers/profile_providers.dart` — `studentRepositoryProvider` (watches `currentUidProvider`), `studentProfileProvider`, `ProfileController`.
+- `presentation/screens/profile_screen.dart` — S24: details, edit (name, university, IANA time zone; email read-only), log out (pops back to the root first). `presentation/widgets/profile_button.dart` — app-bar avatar that opens S24. The Settings link (S25) arrives with SF-023.

@@ -46,12 +46,6 @@ final planningSetupProvider = FutureProvider<PlanningSetupStatus>((ref) async {
   return PlanningSetupStatus.evaluate(weekly: weekly, overrides: overrides);
 });
 
-/// The student's active courses, for the setup course step. Comes from the
-/// shared [courseRepositoryProvider] (SF-011 supplies the implementation).
-final setupActiveCoursesProvider = StreamProvider<List<Course>>(
-  (ref) => ref.watch(courseRepositoryProvider).watchCourses(),
-);
-
 /// Time source for course timestamps written by setup. Tests override it.
 final setupClockProvider = Provider<Clock>((ref) => const SystemClock());
 

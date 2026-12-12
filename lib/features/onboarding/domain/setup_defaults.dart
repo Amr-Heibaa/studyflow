@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import '../../../models/availability_override.dart';
 import '../../../models/calendar_validation.dart';
 import '../../../models/minute_range.dart';
@@ -71,21 +69,6 @@ abstract final class SetupCourseRules {
     if (takenCodes.contains(code)) return 'Already added.';
     return null;
   }
-}
-
-/// Generates a 20-character document ID like Firestore's automatic IDs, so a
-/// course can be created through `CourseRepository.add`, which takes the ID
-/// from the model.
-String newCourseId([Random? random]) {
-  const alphabet =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  final source = random ?? Random.secure();
-  return String.fromCharCodes(
-    List.generate(
-      20,
-      (_) => alphabet.codeUnitAt(source.nextInt(alphabet.length)),
-    ),
-  );
 }
 
 /// Whether the planner has the inputs it needs (SF-010: an incomplete setup

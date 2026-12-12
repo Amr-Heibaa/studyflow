@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/core/utils/clock.dart';
+import 'package:studyflow/core/utils/document_id.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
@@ -199,9 +200,9 @@ void main() {
     });
 
     test('course IDs look like Firestore automatic IDs', () {
-      final id = newCourseId(Random(7));
+      final id = newDocumentId(Random(7));
       expect(id, matches(RegExp(r'^[A-Za-z0-9]{20}$')));
-      expect(newCourseId(), isNot(newCourseId()));
+      expect(newDocumentId(), isNot(newDocumentId()));
     });
 
     test('setup colours are valid course colours', () {

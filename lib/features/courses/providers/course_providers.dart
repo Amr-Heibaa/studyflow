@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/providers/auth_providers.dart';
+import '../../../models/course.dart';
 import '../data/course_repository.dart';
 
 /// The signed-in student's [CourseRepository].
@@ -19,3 +20,9 @@ final courseRepositoryProvider = Provider<CourseRepository>((ref) {
     'The course repository arrives with SF-011 (SFP-15).',
   );
 });
+
+/// The student's active (not archived) courses, ordered by name. Used by
+/// first-time setup (S04) and the class form (S14).
+final activeCoursesProvider = StreamProvider<List<Course>>(
+  (ref) => ref.watch(courseRepositoryProvider).watchCourses(),
+);

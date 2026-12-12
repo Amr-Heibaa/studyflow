@@ -9,6 +9,7 @@ import 'package:studyflow/core/theme/theme_mode_provider.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
 
 import '../auth/fake_auth_repository.dart';
 
@@ -69,19 +70,21 @@ void main() {
       expect(find.text('Development preview · not signed in'), findsNothing);
     });
 
-    testWidgets('each destination opens its placeholder screen', (
-      tester,
-    ) async {
+    testWidgets('each destination opens its registered screen', (tester) async {
       await pumpStudyFlowApp(tester, overrides: signedIn);
 
       for (final label in _labels) {
         await tester.tap(_navLabel(label));
         await tester.pumpAndSettle();
-        expect(
-          find.text('$label is not implemented yet'),
-          findsOneWidget,
-          reason: '$label tab',
-        );
+        if (label == 'Courses') {
+          expect(find.byType(CoursesScreen), findsOneWidget);
+        } else {
+          expect(
+            find.text('$label is not implemented yet'),
+            findsOneWidget,
+            reason: '$label tab',
+          );
+        }
         final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
         expect(bar.selectedIndex, _labels.indexOf(label));
       }

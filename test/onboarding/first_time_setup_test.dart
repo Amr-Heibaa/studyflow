@@ -8,6 +8,7 @@ import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/courses/data/course_repository.dart';
+import 'package:studyflow/features/courses/data/course_repository_failure.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/presentation/screens/first_time_setup_screen.dart';
@@ -74,6 +75,38 @@ final class _FlakyCourses implements CourseRepository {
   Future<void> restore(String courseId) => _inner.restore(courseId);
 }
 
+/// Stores the first add but reports it as failed (a lost reply); later adds
+/// of an existing ID fail like the Firestore repository does.
+final class _LostAckCourses implements CourseRepository {
+  _LostAckCourses(this._inner);
+
+  final FakeCourseRepository _inner;
+  var _calls = 0;
+
+  @override
+  Stream<List<Course>> watchCourses({bool includeArchived = false}) =>
+      _inner.watchCourses(includeArchived: includeArchived);
+
+  @override
+  Future<void> add(Course course) async {
+    _calls++;
+    if (_inner.values.any((c) => c.id == course.id)) {
+      throw const CourseRepositoryFailure(CourseRepositoryError.alreadyExists);
+    }
+    await _inner.add(course);
+    if (_calls == 1) throw StateError('connection lost');
+  }
+
+  @override
+  Future<void> update(Course course) => _inner.update(course);
+
+  @override
+  Future<void> archive(String courseId) => _inner.archive(courseId);
+
+  @override
+  Future<void> restore(String courseId) => _inner.restore(courseId);
+}
+
 class _Env {
   _Env({UserSettings? settings, CourseRepository Function(_Env)? courses}) {
     this.settings = _CountingSettings(
@@ -96,7 +129,6 @@ Future<void> _pump(
   WidgetTester tester,
   _Env env, {
   bool setupCompleted = false,
-  bool realCourseSeam = false,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -107,11 +139,10 @@ Future<void> _pump(
     setupCompleted: setupCompleted,
     profiles: env.profiles,
     overrides: [
-      if (!realCourseSeam)
-        courseRepositoryProvider.overrideWithValue(env.courseRepo),
+      courseRepositoryProvider.overrideWithValue(env.courseRepo),
       availabilityRepositoryProvider.overrideWithValue(env.availability),
       settingsRepositoryProvider.overrideWithValue(env.settings),
-      setupClockProvider.overrideWithValue(FixedClock(_now)),
+      courseClockProvider.overrideWithValue(FixedClock(_now)),
       calendarClockProvider.overrideWithValue(FixedClock(_now)),
     ],
   );
@@ -235,13 +266,13 @@ void main() {
       final mobile = courses.firstWhere((c) => c.code == 'CSC422');
       expect(mobile.name, 'Mobile Programming');
       expect(mobile.difficulty, CourseDifficulty.medium);
-      expect(mobile.color, setupCourseColors[0]);
+      expect(mobile.color, setupCourseColor(0));
       expect(mobile.isArchived, isFalse);
       expect(mobile.creditHours, isNull);
       expect(mobile.id, hasLength(20));
       expect(
         courses.firstWhere((c) => c.code == 'CSC340').color,
-        setupCourseColors[1],
+        setupCourseColor(1),
       );
       expect(find.text('When can you study?'), findsOneWidget);
 
@@ -349,19 +380,21 @@ void main() {
       );
     });
 
-    testWidgets('until SF-011 lands, saving courses fails safely and setup '
-        'can still be skipped', (tester) async {
-      final env = _Env();
-      await _pump(tester, env, realCourseSeam: true);
+    testWidgets('a retry after a save that was stored but reported as failed '
+        'does not fail again or add the course twice', (tester) async {
+      final env = _Env(courses: (env) => _LostAckCourses(env.fakeCourses));
+      await _pump(tester, env);
       await _tap(tester, 'setupNext');
       await _addCourse(tester, 'Mobile Programming', 'CSC422');
+
       await _tap(tester, 'setupNext');
       expect(_setupError(tester), setupErrorMessage);
-      expect(find.byKey(const Key('draftCourse-CSC422')), findsOneWidget);
+      expect([for (final c in env.fakeCourses.values) c.code], ['CSC422']);
 
-      await _tap(tester, 'skipSetup');
-      expect(find.byType(AppShell), findsOneWidget);
-      expect(env.profile.onboardingCompleted, isTrue);
+      await _tap(tester, 'setupNext');
+      expect(_setupError(tester), isNull);
+      expect(find.text('When can you study?'), findsOneWidget);
+      expect([for (final c in env.fakeCourses.values) c.code], ['CSC422']);
     });
   });
 }

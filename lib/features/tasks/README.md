@@ -6,6 +6,20 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## Implemented data layer (SFP-16)
+
+- `data/firebase_task_repository.dart`: owner-scoped reactive task stream and
+  transactional create, edit, soft-delete and complete operations.
+- `data/task_repository_failure.dart`: typed failures with safe user-facing
+  messages.
+- Every task mutation increments `plannerState/current.inputRevision` in the
+  same transaction. Edits preserve the latest stored study progress using
+  D-036 and never trust a form's `remainingMinutes` or completed state.
+- Editing requires an active target course. A task whose course was archived
+  can only be edited by moving it to an active course; delete and complete
+  remain available.
+- `taskRepositoryProvider` is owned by SFP-17; SFP-16 does not add a provider.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts

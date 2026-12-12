@@ -8,7 +8,6 @@ import '../../../../models/study_availability.dart';
 import '../../../../models/user_settings.dart';
 import '../../../calendar/presentation/widgets/time_range_editor.dart';
 import '../../../calendar/providers/availability_providers.dart';
-import '../../../courses/providers/course_providers.dart';
 import '../../../profile/domain/profile_validators.dart';
 import '../../../profile/providers/profile_providers.dart';
 import '../../../settings/providers/settings_providers.dart';
@@ -180,16 +179,18 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
 
   void _addDraft() {
     if (!(_courseForm.currentState?.validate() ?? false)) return;
-    final existing = ref.read(coursesProvider).value ?? const [];
+    final existing = ref.read(setupActiveCoursesProvider).value ?? const [];
     setState(() {
       _drafts.add(
         SetupCourseDraft(
-          id: ref.read(courseIdGeneratorProvider)(),
+          id: newCourseId(),
           name: _courseName.text.trim(),
           code: SetupCourseRules.normalizeCode(_courseCode.text),
-          color: setupCourseColor(
-            existing.length + _savedDrafts.length + _drafts.length,
-          ),
+          color:
+              setupCourseColors[(existing.length +
+                      _savedDrafts.length +
+                      _drafts.length) %
+                  setupCourseColors.length],
         ),
       );
       _courseName.clear();
@@ -199,7 +200,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   }
 
   Iterable<String> get _takenCodes => [
-    for (final course in ref.read(coursesProvider).value ?? [])
+    for (final course in ref.read(setupActiveCoursesProvider).value ?? [])
       if (course.code != null) SetupCourseRules.normalizeCode(course.code!),
     for (final draft in [..._savedDrafts, ..._drafts]) draft.code,
   ];
@@ -385,7 +386,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   // ---------------------------------------------------------------- step 2
 
   Widget _coursesStep(ThemeData theme) {
-    final existing = ref.watch(coursesProvider).value ?? const [];
+    final existing = ref.watch(setupActiveCoursesProvider).value ?? const [];
     final rows = [
       for (final course in existing)
         (name: course.name, code: course.code ?? '', color: course.color),

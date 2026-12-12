@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/clock.dart';
 import '../../../models/academic_enums.dart';
+import '../../../models/course.dart';
 import '../../../models/student_profile.dart';
 import '../../../models/study_availability.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../calendar/providers/availability_providers.dart';
-import '../../courses/data/course_repository_failure.dart';
-import '../../courses/domain/course_form_input.dart';
 import '../../courses/providers/course_providers.dart';
 import '../../planner/presentation/planner_availability_input.dart';
 import '../../profile/providers/profile_providers.dart';
@@ -46,13 +46,21 @@ final planningSetupProvider = FutureProvider<PlanningSetupStatus>((ref) async {
   return PlanningSetupStatus.evaluate(weekly: weekly, overrides: overrides);
 });
 
+/// The student's active courses, for the setup course step. Comes from the
+/// shared [courseRepositoryProvider] (SF-011 supplies the implementation).
+final setupActiveCoursesProvider = StreamProvider<List<Course>>(
+  (ref) => ref.watch(courseRepositoryProvider).watchCourses(),
+);
+
+/// Time source for course timestamps written by setup. Tests override it.
+final setupClockProvider = Provider<Clock>((ref) => const SystemClock());
+
 /// Safe message for a failed setup step.
 const setupErrorMessage =
     'Could not save this step. Check your connection and try again.';
 
-/// A course typed in the setup step and not saved yet. The ID (from
-/// `courseIdGeneratorProvider`) is fixed when the course is added to the
-/// list, so a retried save reuses it.
+/// A course typed in the setup step and not saved yet. The ID is fixed when
+/// the course is added to the list, so a retried save reuses it.
 final class SetupCourseDraft {
   const SetupCourseDraft({
     required this.id,
@@ -105,23 +113,19 @@ class OnboardingController extends Notifier<AsyncValue<void>> {
   }) => _run(() async {
     final repository = ref.read(courseRepositoryProvider);
     for (final draft in drafts) {
-      // Built by the SF-011 course form input, so setup and S08 create
-      // courses the same way.
-      final course = CourseFormInput(
-        name: draft.name,
-        code: draft.code,
-        instructor: '',
-        creditHours: '',
-        difficulty: CourseDifficulty.medium,
-        color: draft.color,
-      ).createCourse(id: draft.id, now: ref.read(courseClockProvider).now());
-      try {
-        await repository.add(course);
-      } on CourseRepositoryFailure catch (failure) {
-        // A retry reuses the draft's ID: if the earlier attempt was stored
-        // after all, the course is already saved.
-        if (failure.code != CourseRepositoryError.alreadyExists) rethrow;
-      }
+      final now = ref.read(setupClockProvider).now().toUtc();
+      await repository.add(
+        Course(
+          id: draft.id,
+          name: draft.name,
+          code: draft.code,
+          difficulty: CourseDifficulty.medium,
+          color: draft.color,
+          isArchived: false,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
       onSaved(draft.id);
     }
   });

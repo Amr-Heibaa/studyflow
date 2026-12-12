@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
-import '../../../../core/utils/document_id.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../models/calendar_enums.dart';
 import '../../../../models/course.dart';
@@ -34,7 +33,10 @@ class ClassFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
-  late final String _id = widget.existing?.id ?? newDocumentId();
+  // Fixed when the form opens, so a retried save reuses it. The SF-011
+  // generator makes Firestore-style 20-character IDs.
+  late final String _id =
+      widget.existing?.id ?? ref.read(courseIdGeneratorProvider)();
   late String? _courseId = widget.existing?.courseId;
   late TimetableClassType _type =
       widget.existing?.type ?? TimetableClassType.lecture;
@@ -208,7 +210,7 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final coursesValue = ref.watch(activeCoursesProvider);
+    final coursesValue = ref.watch(coursesProvider);
     final courses = coursesValue.value ?? const <Course>[];
     final byId = {for (final c in courses) c.id: c};
     final stored = ref.watch(timetableClassesProvider).value ?? const [];

@@ -6,6 +6,28 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## SFP-15 entry points
+
+- `data/firebase_course_repository.dart`: owner-scoped Firestore stream and
+  transactional add/edit/archive/restore.
+- `domain/course_colors.dart`: suggested form swatches and the course colour
+  input format; stored course colours remain user-chosen `#RRGGBB` values.
+- `providers/course_providers.dart`: user-scoped repository, active/archived
+  streams and mutation controller.
+- `presentation/screens/courses_screen.dart`: S06 active list.
+- `presentation/screens/add_edit_course_screen.dart`: S08 validated form.
+- `presentation/screens/archived_courses_screen.dart`: S09 history/restore.
+
+Course details and derived progress remain SFP-35 (SF-031). Tests use repository
+overrides or the local Firebase Emulator; widgets never use cloud data.
+
+Run the repository integration coverage with Firebase Auth and Firestore
+emulators active:
+
+```sh
+flutter test integration_test/course_repository_emulator_test.dart -d <android-device-id>
+```
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts
@@ -15,5 +37,5 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.
 
-## Seam for SF-011 (added by SF-010)
-`providers/course_providers.dart` declares `courseRepositoryProvider` (watches `currentUidProvider`). Its body throws until SF-011 replaces it with the Firestore implementation — keep the name and location so first-time setup (S04) uses the same repository. Setup creates courses with a caller-generated 20-character ID, `difficulty: medium`, a palette colour and no credit hours (D-P14).
+## Used by first-time setup (SF-010)
+First-time setup (S04) adds courses through the same `courseRepositoryProvider`, building each with `CourseFormInput` (`difficulty: medium`, no credit hours, the next `courseColorOptions` swatch) and an ID from `courseIdGeneratorProvider` (D-P14).

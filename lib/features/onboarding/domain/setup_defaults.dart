@@ -1,4 +1,5 @@
 import '../../../models/availability_override.dart';
+import '../../courses/domain/course_colors.dart';
 import '../../../models/calendar_validation.dart';
 import '../../../models/minute_range.dart';
 import '../../../models/study_availability.dart';
@@ -29,18 +30,11 @@ abstract final class SetupDefaults {
       choices.contains(current) ? choices : ([...choices, current]..sort());
 }
 
-/// Course colours offered in the prototype, as `#RRGGBB`. A course added in
-/// setup takes the next one in turn; the student changes it later in S08.
-const setupCourseColors = [
-  '#635BDB',
-  '#0369A1',
-  '#C2410C',
-  '#047857',
-  '#BE185D',
-  '#7C3AED',
-  '#B45309',
-  '#475569',
-];
+/// Colour for the [index]-th course added in setup: the SF-011 course form
+/// swatches (`courseColorOptions`) in turn. The student changes it later in
+/// S08.
+String setupCourseColor(int index) =>
+    courseColorOptions[index % courseColorOptions.length].hex;
 
 /// Course checks used by the setup step (prototype rules).
 abstract final class SetupCourseRules {

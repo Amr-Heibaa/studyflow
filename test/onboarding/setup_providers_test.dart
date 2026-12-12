@@ -2,14 +2,13 @@
 // setup/profile rules.
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/core/utils/clock.dart';
-import 'package:studyflow/core/utils/document_id.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
+import 'package:studyflow/features/courses/domain/course_colors.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
 import 'package:studyflow/features/profile/domain/profile_validators.dart';
@@ -199,15 +198,15 @@ void main() {
       }
     });
 
-    test('course IDs look like Firestore automatic IDs', () {
-      final id = newDocumentId(Random(7));
-      expect(id, matches(RegExp(r'^[A-Za-z0-9]{20}$')));
-      expect(newDocumentId(), isNot(newDocumentId()));
-    });
-
-    test('setup colours are valid course colours', () {
-      for (final color in setupCourseColors) {
-        expect(color, matches(RegExp(r'^#[0-9A-F]{6}$')));
+    test('setup colours take the SF-011 course swatches in turn', () {
+      final swatches = [for (final o in courseColorOptions) o.hex];
+      expect(
+        [for (var i = 0; i < swatches.length; i++) setupCourseColor(i)],
+        [...swatches],
+      );
+      expect(setupCourseColor(swatches.length), swatches.first);
+      for (final hex in swatches) {
+        expect(courseColorPattern.hasMatch(hex), isTrue);
       }
     });
   });

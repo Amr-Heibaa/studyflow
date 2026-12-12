@@ -28,8 +28,7 @@ class TimetableScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final classes = ref.watch(visibleClassesProvider);
     final courses = {
-      for (final c in ref.watch(activeCoursesProvider).value ?? <Course>[])
-        c.id: c,
+      for (final c in ref.watch(coursesProvider).value ?? <Course>[]) c.id: c,
     };
 
     return Scaffold(

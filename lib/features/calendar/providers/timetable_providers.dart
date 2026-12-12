@@ -31,8 +31,8 @@ final timetableClassesProvider = StreamProvider<List<TimetableClass>>(
 
 /// IDs of the student's active courses, or null while they cannot be read
 /// (then nothing is filtered out).
-final activeCourseIdsProvider = Provider<Set<String>?>((ref) {
-  final courses = ref.watch(activeCoursesProvider);
+final activeCourseIdsProvider = Provider.autoDispose<Set<String>?>((ref) {
+  final courses = ref.watch(coursesProvider);
   return courses.hasValue && !courses.hasError
       ? {for (final course in courses.value!) course.id}
       : null;
@@ -40,19 +40,18 @@ final activeCourseIdsProvider = Provider<Set<String>?>((ref) {
 
 /// The timetable the student sees, the calendar shows and the planner
 /// avoids: classes of archived courses are hidden (their history stays).
-final visibleClassesProvider = Provider<AsyncValue<List<TimetableClass>>>((
-  ref,
-) {
-  final active = ref.watch(activeCourseIdsProvider);
-  return ref
-      .watch(timetableClassesProvider)
-      .whenData(
-        (classes) => [
-          for (final c in classes)
-            if (active == null || active.contains(c.courseId)) c,
-        ],
-      );
-});
+final visibleClassesProvider =
+    Provider.autoDispose<AsyncValue<List<TimetableClass>>>((ref) {
+      final active = ref.watch(activeCourseIdsProvider);
+      return ref
+          .watch(timetableClassesProvider)
+          .whenData(
+            (classes) => [
+              for (final c in classes)
+                if (active == null || active.contains(c.courseId)) c,
+            ],
+          );
+    });
 
 /// Safe message for a failed class save or delete.
 const timetableErrorMessage =

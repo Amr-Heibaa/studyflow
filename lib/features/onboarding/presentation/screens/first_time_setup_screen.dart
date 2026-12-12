@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
-import '../../../../core/utils/document_id.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../models/minute_range.dart';
 import '../../../../models/study_availability.dart';
@@ -181,18 +180,16 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
 
   void _addDraft() {
     if (!(_courseForm.currentState?.validate() ?? false)) return;
-    final existing = ref.read(activeCoursesProvider).value ?? const [];
+    final existing = ref.read(coursesProvider).value ?? const [];
     setState(() {
       _drafts.add(
         SetupCourseDraft(
-          id: newDocumentId(),
+          id: ref.read(courseIdGeneratorProvider)(),
           name: _courseName.text.trim(),
           code: SetupCourseRules.normalizeCode(_courseCode.text),
-          color:
-              setupCourseColors[(existing.length +
-                      _savedDrafts.length +
-                      _drafts.length) %
-                  setupCourseColors.length],
+          color: setupCourseColor(
+            existing.length + _savedDrafts.length + _drafts.length,
+          ),
         ),
       );
       _courseName.clear();
@@ -202,7 +199,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   }
 
   Iterable<String> get _takenCodes => [
-    for (final course in ref.read(activeCoursesProvider).value ?? [])
+    for (final course in ref.read(coursesProvider).value ?? [])
       if (course.code != null) SetupCourseRules.normalizeCode(course.code!),
     for (final draft in [..._savedDrafts, ..._drafts]) draft.code,
   ];
@@ -388,7 +385,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   // ---------------------------------------------------------------- step 2
 
   Widget _coursesStep(ThemeData theme) {
-    final existing = ref.watch(activeCoursesProvider).value ?? const [];
+    final existing = ref.watch(coursesProvider).value ?? const [];
     final rows = [
       for (final course in existing)
         (name: course.name, code: course.code ?? '', color: course.color),

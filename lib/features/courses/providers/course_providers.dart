@@ -1,28 +1,140 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../auth/providers/auth_providers.dart';
+import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/clock.dart';
 import '../../../models/course.dart';
+import '../../auth/providers/auth_providers.dart';
 import '../data/course_repository.dart';
+import '../data/course_repository_failure.dart';
+import '../data/firebase_course_repository.dart';
+import '../domain/course_form_input.dart';
 
-/// The signed-in student's [CourseRepository].
-///
-/// Seam added by SF-010 so first-time setup can add courses through the
-/// shared contract. SF-011 (SFP-15) replaces the body with the Firestore
-/// implementation, keeping this name and location; until then saving
-/// courses fails with a safe message. Watches [currentUidProvider], so it is
-/// rebuilt for another account. Tests override it with a fake.
+typedef CourseIdGenerator = String Function();
+typedef CourseRepositoryFactory = CourseRepository Function(String uid);
+
+Duration? _noRetry(int retryCount, Object error) => null;
+
+final courseClockProvider = Provider<Clock>((ref) => const SystemClock());
+
+final courseIdGeneratorProvider = Provider<CourseIdGenerator>((ref) {
+  final random = Random.secure();
+  const alphabet =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return () => List.generate(
+    20,
+    (_) => alphabet[random.nextInt(alphabet.length)],
+  ).join();
+});
+
+final courseRepositoryFactoryProvider = Provider<CourseRepositoryFactory>((
+  ref,
+) {
+  final firestore = ref.watch(firestoreProvider);
+  final clock = ref.watch(courseClockProvider);
+  return (uid) => FirebaseCourseRepository(firestore, clock, uid: uid);
+});
+
+/// Owner-scoped repository. Watching the UID closes the previous account's
+/// streams and builds a fresh repository when the signed-in user changes.
 final courseRepositoryProvider = Provider<CourseRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {
-    throw StateError('Courses need a signed-in student.');
+    throw const CourseRepositoryFailure(CourseRepositoryError.signedOut);
   }
-  throw UnimplementedError(
-    'The course repository arrives with SF-011 (SFP-15).',
-  );
+  return ref.watch(courseRepositoryFactoryProvider)(uid);
 });
 
-/// The student's active (not archived) courses, ordered by name. Used by
-/// first-time setup (S04) and the class form (S14).
-final activeCoursesProvider = StreamProvider<List<Course>>(
+final coursesProvider = StreamProvider.autoDispose<List<Course>>(
   (ref) => ref.watch(courseRepositoryProvider).watchCourses(),
+  retry: _noRetry,
 );
+
+final archivedCoursesProvider = StreamProvider.autoDispose<List<Course>>(
+  (ref) => ref
+      .watch(courseRepositoryProvider)
+      .watchCourses(includeArchived: true)
+      .map(
+        (courses) =>
+            List.unmodifiable(courses.where((course) => course.isArchived)),
+      ),
+  retry: _noRetry,
+);
+
+final courseControllerProvider =
+    NotifierProvider.autoDispose<CourseController, AsyncValue<void>>(
+      CourseController.new,
+      retry: _noRetry,
+    );
+
+class CourseController extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() {
+    ref.watch(currentUidProvider);
+    return const AsyncData(null);
+  }
+
+  Future<CourseActionResult> add(
+    CourseFormInput input, {
+    required String courseId,
+  }) async {
+    final now = ref.read(courseClockProvider).now();
+    final course = input.createCourse(id: courseId, now: now);
+    return _run(() => ref.read(courseRepositoryProvider).add(course));
+  }
+
+  Future<CourseActionResult> update(
+    Course existing,
+    CourseFormInput input,
+  ) async {
+    final updated = input.updateCourse(
+      existing,
+      now: ref.read(courseClockProvider).now(),
+    );
+    return _run(() => ref.read(courseRepositoryProvider).update(updated));
+  }
+
+  Future<CourseActionResult> archive(String courseId) =>
+      _run(() => ref.read(courseRepositoryProvider).archive(courseId));
+
+  Future<CourseActionResult> restore(String courseId) =>
+      _run(() => ref.read(courseRepositoryProvider).restore(courseId));
+
+  void clearError() {
+    if (state.hasError) state = const AsyncData(null);
+  }
+
+  Future<CourseActionResult> _run(Future<void> Function() action) async {
+    if (state.isLoading) {
+      return const CourseActionResult.failure(
+        CourseRepositoryFailure(CourseRepositoryError.unknown),
+      );
+    }
+    state = const AsyncLoading();
+    try {
+      await action();
+      if (ref.mounted) state = const AsyncData(null);
+      return const CourseActionResult.success();
+    } on CourseRepositoryFailure catch (error, stackTrace) {
+      if (ref.mounted) state = AsyncError(error, stackTrace);
+      return CourseActionResult.failure(error);
+    } on Object catch (_, stackTrace) {
+      const failure = CourseRepositoryFailure(CourseRepositoryError.unknown);
+      if (ref.mounted) {
+        state = AsyncError(failure, stackTrace);
+      }
+      return const CourseActionResult.failure(failure);
+    }
+  }
+}
+
+final class CourseActionResult {
+  const CourseActionResult.success() : failure = null;
+
+  const CourseActionResult.failure(this.failure);
+
+  final CourseRepositoryFailure? failure;
+
+  bool get isSuccess => failure == null;
+}

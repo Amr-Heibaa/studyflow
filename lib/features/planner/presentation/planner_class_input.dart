@@ -14,6 +14,7 @@ List<ClassSlot> toClassSlots(Iterable<TimetableClass> classes) => [
 
 /// Class slots for the planner, from the timetable the student sees (classes
 /// of archived courses are left out). Updates on every class change.
-final plannerClassSlotsProvider = Provider<AsyncValue<List<ClassSlot>>>(
-  (ref) => ref.watch(visibleClassesProvider).whenData(toClassSlots),
-);
+final plannerClassSlotsProvider =
+    Provider.autoDispose<AsyncValue<List<ClassSlot>>>(
+      (ref) => ref.watch(visibleClassesProvider).whenData(toClassSlots),
+    );

@@ -27,7 +27,7 @@ Open S15 with `Navigator.of(context).push(MaterialPageRoute(builder: (_) => cons
 | `presentation/screens/class_form_screen.dart` | S14 Add/Edit academic class: course chips, Lecture/Tutorial/Lab, weekday, time, optional location, live conflict banner, delete with confirmation, discard prompt |
 | `presentation/screens/timetable_screen.dart` | **Temporary** weekly class list (by weekday) opened from the Calendar tab, replaced by the SF-016 calendar views |
 
-Weekly only (D-P15): the prototype's one-off classes are not built. The planner reads classes through `plannerClassSlotsProvider` (`lib/features/planner/presentation/planner_class_input.dart`). Courses come from `activeCoursesProvider` (`lib/features/courses/providers/course_providers.dart`), which needs SF-011 (SFP-15) in the running app.
+Weekly only (D-P15): the prototype's one-off classes are not built. The planner reads classes through `plannerClassSlotsProvider` (`lib/features/planner/presentation/planner_class_input.dart`). Courses come from SF-011's `coursesProvider` and new class IDs from `courseIdGeneratorProvider` (`lib/features/courses/providers/course_providers.dart`).
 
 ## Jira tasks touching this folder (key — owner — title)
 

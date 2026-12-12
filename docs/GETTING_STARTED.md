@@ -74,6 +74,8 @@ The cloud project is **`studyflow-miu`** (D-012). Its client config is committed
 | release build | cloud project; `FIREBASE_ENV=emulator` is refused |
 | physical device over USB | `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:8080 tcp:8080`, then `flutter run --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1` |
 
+The host is used exactly as given: `firebase_bootstrap.dart` passes `automaticHostMapping: false` to `useAuthEmulator`/`useFirestoreEmulator`, so FlutterFire no longer rewrites `127.0.0.1`/`localhost` to `10.0.2.2` on Android (`10.0.2.2` exists only inside the Android Emulator, so that rewrite broke the `adb reverse` route). On a physical device, keep the two `adb reverse` rules active for the whole session (re-run them after reconnecting the cable; check with `adb reverse --list`) and look for `StudyFlow: Firebase EMULATOR at 127.0.0.1 …` in the log.
+
 There is **no silent fallback**: if the emulators are not running, Firebase calls fail with a network error instead of reaching the cloud. Debug builds allow plain HTTP only to `10.0.2.2`, `127.0.0.1` and `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`); release builds keep Android's HTTPS-only default.
 
 ### 5.2 One-time setup
@@ -141,5 +143,6 @@ See `AI_TASK_WORKFLOW.md` for the full checklist.
 | Emulator very slow | enable hardware acceleration (HAXM/Hyper-V/KVM), use an x86_64 image |
 | `firebase-tools no longer supports Java version before 21` | point `JAVA_HOME`/`PATH` at JDK 21 (section 5.3) |
 | App can't reach the emulators (network error) | start them first (`firebase emulators:start --only auth,firestore`); on a physical device use `adb reverse` + `FIREBASE_EMULATOR_HOST=127.0.0.1` |
+| Physical device: the log says `Mapping … Emulator host "127.0.0.1" to "10.0.2.2"` | your branch predates the host-mapping fix; update from `develop`. `10.0.2.2` only works inside the Android Emulator |
 | `Cleartext HTTP traffic … not permitted` | you are running a release build against the emulator; use `flutter run` (debug) |
 | `ArgumentError: FIREBASE_ENV` at startup | the value must be `emulator` or `cloud` |

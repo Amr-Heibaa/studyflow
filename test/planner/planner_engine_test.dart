@@ -1,12 +1,20 @@
 // Engine regression tests TC-01 … TC-18 (docs/SCHEDULING_ENGINE.md).
 //
 // Tests still marked `skip:` belong to a later task and are NOT passes.
-// SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18.
+// SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18,
+// SF-018 (scoring + deadline protection) TC-08,
+// SF-019 (plan generator) TC-01/03/05/10/11/14/15/17.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/features/planner/domain/engine/conflict_validator.dart';
+import 'package:studyflow/features/planner/domain/engine/deadline_protector.dart';
+import 'package:studyflow/features/planner/domain/engine/priority_calculator.dart';
+import 'package:studyflow/features/planner/domain/engine/scheduling_engine.dart';
+import 'package:studyflow/features/planner/domain/plan_result.dart';
 import 'package:studyflow/features/planner/domain/engine/time_slot_generator.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
 import 'package:studyflow/features/planner/domain/time_slot.dart';
+
+import 'package:studyflow/models/study_session.dart';
 
 import 'fixtures/planner_fixtures.dart';
 
@@ -29,13 +37,86 @@ PlanInput evenings({
   logsToday: logsToday,
 );
 
+/// TC-08 setup with tight capacity: Monday free only 17:00–18:40,
+/// Tuesday blocked, quiz due Tuesday 10:00, project due Saturday.
+({PlanTask pick, PlanTask quiz, List<PlanTask> tasks, List<DayFreeTime> free})
+quizVsProject({int quizMinutes = 90}) {
+  final quiz = task(
+    'quiz',
+    deadline: dayAt(1, 10),
+    remainingMinutes: quizMinutes,
+    priority: PlanLevel.low,
+  );
+  final project = task(
+    'project',
+    deadline: dayAt(5, 23, 59),
+    remainingMinutes: 300,
+    priority: PlanLevel.high,
+    difficulty: PlanLevel.high,
+  );
+  final input = PlanInput(
+    now: fixtureNow,
+    timeZone: 'Africa/Cairo',
+    tasks: [quiz, project],
+    weekly: WeeklyAvailability({
+      for (var day = 1; day <= 7; day++)
+        day: [
+          day == DateTime.monday
+              ? MinuteRange(1020, 1120)
+              : MinuteRange(1020, 1260),
+        ],
+    }),
+    overrides: {LocalDate(2026, 12, 8): const DateOverride(availableSlots: [])},
+  );
+  final free = generateFreeTime(input);
+  final scores = [
+    for (final t in input.tasks)
+      scoreTask(
+        t,
+        now: fixtureNow,
+        usableMinutes: usableMinutesBefore(free, t.deadline),
+      ),
+  ]..sort(compareScores);
+  return (pick: scores.first.task, quiz: quiz, tasks: input.tasks, free: free);
+}
+
+const engine = SchedulingEngine();
+
+int plannedMinutes(PlanResult r, String taskId) => r.sessions
+    .where((s) => s.taskId == taskId)
+    .fold(0, (sum, s) => sum + s.slot.end.difference(s.slot.start).inMinutes);
+
+List<PlanWarningType> warningTypes(PlanResult r, String taskId) =>
+    r.warnings.where((w) => w.taskId == taskId).map((w) => w.type).toList();
+
+PlanInput oneTask(PlanTask t, {List<StudySession> pinned = const []}) =>
+    PlanInput(
+      now: fixtureNow,
+      timeZone: 'Africa/Cairo',
+      tasks: [t],
+      weekly: eveningsEveryDay,
+      pinned: pinned,
+    );
+
 void main() {
   group('Planner engine regression', () {
-    test(
-      'TC-01 normal week with enough free time (normalWeekFixture)',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-01 normal week: all work planned within the rules', () {
+      final input = normalWeekFixture();
+      final r = engine.generatePlan(input);
+
+      expect(plannedMinutes(r, 'essay'), 120);
+      expect(plannedMinutes(r, 'lab-report'), 90);
+      expect(r.warnings, isEmpty);
+      for (var i = 0; i < r.sessions.length; i++) {
+        final s = r.sessions[i];
+        final t = input.tasks.firstWhere((t) => t.id == s.taskId);
+        expect(s.slot.end.isAfter(t.deadline), isFalse);
+        expect(s.slot.start.hour >= 17 && s.slot.end.hour <= 21, isTrue);
+        if (i > 0) {
+          expect(r.sessions[i - 1].slot.overlaps(s.slot), isFalse);
+        }
+      }
+    });
     test('TC-02 no availability ⇒ no free time on any day', () {
       final input = PlanInput(
         now: fixtureNow,
@@ -47,11 +128,14 @@ void main() {
         expect(day.capacityMinutes, 0);
       }
     });
-    test(
-      'TC-03 partial shortage ⇒ partial allocation + warning (shortageFixture)',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-03 partial shortage: partial plan plus a warning', () {
+      final r = engine.generatePlan(shortageFixture());
+
+      expect(plannedMinutes(r, 'big-project'), 100); // Mon + Tue 18:00–18:50
+      final w = r.warnings.single;
+      expect(w.type, PlanWarningType.shortage);
+      expect(w.missingMinutes, 500);
+    });
     test('TC-04 classes are removed from free time and block moves', () {
       final lecture = ClassSlot(
         id: 'lecture-wed',
@@ -71,11 +155,15 @@ void main() {
         contains('It overlaps one of your classes.'),
       );
     });
-    test(
-      'TC-05 65 min with 50-min sessions ⇒ 50 + 15',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-05 65 min with 50-min sessions ⇒ 50 + 15', () {
+      final r = engine.generatePlan(
+        oneTask(task('essay', deadline: dayAt(3, 23), remainingMinutes: 65)),
+      );
+      expect(
+        r.sessions.map((s) => s.slot.end.difference(s.slot.start).inMinutes),
+        [50, 15],
+      );
+    });
     test('TC-06 logged + planned never exceed the daily limit', () {
       final input = evenings(
         logsToday: [
@@ -104,11 +192,19 @@ void main() {
       () {},
       skip: _notYet('SF-026'),
     );
-    test(
-      'TC-08 imminent deadline protection (imminentDeadlineFixture)',
-      () {},
-      skip: _notYet('SF-018'),
-    );
+    test('TC-08 imminent quiz protected ahead of a higher-score project', () {
+      final c = quizVsProject();
+      expect(c.pick.id, 'project'); // project has the higher score
+
+      final next = protectDeadlines(
+        pick: c.pick,
+        candidates: c.tasks,
+        need: {'quiz': 90, 'project': 300},
+        freeTime: c.free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'quiz');
+    });
     test('TC-09 invalid manual move refused with reason', () {
       final input = pinnedFixture();
       final essay = input.tasks.single;
@@ -145,12 +241,53 @@ void main() {
         isEmpty,
       );
     });
-    test('TC-10 completed task not scheduled', () {}, skip: _notYet('SF-019'));
-    test(
-      'TC-11 invalid/oversized pins flagged, total ≤ remaining (pinnedFixture)',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-10 completed task not scheduled, even with a pin', () {
+      // Completed tasks are left out of PlanInput.tasks (contract); a pin
+      // that still points to one is reported, not kept.
+      final r = engine.generatePlan(
+        oneTask(
+          task('essay', deadline: dayAt(3, 23), remainingMinutes: 50),
+          pinned: [
+            StudySession(
+              id: 'old-pin',
+              taskId: 'done-task',
+              courseId: 'course-a',
+              startAt: dayAt(1, 17),
+              endAt: dayAt(1, 17, 50),
+              plannedMinutes: 50,
+              status: SessionStatus.planned,
+              isPinned: true,
+              planRevision: 1,
+            ),
+          ],
+        ),
+      );
+      expect(r.sessions.where((s) => s.taskId == 'done-task'), isEmpty);
+      expect(warningTypes(r, 'done-task'), [PlanWarningType.invalidPin]);
+    });
+    test('TC-11 invalid and oversized pins flagged, total ≤ remaining', () {
+      final r = engine.generatePlan(pinnedFixture());
+      expect(r.sessions.where((s) => s.isPinned).map((s) => s.slot.start), [
+        dayAt(1, 17),
+      ]);
+      expect(
+        r.warnings.map((w) => w.sessionId),
+        containsAll(['pin-past', 'pin-class-clash']),
+      );
+      expect(plannedMinutes(r, 'essay'), 120);
+
+      final oversized = engine.generatePlan(
+        oneTask(
+          task('essay', deadline: dayAt(5, 23), remainingMinutes: 120),
+          pinned: [
+            pinnedSession('pin-1', startAt: dayAt(1, 17), minutes: 100),
+            pinnedSession('pin-2', startAt: dayAt(2, 17), minutes: 100),
+          ],
+        ),
+      );
+      expect(oversized.warnings.single.sessionId, 'pin-2');
+      expect(plannedMinutes(oversized, 'essay'), 120);
+    });
     test(
       'TC-12 rejecting a proposal keeps the current plan',
       () {},
@@ -161,26 +298,44 @@ void main() {
       () {},
       skip: _notYet('SF-027 / SF-026'),
     );
-    test(
-      'TC-14 overdue boundary at the exact deadline',
-      () {},
-      skip: _notYet('SF-019, needs decision D-P03'),
-    );
-    test(
-      'TC-15 remaining 0 but incomplete ⇒ prompt, not scheduled',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-14 overdue only after the exact deadline (D-025)', () {
+      PlanResult at(int minutesFromNow) => engine.generatePlan(
+        oneTask(
+          task(
+            'quiz',
+            deadline: fixtureNow.add(Duration(minutes: minutesFromNow)),
+            remainingMinutes: 60,
+          ),
+        ),
+      );
+      expect(warningTypes(at(-1), 'quiz'), [PlanWarningType.overdue]);
+      expect(warningTypes(at(0), 'quiz'), [PlanWarningType.shortage]);
+      expect(warningTypes(at(1), 'quiz'), [PlanWarningType.shortage]);
+    });
+    test('TC-15 remaining 0 but incomplete ⇒ prompt, not scheduled', () {
+      final r = engine.generatePlan(
+        oneTask(task('essay', deadline: dayAt(3, 23), remainingMinutes: 0)),
+      );
+      expect(r.sessions, isEmpty);
+      expect(warningTypes(r, 'essay'), [PlanWarningType.zeroRemaining]);
+    });
     test(
       'TC-16 stale proposal ⇒ acceptance rejected',
       () {},
       skip: _notYet('SF-024'),
     );
-    test(
-      'TC-17 deadline beyond 7 days ⇒ backlog note',
-      () {},
-      skip: _notYet('SF-019'),
-    );
+    test('TC-17 deadline beyond 7 days ⇒ backlog note, not a miss', () {
+      final r = engine.generatePlan(
+        oneTask(
+          task('thesis', deadline: dayAt(20, 12), remainingMinutes: 2000),
+        ),
+      );
+      expect(warningTypes(r, 'thesis'), [PlanWarningType.backlog]);
+      expect(
+        r.warnings.single.missingMinutes,
+        2000 - plannedMinutes(r, 'thesis'),
+      );
+    });
     test('TC-18 break buffers around pinned sessions', () {
       final input = pinnedFixture(); // pin Tue 17:00–17:50, break 10 min
       final others = [input.pinned.firstWhere((s) => s.id == 'pin-valid')];
@@ -254,6 +409,129 @@ void main() {
           slot: TimeSlot(dayAt(1, 23, 30), dayAt(2, 0, 20)),
         ),
         contains('A session must end on the same day it starts.'),
+      );
+    });
+  });
+
+  group('Scoring and deadline protection (SF-018)', () {
+    test('urgency thresholds follow the spec table', () {
+      expect(urgencyFor(11.9), 100);
+      expect(urgencyFor(12), 90);
+      expect(urgencyFor(24), 90);
+      expect(urgencyFor(24.1), 75);
+      expect(urgencyFor(48), 75);
+      expect(urgencyFor(72), 60);
+      expect(urgencyFor(168), 40);
+      expect(urgencyFor(168.1), 15);
+    });
+
+    test('score stays within 0–100 and ties break by deadline then ID', () {
+      final top = scoreTask(
+        task(
+          'a',
+          deadline: dayAt(0, 12),
+          remainingMinutes: 600,
+          priority: PlanLevel.high,
+          difficulty: PlanLevel.high,
+        ),
+        now: fixtureNow,
+        usableMinutes: 0,
+      );
+      final low = scoreTask(
+        task(
+          'b',
+          deadline: dayAt(30, 12),
+          remainingMinutes: 0,
+          priority: PlanLevel.low,
+          difficulty: PlanLevel.low,
+        ),
+        now: fixtureNow,
+        usableMinutes: 240,
+      );
+      expect(top.score, 100);
+      expect(low.score, closeTo(14.75, 0.001));
+
+      TaskScore same(String id, int day) => scoreTask(
+        task(id, deadline: dayAt(day, 12), remainingMinutes: 60),
+        now: fixtureNow,
+        usableMinutes: 240,
+      );
+      final sorted = [same('z', 3), same('b', 3), same('a', 3)]
+        ..sort(compareScores);
+      expect(sorted.map((s) => s.task.id), ['a', 'b', 'z']);
+    });
+
+    test('partial feasible time still goes to the earlier deadline', () {
+      // Quiz needs 120 min but at most 90 fit before its deadline.
+      final c = quizVsProject(quizMinutes: 120);
+      final next = protectDeadlines(
+        pick: c.pick,
+        candidates: c.tasks,
+        need: {'quiz': 120, 'project': 300},
+        freeTime: c.free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'quiz');
+    });
+
+    test('no protection needed when there is enough time', () {
+      final input = normalWeekFixture();
+      final free = generateFreeTime(input);
+      final essay = input.tasks.firstWhere((t) => t.id == 'essay');
+      final next = protectDeadlines(
+        pick: essay,
+        candidates: input.tasks,
+        need: {'essay': 120, 'lab-report': 90},
+        freeTime: free,
+        prefs: const StudyPreferences(),
+      );
+      expect(next.id, 'essay');
+    });
+
+    test('deadline after the horizon is not a missed deadline', () {
+      final later = task(
+        'thesis',
+        deadline: dayAt(20, 12),
+        remainingMinutes: 60,
+      );
+      expect(isOverdue(later, fixtureNow), isFalse);
+      expect(scoreTask(later, now: fixtureNow, usableMinutes: 240).urgency, 15);
+
+      final due = task('due', deadline: fixtureNow, remainingMinutes: 60);
+      expect(isOverdue(due, fixtureNow), isFalse); // equal is not overdue
+      expect(
+        isOverdue(due, fixtureNow.add(const Duration(minutes: 1))),
+        isTrue,
+      );
+    });
+
+    test('explanation names the deadline, priority and difficulty', () {
+      final c = quizVsProject();
+      final quiz = scoreTask(c.quiz, now: fixtureNow, usableMinutes: 100);
+      expect(
+        explainScore(quiz, fixtureNow),
+        'Due in 25 h, low priority, medium course, needs 90% of your free time',
+      );
+    });
+  });
+
+  group('Plan generator (SF-019)', () {
+    test('TC-08 end to end: quiz fully planned today', () {
+      final r = engine.generatePlan(imminentDeadlineFixture());
+      final quiz = r.sessions.where((s) => s.taskId == 'quiz').toList();
+
+      expect(plannedMinutes(r, 'quiz'), 90);
+      expect(quiz.every((s) => s.slot.end.isBefore(dayAt(1, 0))), isTrue);
+      expect(warningTypes(r, 'quiz'), isEmpty);
+    });
+
+    test('same input and clock ⇒ same plan', () {
+      String describe(PlanResult r) => r.sessions
+          .map((s) => '${s.taskId} ${s.slot.start} ${s.slot.end}')
+          .join('\n');
+      expect(
+        describe(engine.generatePlan(imminentDeadlineFixture())),
+        describe(engine.generatePlan(imminentDeadlineFixture())),
       );
     });
   });

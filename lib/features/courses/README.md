@@ -6,6 +6,28 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## SFP-15 entry points
+
+- `data/firebase_course_repository.dart`: owner-scoped Firestore stream and
+  transactional add/edit/archive/restore.
+- `domain/course_colors.dart`: suggested form swatches and the course colour
+  input format; stored course colours remain user-chosen `#RRGGBB` values.
+- `providers/course_providers.dart`: user-scoped repository, active/archived
+  streams and mutation controller.
+- `presentation/screens/courses_screen.dart`: S06 active list.
+- `presentation/screens/add_edit_course_screen.dart`: S08 validated form.
+- `presentation/screens/archived_courses_screen.dart`: S09 history/restore.
+
+Course details and derived progress remain SFP-35 (SF-031). Tests use repository
+overrides or the local Firebase Emulator; widgets never use cloud data.
+
+Run the repository integration coverage with Firebase Auth and Firestore
+emulators active:
+
+```sh
+flutter test integration_test/course_repository_emulator_test.dart -d <android-device-id>
+```
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts

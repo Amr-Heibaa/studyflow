@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/providers/auth_providers.dart';
-import '../features/calendar/presentation/screens/calendar_tab_screen.dart';
+import '../features/calendar/presentation/screens/calendar_screen.dart';
 import '../features/courses/presentation/screens/courses_screen.dart';
 import '../features/tasks/presentation/screens/tasks_screen.dart';
 import 'placeholder_tab_screen.dart';
@@ -72,7 +72,7 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
       label: 'Calendar',
       icon: Icons.calendar_month_outlined,
       selectedIcon: Icons.calendar_month,
-      builder: (_) => const CalendarTabScreen(),
+      builder: (_) => const CalendarScreen(),
     ),
     ShellDestination(
       tab: ShellTab.planner,

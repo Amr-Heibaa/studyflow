@@ -443,7 +443,7 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    await _tap(tester, 'openTimetable');
+    await _tap(tester, 'calendarOpenTimetable');
     expect(find.byType(TimetableScreen), findsOneWidget);
   });
 }

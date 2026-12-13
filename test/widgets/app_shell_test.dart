@@ -6,6 +6,7 @@ import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/theme/theme_mode_provider.dart';
+import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
@@ -81,6 +82,8 @@ void main() {
           expect(find.byType(CoursesScreen), findsOneWidget);
         } else if (label == 'Tasks') {
           expect(find.byType(TasksScreen), findsOneWidget);
+        } else if (label == 'Calendar') {
+          expect(find.byType(CalendarScreen), findsOneWidget);
         } else {
           expect(
             find.text('$label is not implemented yet'),

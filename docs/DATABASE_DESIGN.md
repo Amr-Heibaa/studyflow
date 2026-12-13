@@ -58,7 +58,7 @@ cleared so partial/merging repository writes cannot retain stale values.
 | deadline | timestamp | date **and** time |
 | priority | enum `low`/`medium`/`high` | student priority |
 | estimatedMinutes | int > 0 | student-entered |
-| remainingMinutes | int ≥ 0 | decremented only by study logs |
+| remainingMinutes | int ≥ 0 | decremented by study logs; explicit task completion sets it to `0`, and completed-task metadata edits keep it `0` (D-039) |
 | status | enum `pending`/`inProgress`/`completed` | **overdue is derived** (`now > deadline` and status != completed; D-025), never stored |
 | source | enum `manual`/`ocr` | |
 | createdAt, updatedAt | timestamp | |
@@ -103,7 +103,7 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 - **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, session move/miss, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**.
 - Proposals live only in Riverpod state with the `inputRevision` and `planRevision` they were generated from.
 - **Accept plan** (transaction): re-read `plannerState`; if `inputRevision` or `planRevision` differ from the proposal ⇒ reject as stale. Re-validate against current clock. Replace only active/future `planned` sessions; keep completed/missed/cancelled history; increment `planRevision`; set `lastAcceptedAt`.
-- **Record study** (transaction): if the log ID already exists ⇒ no-op (idempotent). Otherwise write log, set `remainingMinutes = max(0, remaining - actual)`, mark the linked session `completed` when applicable, bump `inputRevision` once. Task status is **not** changed to completed.
+- **Record study** (transaction): if the log ID already exists ⇒ no-op (idempotent). Otherwise write log, set `remainingMinutes = max(0, remaining - actual)`, mark the linked session `completed` when applicable, bump `inputRevision` once. Task status is **not** changed to completed. This is the only workload decrement caused by studying; the separate explicit task-completion transaction sets `remainingMinutes = 0` under D-039 without creating or changing study logs.
 - Allocating sessions never changes `remainingMinutes`.
 - Offline/cross-device conflicts surface as errors; UI never reports success before the write commits.
 

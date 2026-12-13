@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/calendar/presentation/screens/calendar_tab_screen.dart';
 import '../features/courses/presentation/screens/courses_screen.dart';
+import '../features/tasks/presentation/screens/tasks_screen.dart';
 import 'placeholder_tab_screen.dart';
 
 /// The five persistent bottom tabs, in display order (UI_UX_DESIGN.md).
@@ -64,11 +65,7 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
       label: 'Tasks',
       icon: Icons.checklist_outlined,
       selectedIcon: Icons.checklist,
-      builder: (_) => const PlaceholderTabScreen(
-        title: 'Tasks',
-        icon: Icons.checklist_outlined,
-        deliveredBy: 'SF-013 (tasks)',
-      ),
+      builder: (_) => const TasksScreen(),
     ),
     ShellDestination(
       tab: ShellTab.calendar,

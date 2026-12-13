@@ -21,6 +21,16 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 Course details and derived progress remain SFP-35 (SF-031). Tests use repository
 overrides or the local Firebase Emulator; widgets never use cloud data.
 
+## SFP-35 progress handoff (D-040)
+
+The live Jira owner is M4 under D-S10 (the original backlog role may still show
+M2). Course task progress is completed eligible tasks divided by all eligible
+tasks. SFP-35 must define the eligible-task denominator and the empty-course
+result explicitly. Keep that completion ratio separate from estimated workload
+and from actual studied minutes, which come only from persisted
+`studyLogs.actualMinutes`; never derive actual time from
+`estimatedMinutes - remainingMinutes`.
+
 Run the repository integration coverage with Firebase Auth and Firestore
 emulators active:
 

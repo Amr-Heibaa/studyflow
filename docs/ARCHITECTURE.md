@@ -73,7 +73,13 @@ Providers: auth state, profile, courses, tasks, classes, availability, settings,
 
 ## Dependencies
 In `pubspec.yaml` (foundation baseline): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `firebase_core ^5.2.0`, `firebase_auth ^7.1.0`, `cloud_firestore ^7.2.0` (D-018), `google_mlkit_text_recognition ^1.0.3`, `image_picker ^1.2.4` (D-033); dev: `flutter_lints ^6.0.0`, `integration_test` (SDK, D-033).
-Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `flutter_local_notifications`, `timezone`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `flutter_local_notifications`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+
+SFP-17 adds `timezone ^0.11.2` under D-037. The IANA database is initialized
+once in `main.dart`; `lib/core/utils/time_zone_converter.dart` is the shared
+profile-zone conversion seam for task, calendar, planner and scanner code.
+`flutter_timezone` remains unapproved/not added and device-zone detection is
+not part of SFP-17.
 
 ## Versioning
 - App version in `pubspec.yaml` (`0.1.0+1` foundation). Bump minor per sprint release PR to `main`, build number per APK.

@@ -6,6 +6,17 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## SFP-31 transaction handoff (D-036/D-039/D-040)
+
+Persist actual studied minutes only as idempotent `StudyLog.actualMinutes`.
+Duplicate submissions must not add another log or inflate analytics. If the
+existing study-log contract permits logging against a completed task, the
+atomic transaction must preserve `status == completed`, the original
+`completedAt`, existing logs and `remainingMinutes == 0`; it must never reopen
+the task or restore schedulable workload. Workload fields are not an actual-time
+source, and `estimatedMinutes - remainingMinutes` must never be reported as
+studied time.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-10 (SF-006) — M5 George Bassem — Verify Android OCR and define study log contract

@@ -10,6 +10,7 @@ import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
+import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart';
 
 import '../auth/fake_auth_repository.dart';
 
@@ -78,6 +79,8 @@ void main() {
         await tester.pumpAndSettle();
         if (label == 'Courses') {
           expect(find.byType(CoursesScreen), findsOneWidget);
+        } else if (label == 'Tasks') {
+          expect(find.byType(TasksScreen), findsOneWidget);
         } else {
           expect(
             find.text('$label is not implemented yet'),

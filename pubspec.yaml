@@ -23,6 +23,7 @@ dependencies:
   image_picker: ^1.2.4
   # Material widgets moved out of the framework in Flutter 3.47+ (official, flutter.dev).
   material_ui: ^1.11.1
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

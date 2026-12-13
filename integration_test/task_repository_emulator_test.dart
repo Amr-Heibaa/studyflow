@@ -130,7 +130,7 @@ void main() {
         (items) => items.singleOrNull?.status == AcademicTaskStatus.completed,
       )).single;
       expect(completed.completedAt, mutationTime);
-      expect(completed.remainingMinutes, 180);
+      expect(completed.remainingMinutes, 0);
 
       await tasks.complete(original.id);
       expect(await inputRevision(db, user.uid), 3);
@@ -404,8 +404,25 @@ void main() {
     final completed = await readTask(db, user.uid, staleForm.id);
     expect(completed.status, AcademicTaskStatus.completed);
     expect(completed.completedAt, mutationTime);
-    expect(completed.remainingMinutes, 180);
+    expect(completed.remainingMinutes, 0);
     expect(await inputRevision(db, user.uid), 3);
+
+    await tasks.update(
+      staleForm.copyWith(
+        title: 'Completed metadata edit',
+        estimatedMinutes: 300,
+        remainingMinutes: 999,
+        status: AcademicTaskStatus.pending,
+        completedAt: null,
+      ),
+    );
+    final editedCompleted = await readTask(db, user.uid, staleForm.id);
+    expect(editedCompleted.title, 'Completed metadata edit');
+    expect(editedCompleted.estimatedMinutes, 300);
+    expect(editedCompleted.remainingMinutes, 0);
+    expect(editedCompleted.status, AcademicTaskStatus.completed);
+    expect(editedCompleted.completedAt, mutationTime);
+    expect(await inputRevision(db, user.uid), 4);
 
     final active = task(id: 'task-2');
     await tasks.add(active);
@@ -428,7 +445,7 @@ void main() {
       (await readTask(db, user.uid, active.id)).status,
       AcademicTaskStatus.pending,
     );
-    expect(await inputRevision(db, user.uid), 4);
+    expect(await inputRevision(db, user.uid), 5);
   });
 
   test(

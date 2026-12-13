@@ -20,6 +20,21 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   remain available.
 - `taskRepositoryProvider` is owned by SFP-17; SFP-16 does not add a provider.
 
+## Implemented presentation layer (SFP-17)
+
+- S10–S12 task list, details and add/edit form with reactive repository state,
+  combined title/course/type/status/priority filters and confirmed lifecycle
+  actions.
+- Deadline input/display uses the student's profile IANA zone through the
+  shared `core/utils/time_zone_converter.dart`; UTC remains the stored model
+  contract (D-037).
+- Scanner entry uses the optional D-038 `TasksScreen.onScanTask` seam. It is
+  visibly unavailable until M5 connects the real scanner flow.
+- D-039 allows completed-task metadata edits while repository transactions
+  keep `status = completed`, the original `completedAt`, and
+  `remainingMinutes = 0`. An untouched repeated-hour deadline keeps its exact
+  stored UTC instant; changed ambiguous/nonexistent wall times are rejected.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts

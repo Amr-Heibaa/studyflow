@@ -149,13 +149,13 @@ void main() {
       expect(allTasks.single.deletedAt, mutationTime);
     });
 
-    test('complete changes task state without changing workload', () async {
+    test('complete changes state and clears schedulable workload', () async {
       await repository.complete('task-1');
 
       final completed = (await repository.watchTasks().first).single;
       expect(completed.status, AcademicTaskStatus.completed);
       expect(completed.completedAt, mutationTime);
-      expect(completed.remainingMinutes, 180);
+      expect(completed.remainingMinutes, 0);
     });
 
     test('supports add and update through the abstract contract', () async {

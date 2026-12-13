@@ -6,6 +6,18 @@ Layout (create only what the task needs): `data/` (repositories, Firestore mappi
 
 Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
 
+## Analytics handoff (D-040)
+
+- SFP-35 (live owner M4 under D-S10; the original backlog role may show M2):
+  course task progress is completed eligible tasks divided by all eligible
+  tasks. Define denominator eligibility and empty-course behavior explicitly.
+- SFP-36 (M2): aggregate actual studied minutes exclusively from persisted
+  `studyLogs.actualMinutes`; calculate completion metrics independently from
+  `status == completed`.
+- Keep actual study time, estimated/remaining workload and completion metrics
+  visibly distinct. Never use `estimatedMinutes - remainingMinutes` as actual
+  studied time, including for manually completed tasks.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-35 (SF-031) — M4 Sayed Abdo — Implement course details and progress aggregation

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
+import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/data/auth_repository.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/profile/data/student_repository.dart';
@@ -27,6 +28,7 @@ Future<void> pumpStudyFlowApp(
   bool setupCompleted = true,
   Map<String, StudentRepository>? profiles,
 }) async {
+  TimeZoneBootstrap.initialize();
   final byUid = profiles ?? <String, StudentRepository>{};
   await tester.pumpWidget(
     ProviderScope(

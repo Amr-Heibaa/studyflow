@@ -46,7 +46,7 @@ void main() {
   });
 
   test(
-    'soft delete preserves the task and completion preserves workload',
+    'soft delete preserves history and completion clears schedulable workload',
     () async {
       final repository = FakeTaskRepository(
         now: () => mutationTime,
@@ -58,7 +58,7 @@ void main() {
       final completed = repository.values.single;
       expect(completed.status, AcademicTaskStatus.completed);
       expect(completed.completedAt, mutationTime);
-      expect(completed.remainingMinutes, 180);
+      expect(completed.remainingMinutes, 0);
 
       await repository.delete('task-1');
       expect(await repository.watchTasks().first, isEmpty);

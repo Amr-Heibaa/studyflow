@@ -174,7 +174,20 @@ final class FakeTaskRepository implements TaskRepository {
   Future<void> update(AcademicTask task) async {
     final index = _tasks.indexWhere((existing) => existing.id == task.id);
     if (index < 0) throw StateError('Task ${task.id} does not exist.');
-    _tasks[index] = task;
+    final current = _tasks[index];
+    if (current.status != AcademicTaskStatus.completed &&
+        task.status == AcademicTaskStatus.completed) {
+      throw StateError('Use complete() to finish an active task.');
+    }
+    _tasks[index] = task.copyWith(
+      remainingMinutes: current.status == AcademicTaskStatus.completed
+          ? 0
+          : task.remainingMinutes,
+      status: current.status == AcademicTaskStatus.completed
+          ? AcademicTaskStatus.completed
+          : task.status,
+      completedAt: current.completedAt,
+    );
     _emit();
   }
 
@@ -201,6 +214,7 @@ final class FakeTaskRepository implements TaskRepository {
     _tasks[index] = task.copyWith(
       status: AcademicTaskStatus.completed,
       completedAt: timestamp,
+      remainingMinutes: 0,
       updatedAt: timestamp,
     );
     _emit();

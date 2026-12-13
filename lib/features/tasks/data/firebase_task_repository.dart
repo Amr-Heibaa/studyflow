@@ -128,10 +128,9 @@ final class FirebaseTaskRepository implements TaskRepository {
             task.status == AcademicTaskStatus.completed) {
           throw const TaskRepositoryFailure(TaskRepositoryError.invalidData);
         }
-        final remainingMinutes = _remainingAfterEstimateEdit(
-          current,
-          task.estimatedMinutes,
-        );
+        final remainingMinutes = current.status == AcademicTaskStatus.completed
+            ? 0
+            : _remainingAfterEstimateEdit(current, task.estimatedMinutes);
         final updated = AcademicTask(
           id: current.id,
           courseId: task.courseId,
@@ -211,6 +210,7 @@ final class FirebaseTaskRepository implements TaskRepository {
           _TaskLifecycleOperation.complete => {
             'status': AcademicTaskStatus.completed.name,
             'completedAt': Timestamp.fromDate(now),
+            'remainingMinutes': 0,
             'updatedAt': Timestamp.fromDate(now),
           },
         });

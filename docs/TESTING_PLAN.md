@@ -18,6 +18,7 @@ CI (`.github/workflows/ci.yml`) runs these on pushes/PRs to `main` and `develop`
 | OCR parser (pure Dart) | `test/scanner/` | sample text fixtures (no images in repo unless approved) | M5: SF-021, SF-037 |
 | Scan to task (S19 → S20 → repository) | `test/scanner/`, `integration_test/scan_task_emulator_test.dart` | fakes in widget tests; real ML Kit + Firebase Emulator on a device | M5: SF-021 |
 | Repository/transaction tests | `test/<feature>/` | mock repos; Firebase Emulator | SF-012, SF-024, SF-027 |
+| Stream cancellation | `test/core/services/repository_stream_cancellation_test.dart`, `integration_test/stream_cancellation_emulator_test.dart` | `FakeFirestore` with controllable snapshot sources; Firebase Emulator. Add every new Firestore watch method to the first file's list | SFP-46 |
 | Security rules | `test/security/` | Firebase Emulator + rules test harness | M2: SF-035, SF-039 |
 | Widget tests | `test/widgets/`, `test/<feature>/` | `flutter_test`, `ProviderScope` overrides | each UI task |
 | Integration / E2E | `integration_test/` | Android emulator/device + emulator backend | SF-034, SF-037, SF-038, SF-040 |

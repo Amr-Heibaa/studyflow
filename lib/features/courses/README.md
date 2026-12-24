@@ -9,7 +9,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 ## SFP-15 entry points
 
 - `data/firebase_course_repository.dart`: owner-scoped Firestore stream and
-  transactional add/edit/archive/restore.
+  transactional add/edit/archive/restore. Cancelling `watchCourses` cancels its
+  Firestore listener at once; its first error ends the stream (SFP-46).
 - `domain/course_colors.dart`: suggested form swatches and the course colour
   input format; stored course colours remain user-chosen `#RRGGBB` values.
 - `providers/course_providers.dart`: user-scoped repository, active/archived

@@ -7,6 +7,7 @@ import '../features/auth/presentation/screens/auth_flow_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/onboarding/presentation/screens/first_time_setup_screen.dart';
 import '../features/onboarding/providers/onboarding_providers.dart';
+import '../features/scanner/providers/scanner_providers.dart';
 import 'app_shell.dart';
 
 /// Authentication state as seen by navigation.
@@ -66,6 +67,8 @@ class AuthGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Runs in the background; it never delays or blocks navigation.
+    ref.watch(scanImageCleanupProvider);
     return switch (ref.watch(authStatusProvider)) {
       AuthStatus.unknown => const _PendingView(),
       AuthStatus.signedOut => const AuthFlowScreen(),

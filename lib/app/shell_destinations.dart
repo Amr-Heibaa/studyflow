@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/calendar/presentation/screens/calendar_screen.dart';
 import '../features/courses/presentation/screens/courses_screen.dart';
+import '../features/scanner/presentation/screens/academic_scanner_screen.dart';
 import '../features/tasks/presentation/screens/tasks_screen.dart';
 import 'placeholder_tab_screen.dart';
 
@@ -65,7 +66,13 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
       label: 'Tasks',
       icon: Icons.checklist_outlined,
       selectedIcon: Icons.checklist,
-      builder: (_) => const TasksScreen(),
+      builder: (context) => TasksScreen(
+        onScanTask: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AcademicScannerScreen(),
+          ),
+        ),
+      ),
     ),
     ShellDestination(
       tab: ShellTab.calendar,

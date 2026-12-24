@@ -14,6 +14,7 @@ CI (`.github/workflows/ci.yml`) runs these on pushes/PRs to `main` and `develop`
 |---|---|---|---|
 | Model/contract unit tests | `test/models/` | `flutter test` | SF-003–SF-006 |
 | Scheduling engine (pure Dart) | `test/planner/` | `flutter test`, injected clock | M4: SF-017–SF-019, SF-026, SF-036 |
+| Image capture and OCR (S19) | `test/scanner/`, `integration_test/scanner_ocr_test.dart` | fakes in unit/widget tests; real ML Kit with generated synthetic images on a device; system camera/gallery by hand | M5: SF-020 |
 | OCR parser (pure Dart) | `test/scanner/` | sample text fixtures (no images in repo unless approved) | M5: SF-021, SF-037 |
 | Repository/transaction tests | `test/<feature>/` | mock repos; Firebase Emulator | SF-012, SF-024, SF-027 |
 | Security rules | `test/security/` | Firebase Emulator + rules test harness | M2: SF-035, SF-039 |

@@ -3,7 +3,7 @@
 | File | Role |
 |---|---|
 | `studyflow_app.dart` | `StudyFlowApp`: `MaterialApp` with `AppTheme.light()/dark()`, `themeModeProvider`, home = `AuthGate`. `main.dart` runs `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase init in `main.dart` only |
-| `auth_gate.dart` | `authStatusProvider` (`unknown` / `signedOut` / `needsSetup` / `signedIn`) → splash (S01), auth flow (S02–S03), first-time setup (S04, SF-010) or `AppShell`. Derived from `authStateProvider` + `accountSetupProvider` (SF-009); a failed account setup shows a retry screen |
+| `auth_gate.dart` | `authStatusProvider` (`unknown` / `signedOut` / `needsSetup` / `signedIn`) → splash (S01), auth flow (S02–S03), first-time setup (S04, SF-010) or `AppShell`. Derived from `authStateProvider` + `accountSetupProvider` (SF-009); a failed account setup shows a retry screen. Also starts the clean-up of abandoned scan images (`scanImageCleanupProvider`, SF-020) |
 | `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home |
 | `shell_destinations.dart` | `ShellTab` enum, `shellDestinationsProvider` (the 5 tab root screens), `shellTabProvider` (selected tab) |
 | `placeholder_tab_screen.dart` | Temporary tab screen that says which task delivers the real one |
@@ -15,7 +15,7 @@ In the PR that delivers your tab's root screen, change **only** your entry's `bu
 |---|---|---|
 | Home | SF-033 (M5) | dashboard screen |
 | Courses | SF-011 (M2) | courses screen |
-| Tasks | SF-013 (M2) | tasks screen |
+| Tasks | SF-013 (M2) | **done:** `TasksScreen` (S10); its `onScanTask` opens S19 (`AcademicScannerScreen`, SF-020) |
 | Calendar | SF-016 (M3) | **done:** `CalendarScreen` (S13, `lib/features/calendar/presentation/screens/calendar_screen.dart`) |
 | Planner | SF-025 (M4) | planner screen |
 

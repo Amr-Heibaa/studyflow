@@ -20,7 +20,7 @@ import 'task_details_screen.dart';
 class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key, this.onScanTask});
 
-  /// M5 supplies this after the real scanner flow is merged.
+  /// Opens the scanner (S19). The app shell supplies it (D-038).
   final VoidCallback? onScanTask;
 
   @override

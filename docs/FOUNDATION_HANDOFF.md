@@ -35,7 +35,7 @@ Every task in the table except SFP-13, 15, 19, 21, 24 and 26 also waits for anot
 - **`StudySession` / `PlannerState`:** plain data for now. SF-024 adds validation, UTC normalization and Firestore mapping.
 - **Study log idempotency:** D-032 is the ID contract only. SF-027 implements and tests the transaction.
 - **Rules hardening:** field validation, no hard delete, and create-only `studyLogs` belong to SF-035. The rules tests are not in CI yet.
-- **Release-mode OCR:** the release APK builds with the D-034 R8 rules, but OCR has only been run in a debug build. Release-mode runtime verification belongs to SF-020 (SFP-24) and SF-041 (SFP-45).
+- **Release-mode OCR:** the release APK builds with the D-034 R8 rules, and SF-020 (SFP-24) ran OCR in a minified release build with a temporary entry point on the Android Emulator (see `docs/STATUS.md`). Running the normal release app end to end belongs to SF-041 (SFP-45).
 - **Planner engine tests:** TC-01…18 in `test/planner/planner_engine_test.dart` are skipped until SF-017…019. A skipped test is not a pass.
 - **Font:** the Inter delivery decision (D-P05) is deferred. The temporary platform font (D-010) stays.
 

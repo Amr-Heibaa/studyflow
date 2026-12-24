@@ -28,8 +28,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - Deadline input/display uses the student's profile IANA zone through the
   shared `core/utils/time_zone_converter.dart`; UTC remains the stored model
   contract (D-037).
-- Scanner entry uses the optional D-038 `TasksScreen.onScanTask` seam. It is
-  visibly unavailable until M5 connects the real scanner flow.
+- Scanner entry uses the optional D-038 `TasksScreen.onScanTask` seam. The shell
+  connects it to S19 (SFP-24). Saving a scan as a task comes with SFP-25.
 - D-039 allows completed-task metadata edits while repository transactions
   keep `status = completed`, the original `completedAt`, and
   `remainingMinutes = 0`. An untouched repeated-hour deadline keeps its exact

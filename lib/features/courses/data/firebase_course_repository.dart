@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/services/firestore_date_codec.dart';
@@ -30,35 +32,39 @@ final class FirebaseCourseRepository implements CourseRepository {
       _userRef.collection('plannerState').doc('current');
 
   @override
-  Stream<List<Course>> watchCourses({bool includeArchived = false}) async* {
+  Stream<List<Course>> watchCourses({bool includeArchived = false}) {
     Query<Map<String, dynamic>> query = _coursesRef;
     if (!includeArchived) {
       query = query.where('isArchived', isEqualTo: false);
     }
     query = query.orderBy('name');
 
-    try {
-      await for (final snapshot in query.snapshots()) {
-        final courses =
-            snapshot.docs
-                .map(
-                  (document) => Course.fromMap(
-                    id: document.id,
-                    map: document.data(),
-                    dateCodec: firestoreDateCodec,
-                  ),
-                )
-                .toList()
-              ..sort(_compareCourses);
-        yield List.unmodifiable(courses);
-      }
-    } on FirebaseException catch (error) {
-      throw _mapFirebaseFailure(error);
-    } on FormatException {
-      throw const CourseRepositoryFailure(CourseRepositoryError.invalidData);
-    } on ModelValidationException {
-      throw const CourseRepositoryFailure(CourseRepositoryError.invalidData);
-    }
+    // Not an async* generator: a cancelled one keeps its Firestore listener
+    // until the next event, so sign-out raised uncaught errors (SFP-46).
+    return query
+        .snapshots()
+        .map((snapshot) {
+          final courses =
+              snapshot.docs
+                  .map(
+                    (document) => Course.fromMap(
+                      id: document.id,
+                      map: document.data(),
+                      dateCodec: firestoreDateCodec,
+                    ),
+                  )
+                  .toList()
+                ..sort(_compareCourses);
+          return List<Course>.unmodifiable(courses);
+        })
+        .transform(
+          StreamTransformer.fromHandlers(
+            // The first error ends the stream; closing also cancels the source.
+            handleError: (error, stackTrace, sink) => sink
+              ..addError(_mapWatchError(error), stackTrace)
+              ..close(),
+          ),
+        );
   }
 
   @override
@@ -195,6 +201,13 @@ final class FirebaseCourseRepository implements CourseRepository {
     return byName != 0 ? byName : left.id.compareTo(right.id);
   }
 }
+
+Object _mapWatchError(Object error) => switch (error) {
+  FirebaseException() => _mapFirebaseFailure(error),
+  FormatException() || ModelValidationException() =>
+    const CourseRepositoryFailure(CourseRepositoryError.invalidData),
+  _ => error,
+};
 
 CourseRepositoryFailure _mapFirebaseFailure(FirebaseException error) {
   final code = switch (error.code) {

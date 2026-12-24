@@ -18,6 +18,7 @@ data (repositories: Firestore/Auth/ML Kit/notifications adapters)   domain (pure
 - Repositories map Firestore `Timestamp` ⇄ UTC `DateTime`, own validation, batching and transactions, and are scoped to the authenticated UID (D-024).
 - `domain/` code (planner engine, OCR parser, statistics calculations) is pure Dart with injected inputs/clock so it is unit-testable without Flutter.
 - On logout/account switch, user-scoped providers are rebuilt and their streams closed (SF-009): every provider holding one student's data watches `currentUidProvider` (`lib/features/auth/providers/auth_providers.dart`).
+- Repository `watch…` methods transform the `snapshots()` stream (`map`, `transform`), so cancelling them cancels the Firestore listener at once. Do not wrap it in an `async*` generator with `await for`: a cancelled generator keeps the listener until its next event, and an error then is uncaught (SFP-46).
 
 ## Folder tree
 ```

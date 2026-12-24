@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -37,35 +38,39 @@ final class FirebaseTaskRepository implements TaskRepository {
       _userRef.collection('plannerState').doc('current');
 
   @override
-  Stream<List<AcademicTask>> watchTasks({bool includeDeleted = false}) async* {
+  Stream<List<AcademicTask>> watchTasks({bool includeDeleted = false}) {
     Query<Map<String, dynamic>> query = _tasksRef;
     if (!includeDeleted) {
       query = query.where('deletedAt', isNull: true);
     }
     query = query.orderBy('deadline');
 
-    try {
-      await for (final snapshot in query.snapshots()) {
-        final tasks =
-            snapshot.docs
-                .map(
-                  (document) => AcademicTask.fromMap(
-                    id: document.id,
-                    map: document.data(),
-                    dateCodec: firestoreDateCodec,
-                  ),
-                )
-                .toList()
-              ..sort(_compareTasks);
-        yield List.unmodifiable(tasks);
-      }
-    } on FirebaseException catch (error) {
-      throw _mapFirebaseFailure(error);
-    } on FormatException {
-      throw const TaskRepositoryFailure(TaskRepositoryError.invalidData);
-    } on ModelValidationException {
-      throw const TaskRepositoryFailure(TaskRepositoryError.invalidData);
-    }
+    // Not an async* generator: a cancelled one keeps its Firestore listener
+    // until the next event, so sign-out raised uncaught errors (SFP-46).
+    return query
+        .snapshots()
+        .map((snapshot) {
+          final tasks =
+              snapshot.docs
+                  .map(
+                    (document) => AcademicTask.fromMap(
+                      id: document.id,
+                      map: document.data(),
+                      dateCodec: firestoreDateCodec,
+                    ),
+                  )
+                  .toList()
+                ..sort(_compareTasks);
+          return List<AcademicTask>.unmodifiable(tasks);
+        })
+        .transform(
+          StreamTransformer.fromHandlers(
+            // The first error ends the stream; closing also cancels the source.
+            handleError: (error, stackTrace, sink) => sink
+              ..addError(_mapWatchError(error), stackTrace)
+              ..close(),
+          ),
+        );
   }
 
   @override
@@ -291,6 +296,13 @@ final class FirebaseTaskRepository implements TaskRepository {
 }
 
 enum _TaskLifecycleOperation { delete, complete }
+
+Object _mapWatchError(Object error) => switch (error) {
+  FirebaseException() => _mapFirebaseFailure(error),
+  FormatException() || ModelValidationException() =>
+    const TaskRepositoryFailure(TaskRepositoryError.invalidData),
+  _ => error,
+};
 
 TaskRepositoryFailure _mapFirebaseFailure(FirebaseException error) {
   final code = switch (error.code) {

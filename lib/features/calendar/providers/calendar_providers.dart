@@ -78,19 +78,21 @@ CalendarSessionWindow sessionWindowFor(LocalDate weekStart) {
 ///
 /// **Seam until SF-024 (SFP-28):** there is no planner repository provider
 /// yet, so this returns no sessions. Tests and demos override it; SF-024
-/// replaces the body with
-/// `ref.watch(plannerRepositoryProvider).watchSessions(from: window.from, to: window.to)`.
+/// replaces it with a family keyed by the planner repository and [window],
+/// read through `watchAccountData` (SFP-48), so sessions never cross accounts.
 final calendarSessionsProvider = StreamProvider.autoDispose
     .family<List<StudySession>, CalendarSessionWindow>(
       (ref, window) => Stream.value(const <StudySession>[]),
     );
 
 /// Date changes (and their busy periods) for the week starting [weekStart].
-final calendarOverridesProvider = StreamProvider.autoDispose
-    .family<List<AvailabilityOverride>, LocalDate>(
-      (ref, weekStart) => ref
-          .watch(availabilityRepositoryProvider)
-          .watchOverrides(from: weekStart, until: weekStart.addDays(7)),
+final calendarOverridesProvider = Provider.autoDispose
+    .family<AsyncValue<List<AvailabilityOverride>>, LocalDate>(
+      (ref, weekStart) => watchAccountOverrides(
+        ref,
+        from: weekStart,
+        until: weekStart.addDays(7),
+      ),
     );
 
 /// The seven [CalendarDay]s of the week starting on Monday [weekStart].

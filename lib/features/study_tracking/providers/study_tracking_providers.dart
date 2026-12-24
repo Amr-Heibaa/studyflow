@@ -78,6 +78,7 @@ class StudyLogController extends Notifier<AsyncValue<void>> {
   Future<StudyLogSaveOutcome> record(StudyLog log) async {
     if (state.isLoading) return StudyLogSaveOutcome.busy;
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       final result = await ref
           .read(studyLogRepositoryProvider)
@@ -199,6 +200,7 @@ class FocusTimerController extends Notifier<FocusTimerView> {
   }
 
   Future<FocusFinishOutcome> finish() async {
+    final ref = this.ref; // Unmounted once the account changes.
     if (state.saving) return FocusFinishOutcome.busy;
     if (state.timer.isFinished) return FocusFinishOutcome.alreadyRecorded;
     if (!state.timer.hasUnsavedTime) return FocusFinishOutcome.tooShort;

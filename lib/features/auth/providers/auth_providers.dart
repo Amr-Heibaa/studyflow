@@ -23,11 +23,12 @@ final authStateProvider = StreamProvider<AuthUser?>(
 
 /// UID of the signed-in student, or null.
 ///
-/// **User-scoping rule (SF-009):** every provider that holds one student's
-/// data or UI state must `ref.watch(currentUidProvider)` (directly or via a
-/// repository provider that does). When the student signs out or another
-/// student signs in, Riverpod then rebuilds those providers from scratch and
-/// closes their old streams, so no state carries over between accounts.
+/// **User-scoping rule (SF-009, SFP-48):** UI state (a synchronous `Notifier`)
+/// and controllers must `ref.watch(currentUidProvider)`, so another account
+/// starts from `build()`. That is **not** enough for a stream or future of
+/// stored data: Riverpod copies the previous value into the rebuilt provider's
+/// loading and error states. Expose such data through `watchAccountData`
+/// (`lib/core/utils/account_data.dart`).
 final currentUidProvider = Provider<String?>(
   (ref) => ref.watch(authStateProvider.select((s) => s.value?.uid)),
 );

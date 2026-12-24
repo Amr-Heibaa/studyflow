@@ -92,7 +92,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 AsyncValue(hasError: true) => ErrorView(
                   title: 'Could not load your profile',
                   message: profileErrorMessage,
-                  onRetry: () => ref.invalidate(studentProfileProvider),
+                  onRetry: () => ref.invalidate(studentProfileOf),
                 ),
                 AsyncValue(isLoading: true) => const LoadingView(),
                 _ => const EmptyStateView(

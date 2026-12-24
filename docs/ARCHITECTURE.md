@@ -17,8 +17,53 @@ data (repositories: Firestore/Auth/ML Kit/notifications adapters)   domain (pure
 - UI → Riverpod controller → repository/service. **No Firestore, Auth or plugin calls in widgets.**
 - Repositories map Firestore `Timestamp` ⇄ UTC `DateTime`, own validation, batching and transactions, and are scoped to the authenticated UID (D-024).
 - `domain/` code (planner engine, OCR parser, statistics calculations) is pure Dart with injected inputs/clock so it is unit-testable without Flutter.
-- On logout/account switch, user-scoped providers are rebuilt and their streams closed (SF-009): every provider holding one student's data watches `currentUidProvider` (`lib/features/auth/providers/auth_providers.dart`).
+- **One student's data never reaches another account (SF-009, SFP-48, D-044).** Watching `currentUidProvider` closes the old stream but does not remove its last value: Riverpod copies it into the rebuilt provider's loading and error states. `ref.invalidate` does the same, and `autoDispose` does not help while something listens. So:
+  - **Stored data:** the stream lives in an auto-disposed family keyed by the account's repository (`coursesOf`, `tasksOf`, `studentProfileOf`, …). The public provider (`coursesProvider`, …) is a plain `Provider<AsyncValue<T>>` built with `watchAccountData` (`lib/core/utils/account_data.dart`). Another account has another repository, so it gets an entry that never held anyone else's data. Combine loaded data with `combineAccountData`, not with a `FutureProvider`.
+  - **Retry:** invalidate the family (`ref.invalidate(coursesOf)`). Invalidating the public provider reads nothing.
+  - **Saves:** a controller watches `currentUidProvider`, reads its repository **before** the first `await`, reads further data with `readAccountData(ref, coursesOf(repository).future)` and writes to that same repository. It keeps `final ref = this.ref;` and checks `ref.mounted` before setting state, so a late result cannot reach the next account.
+  - **Screens:** `MaterialApp` is keyed by the uid, so routes, dialogs and form input end with the session.
+  - Refreshing within one account still shows the previous value while loading. The key is the uid, so a token refresh or a profile change never resets navigation or form input.
+  - **Who owns a write:** a repository's paths are fixed to the uid it was created for (`/users/{uid}/…`), and a save keeps the repository it started with, so it can only reach its own account. The security rules also reject any write to its path under another account. After a sign-out there is no repository at all, so a late tap writes nothing. A new account can only sign in on the login form, which appears once the previous screens are gone.
+  - **Scan review (S20):** `TaskReviewController` keeps its own guard. It resolves the repository before its first `await`, uses that one for the follow-up edit too, and drops a result once the uid has changed. After A → B → A it could not tell an old save of A from a new one, but by then the screen and its auto-disposed controller are gone.
 - Repository `watch…` methods transform the `snapshots()` stream (`map`, `transform`), so cancelling them cancels the Firestore listener at once. Do not wrap it in an `async*` generator with `await for`: a cancelled generator keeps the listener until its next event, and an error then is uncaught (SFP-46).
+
+## Moving to account-keyed providers (SFP-48, D-044)
+Watching `currentUidProvider` alone does **not** isolate accounts. The public names below stay and `ref.watch(...)` still gives an `AsyncValue`, so ordinary screens need no change. What changes:
+
+| Before | Now |
+|---|---|
+| `final x = StreamProvider((ref) => ref.watch(xRepositoryProvider).watch…())` | `xOf = StreamProvider.autoDispose.family<T, XRepository>((ref, r) => r.watch…())` plus `x = Provider.autoDispose<AsyncValue<T>>((ref) => watchAccountData(ref, xRepositoryProvider, xOf.call))` |
+| `await ref.read(coursesProvider.future)` in a controller | read the repository first, then `await readAccountData(ref, coursesOf(repository).future)`, and write to that same repository |
+| `await ref.watch(weeklyAvailabilityProvider.future)` in a derived provider | a plain `Provider<AsyncValue<T>>` that watches the public providers and returns `combineAccountData([...], () => …)` |
+| `ref.invalidate(coursesProvider)` / `ref.refresh(...)` | `ref.invalidate(coursesOf)`; the old form compiles but reads nothing |
+| `if (ref.mounted)` / `this.ref` after an `await` in a controller | `final ref = this.ref;` before the first `await`, then check `ref.mounted` |
+| Test: `coursesProvider.overrideWith((ref) => Stream.value(…))` | override the repository, or `coursesProvider.overrideWithValue(AsyncData(…))` |
+| Test: `container.read(coursesProvider.future)` | `container.listen(coursesProvider, (_, _) {})` to keep it alive, `await pumpEventQueue()`, then `container.read(coursesProvider).requireValue` |
+
+| Public provider | One account's stream (retry this) |
+|---|---|
+| `studentProfileProvider` | `studentProfileOf` |
+| `userSettingsProvider` | `userSettingsOf` |
+| `timetableClassesProvider` | `timetableClassesOf` |
+| `weeklyAvailabilityProvider` | `weeklyAvailabilityOf` |
+| `upcomingOverridesProvider`, `plannerHorizonOverridesProvider`, `calendarOverridesProvider(weekStart)` | `availabilityOverridesOf` |
+| `coursesProvider` | `coursesOf` |
+| `archivedCoursesProvider`, `taskCoursesProvider` | `allCoursesOf` |
+| `tasksProvider` | `tasksOf` |
+| `planningSetupProvider`, `plannerAvailabilityInputProvider` | derived: retry the sources |
+
+What the next tasks need:
+
+| Task | Requirement |
+|---|---|
+| SFP-27 (SF-023) settings, theme | Bind each settings save to one repository. A stored theme comes from `userSettingsProvider`; `themeModeProvider` must return to its default when the account changes |
+| SFP-28 (SF-024) planner repository | `calendarSessionsProvider(window)` keeps its name, key and `AsyncValue<List<StudySession>>`, but must become a `Provider` over a family keyed by repository **and** window. A `StreamProvider` that only watches the repository would show A's sessions to B. Its override in `test/calendar/calendar_screen_test.dart` changes with it, and the calendar's Retry must invalidate the new family too. Plan and planner-state streams follow the same pattern; `moveSession` and accept use one repository |
+| SFP-29 (SF-025) planner screens | Read `plannerAvailabilityInputProvider` as an `AsyncValue` (no `.future`). An unaccepted proposal is student data: keep it in a controller that watches `currentUidProvider`. Retry the source families |
+| SFP-30 (SF-026) replanning | A replan started for A must read and write through A's repositories only and drop its result after a switch |
+| SFP-31 (SF-027) study logs | Key log streams by repository. `StudyLogController` and `FocusTimerController` already bind a save to one account; keep that when the transaction repository replaces the in-memory one |
+| SFP-33 (SF-029) notifications | Scheduled reminders live outside Riverpod: cancel them at sign-out |
+| SFP-36, SFP-37 (SF-032, SF-033) statistics, dashboard | Derive with `combineAccountData` |
+| SFP-38 (SF-034) route integration | Keep routes inside the keyed `MaterialApp`. No `GlobalKey<NavigatorState>`, overlay or router that outlives it; one that does must be reset per uid |
 
 ## Folder tree
 ```

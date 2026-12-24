@@ -70,7 +70,7 @@ class CalendarScreen extends ConsumerWidget {
         loading: () => const LoadingView(label: 'Loading calendar…'),
         error: (_, _) => ErrorView(
           message: 'Could not load your profile time zone.',
-          onRetry: () => ref.invalidate(studentProfileProvider),
+          onRetry: () => ref.invalidate(studentProfileOf),
         ),
         data: (zoneId) => _CalendarBody(timeZoneId: zoneId),
       ),
@@ -169,10 +169,10 @@ class _CalendarBody extends ConsumerWidget {
               child: ErrorView(
                 message: 'Could not load your calendar.',
                 onRetry: () {
-                  ref.invalidate(coursesProvider);
-                  ref.invalidate(timetableClassesProvider);
-                  ref.invalidate(tasksProvider);
-                  ref.invalidate(calendarOverridesProvider(weekStart));
+                  ref.invalidate(coursesOf);
+                  ref.invalidate(timetableClassesOf);
+                  ref.invalidate(tasksOf);
+                  ref.invalidate(availabilityOverridesOf);
                 },
               ),
             ),

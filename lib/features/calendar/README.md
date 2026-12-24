@@ -10,7 +10,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 | File | Role |
 |---|---|
 | `data/firebase_availability_repository.dart` | `AvailabilityRepository` on Firestore: `availability/weekly`, `availabilityOverrides/{YYYY-MM-DD}`. Every write bumps `plannerState/current.inputRevision` atomically (batch for saves, transaction for delete; deleting a missing override is a no-op). Stamps `updatedAt` from the injected `Clock` |
-| `providers/availability_providers.dart` | `availabilityRepositoryProvider` (watches `currentUidProvider`), `weeklyAvailabilityProvider`, `upcomingOverridesProvider` (today … +90 days), `availabilityControllerProvider` (writes for the UI), `calendarClockProvider`, `calendarTodayProvider` |
+| `providers/availability_providers.dart` | `availabilityRepositoryProvider` (watches `currentUidProvider`), `weeklyAvailabilityProvider`, `upcomingOverridesProvider` (today … +90 days), one account's streams `weeklyAvailabilityOf` and `availabilityOverridesOf` (invalidate to retry, SFP-48), `availabilityControllerProvider` (writes for the UI), `calendarClockProvider`, `calendarTodayProvider` |
 | `presentation/screens/study_availability_screen.dart` | S15: Weekly tab (multi-slot editor per weekday, saved with one tap) and Date changes tab (upcoming overrides) |
 | `presentation/screens/availability_override_screen.dart` | Add/edit one date: Usual (+ busy times), Different times, or Not available (`[]`) |
 | `presentation/widgets/time_range_editor.dart` | Chip list + start/end dialog; overlapping ranges are merged and the student is told; end 00:00 = midnight |
@@ -22,7 +22,7 @@ Open S15 with `Navigator.of(context).push(MaterialPageRoute(builder: (_) => cons
 |---|---|
 | `data/firebase_class_repository.dart` | `ClassRepository` on Firestore: `classes/{classId}`. Add/update in a batch with the `plannerState/current.inputRevision` bump; delete in a transaction (missing class = no-op). Stamps `createdAt`/`updatedAt` from the injected `Clock`; `update` never rewrites `createdAt` |
 | `domain/timetable.dart` | Pure rules: `classesOverlap`, `findClassConflict` (same weekday, `[start, end)` overlap, back-to-back allowed, archived courses ignored), `classesOn(LocalDate)` (recurring by local ISO weekday), `ClassFormRules` (end after start, ≥ 30 min, location ≤ 100), labels |
-| `providers/timetable_providers.dart` | `classRepositoryProvider` (watches `currentUidProvider`), `timetableClassesProvider`, `visibleClassesProvider` (archived courses hidden), `timetableControllerProvider` (re-checks conflicts before every save) |
+| `providers/timetable_providers.dart` | `classRepositoryProvider` (watches `currentUidProvider`), `timetableClassesProvider` (one account's stream is `timetableClassesOf`; invalidate to retry, SFP-48), `visibleClassesProvider` (archived courses hidden), `timetableControllerProvider` (re-checks conflicts before every save) |
 | `presentation/screens/class_form_screen.dart` | S14 Add/Edit academic class: course chips, Lecture/Tutorial/Lab, weekday, time, optional location, live conflict banner, delete with confirmation, discard prompt |
 | `presentation/screens/timetable_screen.dart` | Weekly class list (by weekday), opened from the S13 app bar ("Timetable", D-P16 f) |
 
@@ -32,7 +32,7 @@ Weekly only (D-P15): the prototype's one-off classes are not built. The planner 
 | File | Role |
 |---|---|
 | `domain/calendar_events.dart` | Pure: `buildCalendarDays` (classes by local weekday; deadlines and sessions placed in the profile zone; archived courses, deleted tasks and cancelled sessions hidden; date-change busy periods), `CalendarEvent` / `CalendarDay`, `weekStartOf`, `todayIn`, `formatClock`, `compareCalendarEvents` |
-| `providers/calendar_providers.dart` | `calendarViewProvider` (Day/Week + selected date; watches `currentUidProvider`), `calendarTimeZoneProvider` (profile IANA zone), `calendarSessionsProvider` (**seam until SF-024**, returns no sessions), `calendarOverridesProvider` (week's date changes), `calendarWeekProvider` (the 7 `CalendarDay`s, reactive to every source) |
+| `providers/calendar_providers.dart` | `calendarViewProvider` (Day/Week + selected date; watches `currentUidProvider`), `calendarTimeZoneProvider` (profile IANA zone), `calendarSessionsProvider` (**seam until SF-024**, returns no sessions; the real one must use a family keyed by the repository and `watchAccountData`, SFP-48), `calendarOverridesProvider` (week's date changes), `calendarWeekProvider` (the 7 `CalendarDay`s, reactive to every source) |
 | `presentation/screens/calendar_screen.dart` | S13 Calendar: Day/Week switch, previous/next week, Today, day strip, date-change banner, day list, empty/loading/error states. Tapping opens S14 (class), S11 (deadline), the date change (busy), or a read-only session sheet. App bar: Timetable, Study availability, Add class, profile |
 | `presentation/widgets/calendar_event_views.dart` | Row tile, marks, legend and labels (`calendarEventTitle`, `calendarEventKindLabel`, date labels) |
 | `presentation/widgets/calendar_week_grid.dart` | Week grid (08:00–22:00, widened for earlier/later entries); a column opens that day |

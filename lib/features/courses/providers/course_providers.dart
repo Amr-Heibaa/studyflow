@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../core/utils/clock.dart';
 import '../../../models/course.dart';
 import '../../auth/providers/auth_providers.dart';
@@ -46,20 +47,31 @@ final courseRepositoryProvider = Provider<CourseRepository>((ref) {
   return ref.watch(courseRepositoryFactoryProvider)(uid);
 });
 
-final coursesProvider = StreamProvider.autoDispose<List<Course>>(
-  (ref) => ref.watch(courseRepositoryProvider).watchCourses(),
-  retry: _noRetry,
+/// One account's active courses (SFP-48). Invalidate it to retry a read.
+final coursesOf = StreamProvider.autoDispose
+    .family<List<Course>, CourseRepository>(
+      (ref, repository) => repository.watchCourses(),
+      retry: _noRetry,
+    );
+
+/// One account's active and archived courses (SFP-48). Invalidate it to retry
+/// a read.
+final allCoursesOf = StreamProvider.autoDispose
+    .family<List<Course>, CourseRepository>(
+      (ref, repository) => repository.watchCourses(includeArchived: true),
+      retry: _noRetry,
+    );
+
+final coursesProvider = Provider.autoDispose<AsyncValue<List<Course>>>(
+  (ref) => watchAccountData(ref, courseRepositoryProvider, coursesOf.call),
 );
 
-final archivedCoursesProvider = StreamProvider.autoDispose<List<Course>>(
-  (ref) => ref
-      .watch(courseRepositoryProvider)
-      .watchCourses(includeArchived: true)
-      .map(
+final archivedCoursesProvider = Provider.autoDispose<AsyncValue<List<Course>>>(
+  (ref) => watchAccountData(ref, courseRepositoryProvider, allCoursesOf.call)
+      .whenData(
         (courses) =>
             List.unmodifiable(courses.where((course) => course.isArchived)),
       ),
-  retry: _noRetry,
 );
 
 final courseControllerProvider =
@@ -112,6 +124,7 @@ class CourseController extends Notifier<AsyncValue<void>> {
       );
     }
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       await action();
       if (ref.mounted) state = const AsyncData(null);

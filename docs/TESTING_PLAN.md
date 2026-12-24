@@ -19,6 +19,7 @@ CI (`.github/workflows/ci.yml`) runs these on pushes/PRs to `main` and `develop`
 | Scan to task (S19 → S20 → repository) | `test/scanner/`, `integration_test/scan_task_emulator_test.dart` | fakes in widget tests; real ML Kit + Firebase Emulator on a device | M5: SF-021 |
 | Repository/transaction tests | `test/<feature>/` | mock repos; Firebase Emulator | SF-012, SF-024, SF-027 |
 | Stream cancellation | `test/core/services/repository_stream_cancellation_test.dart`, `integration_test/stream_cancellation_emulator_test.dart` | `FakeFirestore` with controllable snapshot sources; Firebase Emulator. Add every new Firestore watch method to the first file's list | SFP-46 |
+| Account isolation | `test/account_isolation/`, `integration_test/account_switch_emulator_test.dart` | Two synthetic students A → B → A. Fakes hold back or fail B's reads and finish A's saves late; Firebase Emulator on a device. Add every new provider of stored data to the maps in `provider_isolation_test.dart` | SFP-48 |
 | Security rules | `test/security/` | Firebase Emulator + rules test harness | M2: SF-035, SF-039 |
 | Widget tests | `test/widgets/`, `test/<feature>/` | `flutter_test`, `ProviderScope` overrides | each UI task |
 | Integration / E2E | `integration_test/` | Android emulator/device + emulator backend | SF-034, SF-037, SF-038, SF-040 |
@@ -33,7 +34,7 @@ Unauthenticated read/write denied · other user's documents denied · unknown co
 ## Feature acceptance checks
 | Area | Must verify |
 |---|---|
-| Auth (US-01/02) | validation, duplicate email message, safe wrong-credential message, state cleared on logout |
+| Auth (US-01/02) | validation, duplicate email message, safe wrong-credential message, state cleared on logout, nothing of the previous student while loading, after an error or after a retry (SFP-48) |
 | Courses (US-04–06) | create/edit validation, archive hides from active + planner, restore |
 | Tasks (US-07–10) | required fields, deadline date+time, soft delete, overdue derivation, search/filter |
 | Calendar (US-11–13) | class conflict validation, weekly/daily views, overrides vs weekly, busy periods |

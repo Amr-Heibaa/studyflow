@@ -68,29 +68,62 @@ and photo picker need none. **Do not add `CAMERA`:** the camera intent would the
 need a runtime grant. `cameraPermissionDenied` is mapped in case a future plugin
 merges that permission; Android does not report "denied permanently" separately.
 
-### Handoff to SFP-25 (S20)
-Pass `onTextRecognized` where S19 is opened. It is called once per successful scan
-with the trimmed text, line breaks included. By then the image is deleted and S19
-is reset, so returning from S20 starts a new scan.
-
-```dart
-AcademicScannerScreen(
-  onTextRecognized: (text) => Navigator.of(context).push(/* S20 with text */),
-)
-```
-
-Without the callback (today) S19 shows the text itself and says that turning it
-into a task is not available yet. SFP-25 must not pick images or call ML Kit
-again. The text is raw OCR output: it can contain misread characters, and the
-order of text blocks is ML Kit's. Parser fixtures:
-`test/scanner/fixtures/ocr_announcement_fixtures.dart`.
+### Handoff to S20
+`onTextRecognized` is called once per successful scan with the trimmed text, line
+breaks included. By then the image is deleted and S19 is reset, so returning from
+S20 starts a new scan. Without the callback S19 only shows the text.
 
 ### Tests
 - `flutter test test/scanner`
 - Real ML Kit, needs an Android device, no Firebase:
   `flutter test integration_test/scanner_ocr_test.dart`
+- Whole scan-to-task flow, needs an Android emulator and the Auth + Firestore
+  emulators: `flutter test integration_test/scan_task_emulator_test.dart`
 - Camera, gallery, cancel and cleanup go through system apps and are checked by
   hand; evidence is in `docs/STATUS.md`.
+
+## S20 parsing and review (SFP-25)
+
+`openTaskScanner(context)` runs the whole flow: S19 → S20 → `TaskRepository.add`
+→ back to Tasks. Discarding a review returns to an empty S19 and saves nothing.
+
+| File | Role |
+|---|---|
+| `domain/announcement_parser.dart` | `parseAnnouncement(text, courses:)`: pure, deterministic Dart |
+| `domain/deadline_parser.dart` | Date and time part of the parser |
+| `domain/parsed_announcement.dart` | `ParsedAnnouncement`, `ParsedField<T>`: a value, or why there is none (`missing`, `ambiguous`, `invalid`) |
+| `providers/task_review_providers.dart` | `taskReviewControllerProvider`: saves the reviewed draft once |
+| `presentation/screens/extracted_task_review_screen.dart` | S20 |
+| `presentation/scan_task_flow.dart` | Navigation between S19 and S20 |
+
+**The parser never guesses.** A field that is not clear in the text stays empty
+with a reason, and the student fills it in:
+- a date without a year, `03/04/2027` (day or month first?), two dates, a relative
+  date ("next Sunday"), a weekday that does not match its date, `l5/O1/2027`
+- a time without am/pm from 1 to 12, or no time at all (never midnight or 23:59)
+- a course code the student does not have, two courses, an archived course, or a
+  course name inside a longer one
+- estimate and priority are never read from the text
+
+**Several tasks in one announcement:** the student picks the one to keep. S20
+creates at most one task.
+
+**Saving** goes through `TaskFormInput`, so S20 has the same validation and time
+zone rules as S12 (D-037): the deadline is in the profile's IANA zone, and a time
+that a clock change skips or repeats is rejected. Tasks get `source: ocr`. A past
+deadline shows a hint but can be saved, as in S12.
+
+**Exactly once:** one S20 has one task ID. When the answer to a save is lost, the
+task may already exist; a retry with the same ID then counts as saved. Fields the
+student edited since then are written with `TaskRepository.update`. All other
+fields, the status and the remaining minutes keep their stored values, because
+the task may have been changed elsewhere (D-036, D-039). When nothing differs,
+nothing is written and `inputRevision` stays the same. As with an open S12 form,
+a change made elsewhere between this read and the update can still be overwritten;
+completion and remaining minutes are protected inside the transaction.
+
+The recognized text lives only in memory and is gone when S20 closes or the
+account changes. Never log it or store it.
 
 ## Jira tasks touching this folder (key — owner — title)
 

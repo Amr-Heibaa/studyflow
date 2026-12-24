@@ -307,8 +307,7 @@ class _RecognizedText extends StatelessWidget {
             ),
             const SizedBox(height: StudyFlowSpacing.md),
             Text(
-              'The image has been discarded and nothing was saved. Turning '
-              'this text into a task is not available yet.',
+              'The image has been discarded and nothing was saved.',
               style: textTheme.bodySmall,
             ),
           ],

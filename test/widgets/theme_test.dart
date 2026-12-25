@@ -28,7 +28,7 @@ void main() {
       expect(scheme.brightness, Brightness.light);
       expect(scheme.primary, const Color(0xFF635BDB));
       expect(scheme.tertiary, const Color(0xFF14B8A6));
-      expect(scheme.error, const Color(0xFFEF4444));
+      expect(scheme.error, const Color(0xFFB91C1C)); // D-045
       expect(scheme.surface, const Color(0xFFF8F9FC));
       expect(scheme.onSurface, const Color(0xFF1E293B));
       expect(scheme.onSurfaceVariant, const Color(0xFF64748B));
@@ -161,6 +161,20 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
         expect(contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    // SFP-47. Forms are covered in error_text_contrast_test.dart.
+    test('error text on the page; light also on cards and buttons', () {
+      final light = AppTheme.light().colorScheme;
+      final dark = AppTheme.dark().colorScheme;
+      for (final (text, background) in [
+        (light.error, light.surface),
+        (light.error, light.surfaceContainer),
+        (light.onError, light.error),
+        (dark.error, dark.surface),
+      ]) {
+        expect(contrast(text, background), greaterThanOrEqualTo(4.5));
       }
     });
 

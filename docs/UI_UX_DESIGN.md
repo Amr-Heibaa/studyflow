@@ -45,7 +45,8 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | primary | `#635BDB` | brand, primary actions, selected tab (seed of `ColorScheme.fromSeed`) |
 | success | `#14B8A6` | completed, positive progress |
 | warning | `#F59E0B` | due soon, capacity warnings |
-| urgent | `#EF4444` | overdue, errors, infeasible deadlines |
+| urgent | `#EF4444` | overdue, infeasible deadlines (fills and dots); error colour in the dark theme |
+| error (light) | `#B91C1C` | error text, borders, icons and destructive buttons in the light theme (D-045) |
 | textPrimary | `#1E293B` | main text (light) |
 | textSecondary | `#64748B` | secondary text (light) |
 | backgroundLight | `#F8F9FC` | scaffold background (light) |

@@ -13,7 +13,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 ## Settings screen and theme (SF-023, SFP-27)
 - `presentation/screens/settings_screen.dart`: S25, opened from Profile (S24). Theme, study preferences, study availability (S15), notifications and log out. If the settings cannot be read, an error with Retry replaces the page; log out always works.
 - `providers/theme_providers.dart`: `themeModeProvider` (read by `StudyFlowApp`) is derived from the signed-in student's settings and is `ThemeMode.system` while signed out, loading or unreadable. Change it only with `ThemeController.select`: it shows the choice at once, saves one choice at a time so the last one wins, and goes back to the stored theme with a message if the save fails.
-- `providers/study_preferences_controller.dart` and `presentation/widgets/study_preferences_sheet.dart`: session, break and daily limit. Only changed values are saved.
+- `providers/study_preferences_controller.dart` and `presentation/widgets/study_preferences_sheet.dart`: session, break and daily limit. Only values the student picked are saved; the others follow the stored settings while the sheet is open.
 - `notificationPreferencesScreenProvider` (in `settings_screen.dart`) is null, so S25 says "Not available yet". SFP-33 (S26) returns its screen there.
 
 ## Jira tasks touching this folder (key — owner — title)

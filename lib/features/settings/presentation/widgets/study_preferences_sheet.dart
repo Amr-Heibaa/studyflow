@@ -7,6 +7,7 @@ import '../../../../models/user_settings.dart';
 import '../../../calendar/presentation/widgets/time_range_editor.dart'
     show formatStudyMinutes;
 import '../../../onboarding/domain/setup_defaults.dart';
+import '../../providers/settings_providers.dart';
 import '../../providers/study_preferences_controller.dart';
 import 'save_error_text.dart';
 
@@ -40,24 +41,29 @@ class _StudyPreferencesSheet extends ConsumerStatefulWidget {
 
 class _StudyPreferencesSheetState
     extends ConsumerState<_StudyPreferencesSheet> {
-  late var _session = widget.initial.sessionMinutes;
-  late var _break = widget.initial.breakMinutes;
-  late var _limit = widget.initial.dailyLimitMinutes;
+  // What the student picked here; null follows the stored value, which can
+  // change while the sheet is open (another save or device).
+  int? _session;
+  int? _break;
+  int? _limit;
 
   Future<void> _save() async {
-    // Only what the student changed, so a value edited on another device in
-    // the meantime is kept.
-    int? changed(int value, int before) => value == before ? null : value;
-    final initial = widget.initial;
+    if (_session == null && _break == null && _limit == null) {
+      Navigator.of(context).pop(); // Nothing to save, so claim nothing.
+      return;
+    }
     // The student may close the sheet before the save ends.
     final messenger = ScaffoldMessenger.of(context);
     final sheet = ModalRoute.of(context)!;
     final saved = await ref
         .read(studyPreferencesControllerProvider.notifier)
+        // Only what the student picked, so a value edited on another device
+        // is kept. Not compared with the shown value: that can be out of date,
+        // and the repository compares with the stored one.
         .save(
-          sessionMinutes: changed(_session, initial.sessionMinutes),
-          breakMinutes: changed(_break, initial.breakMinutes),
-          dailyLimitMinutes: changed(_limit, initial.dailyLimitMinutes),
+          sessionMinutes: _session,
+          breakMinutes: _break,
+          dailyLimitMinutes: _limit,
         );
     if (!messenger.mounted) return; // The session ended.
     final open = mounted && sheet.isCurrent;
@@ -74,6 +80,7 @@ class _StudyPreferencesSheetState
   Widget build(BuildContext context) {
     final save = ref.watch(studyPreferencesControllerProvider);
     final saving = save.isLoading;
+    final stored = ref.watch(userSettingsProvider).value ?? widget.initial;
     Widget group(
       String label,
       String keyPrefix,
@@ -110,7 +117,7 @@ class _StudyPreferencesSheetState
             'Focus session length',
             'sessionChip',
             SetupDefaults.sessionChoices,
-            _session,
+            _session ?? stored.sessionMinutes,
             (m) => '$m min',
             (m) => _session = m,
           ),
@@ -118,7 +125,7 @@ class _StudyPreferencesSheetState
             'Break between sessions',
             'breakChip',
             SetupDefaults.breakChoices,
-            _break,
+            _break ?? stored.breakMinutes,
             (m) => '$m min',
             (m) => _break = m,
           ),
@@ -126,7 +133,7 @@ class _StudyPreferencesSheetState
             'Daily study limit',
             'limitChip',
             SetupDefaults.dailyLimitChoices,
-            _limit,
+            _limit ?? stored.dailyLimitMinutes,
             formatStudyMinutes,
             (m) => _limit = m,
           ),

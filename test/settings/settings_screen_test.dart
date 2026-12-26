@@ -260,6 +260,75 @@ void main() {
     expect(find.text('Save'), findsOneWidget);
   });
 
+  bool chosen(WidgetTester tester, String key) =>
+      tester.widget<ChoiceChip>(find.byKey(Key(key))).selected;
+
+  testWidgets('study preferences: a sheet reopened during a save shows what '
+      'was saved', (tester) async {
+    settings.stored = settings.stored.copyWith(sessionMinutes: 50);
+    settings.manual = true;
+    await _open(tester, settings);
+    await _tap(tester, 'studyPreferences');
+    await _tap(tester, 'sessionChip-25');
+    await _tap(tester, 'savePreferences');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tap(tester, 'studyPreferences');
+    settings.edits.single.complete();
+    await tester.pumpAndSettle();
+    expect(settings.stored.sessionMinutes, 25);
+    expect(chosen(tester, 'sessionChip-25'), isTrue);
+    expect(chosen(tester, 'sessionChip-50'), isFalse);
+  });
+
+  testWidgets('study preferences: Save without a change saves nothing and '
+      'does not claim it did', (tester) async {
+    await _open(tester, settings);
+    await _tap(tester, 'studyPreferences');
+    await _tap(tester, 'savePreferences');
+    expect(find.byKey(const Key('savePreferences')), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Study preferences saved'), findsNothing);
+    expect(settings.edits, isEmpty);
+  });
+
+  testWidgets('study preferences: a value picked before the last save is '
+      'reported is really saved', (tester) async {
+    settings.stored = settings.stored.copyWith(sessionMinutes: 50);
+    settings.holdReports = true;
+    await _open(tester, settings);
+    await _tap(tester, 'studyPreferences');
+    await _tap(tester, 'sessionChip-25');
+    await _tap(tester, 'savePreferences');
+    expect(settings.stored.sessionMinutes, 25);
+    // The stream still says 50.
+    await _tap(tester, 'studyPreferences');
+    await _tap(tester, 'sessionChip-50');
+    await _tap(tester, 'savePreferences');
+    expect(find.text('Study preferences saved'), findsOneWidget);
+    expect(settings.stored.sessionMinutes, 50);
+    expect(settings.inputRevision, 2);
+  });
+
+  testWidgets('study preferences: a newer stored value updates the open '
+      'sheet but keeps what the student picked', (tester) async {
+    await _open(tester, settings);
+    await _tap(tester, 'studyPreferences');
+    await _tap(tester, 'sessionChip-25');
+    settings.stored = settings.stored.copyWith(
+      sessionMinutes: 60,
+      breakMinutes: 20,
+    );
+    settings.report();
+    await tester.pumpAndSettle();
+    expect(chosen(tester, 'sessionChip-25'), isTrue);
+    expect(chosen(tester, 'breakChip-20'), isTrue);
+    await _tap(tester, 'savePreferences');
+    expect(settings.stored.sessionMinutes, 25);
+    expect(settings.stored.breakMinutes, 20);
+    expect(settings.inputRevision, 1);
+  });
+
   testWidgets('study preferences: an unusual stored value stays selectable', (
     tester,
   ) async {

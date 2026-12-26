@@ -268,7 +268,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       throw const InvalidUnpinException('Invalid session.');
     }
     final target = _sessions.doc(sessionId);
-    await _db.runTransaction((transaction) async {
+    await _transaction((transaction) async {
       // The owner-scoped document is re-read on every automatic retry.
       final doc = await transaction.get(target);
       final data = doc.data();
@@ -482,6 +482,29 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           'A study session changed. Regenerate the plan.',
         );
       }
+    }
+  }
+
+  /// Runs [body] in a transaction and reports its own refusal. On Android the
+  /// Firestore plugin can replace an error thrown by [body] with an `unknown`
+  /// one, depending on timing, which would hide the reason from the student.
+  Future<void> _transaction(Future<void> Function(Transaction) body) async {
+    (Object, StackTrace)? refusal;
+    try {
+      await _db.runTransaction((transaction) async {
+        refusal = null;
+        try {
+          await body(transaction);
+        } catch (error, stack) {
+          refusal = (error, stack);
+          rethrow;
+        }
+      });
+    } on FirebaseException {
+      if (refusal case (final error, final stack)) {
+        Error.throwWithStackTrace(error, stack);
+      }
+      rethrow;
     }
   }
 

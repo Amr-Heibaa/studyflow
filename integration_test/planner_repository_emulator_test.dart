@@ -490,7 +490,15 @@ void main() {
       ]) {
         await expectLater(
           fixture.repo.unpinSession(sessionId: id),
-          throwsA(isA<InvalidUnpinException>()),
+          throwsA(
+            isA<InvalidUnpinException>().having(
+              (error) => error.reason,
+              'reason',
+              id == 'missing'
+                  ? 'This session no longer exists.'
+                  : 'Only future planned sessions can be unpinned.',
+            ),
+          ),
         );
         expect(await persisted(fixture.user), before);
       }
@@ -498,7 +506,13 @@ void main() {
         fixture.clock.value = now.add(Duration(hours: 4, minutes: offset));
         await expectLater(
           fixture.repo.unpinSession(sessionId: 'kept-pin'),
-          throwsA(isA<InvalidUnpinException>()),
+          throwsA(
+            isA<InvalidUnpinException>().having(
+              (error) => error.reason,
+              'reason',
+              'Only future planned sessions can be unpinned.',
+            ),
+          ),
         );
         expect(await persisted(fixture.user), before);
       }

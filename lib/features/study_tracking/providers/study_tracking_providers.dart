@@ -121,10 +121,17 @@ final class FocusTimerTarget {
     required this.taskId,
     required this.courseId,
     required this.minutes,
+    this.sessionId,
   });
 
   final String taskId;
   final String courseId;
+
+  /// The planned session this timer studies for (SF-028), or `null` for a
+  /// standalone timer. A session timer logs with
+  /// `StudyLog.idForSession(sessionId)`, so the session is logged at most
+  /// once, by the timer or by a manual log.
+  final String? sessionId;
 
   /// Planned focus length; must be positive.
   final int minutes;
@@ -134,10 +141,11 @@ final class FocusTimerTarget {
       other is FocusTimerTarget &&
       other.taskId == taskId &&
       other.courseId == courseId &&
-      other.minutes == minutes;
+      other.minutes == minutes &&
+      other.sessionId == sessionId;
 
   @override
-  int get hashCode => Object.hash(taskId, courseId, minutes);
+  int get hashCode => Object.hash(taskId, courseId, minutes, sessionId);
 }
 
 /// Timer state plus the save status shown on S21.
@@ -147,12 +155,17 @@ final class FocusTimerView {
     this.saving = false,
     this.loggedMinutes,
     this.error,
+    this.alreadyLogged = false,
   });
 
   final FocusTimerState timer;
 
   /// Why the last finish failed; shown with [studyLogErrorMessage].
   final Object? error;
+
+  /// The finish found its log already stored (the session was logged
+  /// before, or an earlier attempt had saved it); nothing was added.
+  final bool alreadyLogged;
 
   /// A finish request is waiting for the repository.
   final bool saving;
@@ -240,11 +253,15 @@ class FocusTimerController extends Notifier<FocusTimerView> {
       return FocusFinishOutcome.tooShort;
     }
 
-    final logId = _logId ??= ref.read(studyLogIdGeneratorProvider)();
+    final sessionId = target.sessionId;
+    final logId = _logId ??= sessionId == null
+        ? ref.read(studyLogIdGeneratorProvider)()
+        : StudyLog.idForSession(sessionId);
     final log = StudyLog(
       id: logId,
       taskId: target.taskId,
       courseId: target.courseId,
+      sessionId: sessionId,
       studiedAt: now,
       actualMinutes: minutes,
       method: StudyLogMethod.timer,
@@ -255,13 +272,15 @@ class FocusTimerController extends Notifier<FocusTimerView> {
       // Bound to this account before the first await (D-044).
       final repository = ref.read(studyLogRepositoryProvider);
       final result = await repository.recordStudySession(log);
+      final recorded = result == StudyLogWriteResult.recorded;
       if (ref.mounted) {
         state = FocusTimerView(
           timer: stopped.finish(now),
-          loggedMinutes: minutes,
+          loggedMinutes: recorded ? minutes : null,
+          alreadyLogged: !recorded,
         );
       }
-      return result == StudyLogWriteResult.recorded
+      return recorded
           ? FocusFinishOutcome.recorded
           : FocusFinishOutcome.alreadyRecorded;
     } on Object catch (error) {

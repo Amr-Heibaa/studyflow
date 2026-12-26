@@ -12,6 +12,7 @@ import '../../../calendar/presentation/widgets/calendar_event_views.dart';
 import '../../../calendar/presentation/widgets/time_range_editor.dart'
     show formatStudyMinutes;
 import '../../../study_tracking/presentation/screens/focus_timer_screen.dart';
+import '../../../study_tracking/presentation/screens/manual_study_log_screen.dart';
 import '../../domain/time_slot.dart';
 import '../../providers/planner_providers.dart';
 import '../../providers/planner_view_provider.dart';
@@ -19,8 +20,10 @@ import '../widgets/planner_widgets.dart';
 import 'plan_review_screen.dart';
 
 /// S18 Study Session Details (SF-025), opened from S16 and S13. Moves a
-/// future session and opens the focus timer (S21). Recording time against
-/// the session is SF-028.
+/// future session, opens the focus timer (S21) and the manual log (S22) for
+/// this session (SF-028). Both log with `StudyLog.idForSession`, so the
+/// session is recorded at most once and becomes completed; S18 then closes,
+/// because the session it shows has changed.
 class SessionDetailsScreen extends ConsumerStatefulWidget {
   const SessionDetailsScreen({super.key, required this.session});
 
@@ -42,6 +45,23 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
   String? _unpinError;
   Timer? _eligibilityTimer;
   DateTime? _eligibilityBoundary;
+
+  /// Opens S21 or S22; closes S18 once the session was logged.
+  Future<void> _logWith(Widget screen) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final logged = await navigator.push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => screen),
+    );
+    if (logged != true || !mounted) return;
+    // Replaces S22's own message instead of queueing behind it.
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Study time logged for this session.')),
+      );
+    navigator.pop();
+  }
 
   // Date ranges are stored UTC; a Calendar route may open a session outside
   // the planner's rolling horizon. Read its own day, not the route snapshot.
@@ -218,6 +238,12 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     final course = view.courses[session.courseId];
     final slot = view.localSlot(session);
     final conflict = ref.watch(invalidSessionsProvider).value?[session.id];
+    final canLog =
+        session.status == SessionStatus.planned &&
+        task != null &&
+        task.status != AcademicTaskStatus.completed;
+    // The timer is for studying now; a missed session can still be logged by
+    // hand (time studied without the timer).
     final canStudy =
         session.status == SessionStatus.planned &&
         !view.isMissed(session) &&
@@ -311,22 +337,39 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
               key: const Key('sessionStartTimer'),
               onPressed: isSaving
                   ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FocusTimerScreen(
-                          taskId: task.id,
-                          courseId: task.courseId,
-                          taskTitle: task.title,
-                          courseName: course?.name,
-                          targetMinutes: session.plannedMinutes,
-                          remainingMinutes: task.remainingMinutes,
-                        ),
+                  : () => _logWith(
+                      FocusTimerScreen(
+                        taskId: task.id,
+                        courseId: task.courseId,
+                        taskTitle: task.title,
+                        courseName: course?.name,
+                        targetMinutes: session.plannedMinutes,
+                        remainingMinutes: task.remainingMinutes,
+                        sessionId: session.id,
                       ),
                     ),
               icon: const Icon(Icons.timer_outlined),
               label: const Text('Start focus timer'),
             ),
           const SizedBox(height: StudyFlowSpacing.sm),
+          if (canLog) ...[
+            OutlinedButton.icon(
+              key: const Key('sessionLogManually'),
+              onPressed: isSaving
+                  ? null
+                  : () => _logWith(
+                      ManualStudyLogScreen(
+                        initialCourseId: task.courseId,
+                        initialTaskId: task.id,
+                        initialMinutes: session.plannedMinutes,
+                        sessionId: session.id,
+                      ),
+                    ),
+              icon: const Icon(Icons.edit_note_outlined),
+              label: const Text('Log time manually'),
+            ),
+            const SizedBox(height: StudyFlowSpacing.sm),
+          ],
           if (view.canMove(session))
             OutlinedButton.icon(
               key: const Key('sessionMove'),

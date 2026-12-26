@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
@@ -25,6 +26,7 @@ import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/settings/providers/settings_providers.dart';
 import 'package:studyflow/features/study_tracking/presentation/screens/focus_timer_screen.dart';
+import 'package:studyflow/features/study_tracking/presentation/screens/manual_study_log_screen.dart';
 import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
@@ -181,6 +183,8 @@ Future<void> _pump(
   bool hasAvailability = true,
   Brightness brightness = Brightness.light,
   Clock? clock,
+  FakeStudyLogRepository? logs,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -211,7 +215,9 @@ Future<void> _pump(
         ),
         availabilityRepositoryProvider.overrideWithValue(availability),
         classRepositoryProvider.overrideWithValue(FakeClassRepository()),
-        studyLogRepositoryProvider.overrideWithValue(FakeStudyLogRepository()),
+        studyLogRepositoryProvider.overrideWithValue(
+          logs ?? FakeStudyLogRepository(),
+        ),
         courseRepositoryProvider.overrideWithValue(
           FakeCourseRepository(
             now: () => _now,
@@ -230,6 +236,7 @@ Future<void> _pump(
             ],
           ),
         ),
+        ...extra,
       ],
       child: MaterialApp(
         theme: brightness == Brightness.light
@@ -599,6 +606,48 @@ void main() {
       expect(timer.taskId, 't1');
       expect(timer.targetMinutes, 50);
       expect(timer.remainingMinutes, buildAcademicTask().remainingMinutes);
+      expect(timer.sessionId, 's1'); // SF-028: logged once, as this session
+    });
+
+    testWidgets('SF-028 logs the session by hand and closes S18', (
+      tester,
+    ) async {
+      final logs = FakeStudyLogRepository();
+      addTearDown(logs.close);
+      await _pump(
+        tester,
+        _Planner(sessions: [_session('s1')]),
+        logs: logs,
+        extra: [studyTrackingClockProvider.overrideWithValue(FixedClock(_now))],
+      );
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionLogManually');
+      final form = tester.widget<ManualStudyLogScreen>(
+        find.byType(ManualStudyLogScreen),
+      );
+      expect(form.sessionId, 's1');
+      expect(form.initialTaskId, 't1');
+      expect(form.initialMinutes, 50);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(logs.values.single.id, StudyLog.idForSession('s1'));
+      expect(logs.values.single.actualMinutes, 50);
+      expect(find.byType(SessionDetailsScreen), findsNothing);
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.text('Study time logged for this session.'), findsOneWidget);
     });
 
     testWidgets('a missed session cannot be moved or started', (tester) async {
@@ -608,6 +657,8 @@ void main() {
       expect(find.text('Missed'), findsOneWidget);
       expect(find.byKey(const Key('sessionMove')), findsNothing);
       expect(find.byKey(const Key('sessionStartTimer')), findsNothing);
+      // SF-028: time studied without the timer can still be logged.
+      expect(find.byKey(const Key('sessionLogManually')), findsOneWidget);
     });
   });
 

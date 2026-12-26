@@ -435,12 +435,14 @@ void main() {
       await tester.tap(find.byKey(const Key('manualLogSaveButton')));
       await tester.pumpAndSettle();
 
-      expect(results, [true]);
+      // SF-028: the exhausted-estimate action; "Keep open" changes nothing.
       expect(logs.recordCalls, 1);
-      expect(
-        find.textContaining('remaining estimate is now 0 min'),
-        findsOneWidget,
-      );
+      expect(find.text('Remaining estimate used up'), findsOneWidget);
+      await tester.tap(find.text('Keep open'));
+      await tester.pumpAndSettle();
+
+      expect(results, [true]);
+      expect(tasks.values.single.status, AcademicTaskStatus.pending);
     });
 
     testWidgets('a failed manual save shows why and keeps the form', (
@@ -532,6 +534,187 @@ void main() {
       expect(find.text('Paused'), findsOneWidget);
       expect(find.text('05:00'), findsOneWidget);
       expect(logs.stored, isEmpty);
+    });
+  });
+
+  group('SF-028 planned sessions, lifecycle and exhausted estimate', () {
+    late FakeCourseRepository courses;
+    late FakeTaskRepository tasks;
+    late FakeStudyLogRepository logs;
+
+    setUp(() {
+      courses = FakeCourseRepository(now: clock.now, seed: [buildCourse()]);
+      tasks = FakeTaskRepository(
+        now: clock.now,
+        seed: [buildAcademicTask().copyWith(remainingMinutes: 40)],
+      );
+      logs = FakeStudyLogRepository();
+    });
+    tearDown(() async {
+      await courses.close();
+      await tasks.close();
+      await logs.close();
+    });
+
+    List<Override> overrides() => [
+      currentUidProvider.overrideWithValue('student-1'),
+      courseRepositoryProvider.overrideWithValue(courses),
+      taskRepositoryProvider.overrideWithValue(tasks),
+      studyTrackingClockProvider.overrideWithValue(clock),
+      studyLogIdGeneratorProvider.overrideWithValue(() => 'standalone-1'),
+      studyLogRepositoryProvider.overrideWithValue(logs),
+    ];
+
+    const sessionTimer = FocusTimerScreen(
+      taskId: 'task-1',
+      courseId: 'course-1',
+      taskTitle: 'Build the shared models',
+      targetMinutes: 50,
+      remainingMinutes: 40,
+      sessionId: 's-1',
+    );
+
+    Future<void> runTimer(WidgetTester tester, Duration focused) async {
+      await tester.tap(find.byKey(const Key('focusTimerStartButton')));
+      await tester.pump();
+      clock.advance(focused);
+      await tester.tap(find.byKey(const Key('focusTimerFinishButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('End & log'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a session timer logs once with the session ID', (
+      tester,
+    ) async {
+      await _openScreen(tester, overrides: overrides(), screen: sessionTimer);
+
+      await runTimer(tester, const Duration(minutes: 30));
+
+      final log = logs.values.single;
+      expect(log.id, StudyLog.idForSession('s-1'));
+      expect(log.sessionId, 's-1');
+      expect(log.actualMinutes, 30);
+      expect(log.method, StudyLogMethod.timer);
+      expect(find.text('Session complete · 30 min logged'), findsOneWidget);
+      expect(find.text('Remaining estimate used up'), findsNothing);
+    });
+
+    testWidgets('an already logged session adds nothing twice', (tester) async {
+      await logs.recordStudySession(
+        StudyLog(
+          id: StudyLog.idForSession('s-1'),
+          taskId: 'task-1',
+          courseId: 'course-1',
+          sessionId: 's-1',
+          studiedAt: clock.now(),
+          actualMinutes: 50,
+          method: StudyLogMethod.manual,
+          createdAt: clock.now(),
+        ),
+      );
+      await _openScreen(tester, overrides: overrides(), screen: sessionTimer);
+
+      await runTimer(tester, const Duration(minutes: 20));
+
+      expect(logs.values.single.actualMinutes, 50);
+      expect(logs.recordCalls, 2);
+      expect(
+        find.text('Already logged earlier · no time was added twice'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('using up the estimate offers to complete the task', (
+      tester,
+    ) async {
+      await _openScreen(tester, overrides: overrides(), screen: sessionTimer);
+
+      await runTimer(tester, const Duration(minutes: 45));
+      expect(find.text('Remaining estimate used up'), findsOneWidget);
+      // Logging alone never completes the task (D-040).
+      expect(tasks.values.single.status, AcademicTaskStatus.pending);
+
+      await tester.tap(find.text('Mark complete'));
+      await tester.pumpAndSettle();
+
+      expect(tasks.values.single.status, AcademicTaskStatus.completed);
+      expect(find.text('Task marked complete.'), findsOneWidget);
+      expect(logs.values.single.actualMinutes, 45);
+    });
+
+    testWidgets('time passed in the background shows on resume', (
+      tester,
+    ) async {
+      await _openScreen(tester, overrides: overrides(), screen: sessionTimer);
+      await tester.tap(find.byKey(const Key('focusTimerStartButton')));
+      await tester.pump();
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      clock.advance(const Duration(minutes: 10));
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump(); // no tick: the resume itself repaints
+
+      expect(find.text('40:00'), findsOneWidget);
+      expect(find.text('Focusing'), findsOneWidget);
+      expect(logs.recordCalls, 0);
+    });
+
+    testWidgets('a session manual log is locked to the session task', (
+      tester,
+    ) async {
+      final results = await _openScreen(
+        tester,
+        overrides: overrides(),
+        screen: const ManualStudyLogScreen(
+          initialCourseId: 'course-1',
+          initialTaskId: 'task-1',
+          initialMinutes: 25,
+          sessionId: 's-1',
+        ),
+      );
+
+      final courseField = tester.widget<DropdownButtonFormField<String>>(
+        find.byKey(const Key('manualLogCourseField')),
+      );
+      final taskField = tester.widget<DropdownButtonFormField<String>>(
+        find.byKey(const Key('manualLogTaskField')),
+      );
+      expect(courseField.onChanged, isNull);
+      expect(taskField.onChanged, isNull);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pumpAndSettle();
+
+      final log = logs.values.single;
+      expect(log.id, StudyLog.idForSession('s-1'));
+      expect(log.sessionId, 's-1');
+      expect(log.actualMinutes, 25);
+      expect(log.method, StudyLogMethod.manual);
+      expect(results, [true]);
     });
   });
 }

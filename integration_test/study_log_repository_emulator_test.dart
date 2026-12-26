@@ -1,5 +1,7 @@
 // SFP-31 (SF-027): FirebaseStudyLogRepository "Record study" transaction
-// against the local Firebase Emulator Suite. Synthetic accounts only; never
+// against the local Firebase Emulator Suite. SFP-53 adds the concurrency
+// regressions: whichever transaction Firestore retries, the asserted end
+// state is the same, so the tests are deterministic. Synthetic accounts only; never
 // runs against the cloud.
 //
 // Run with Auth + Firestore emulators and an Android emulator connected:
@@ -150,6 +152,69 @@ void main() {
     final stored = await s.logs.watchLogs().first;
     expect(stored.single.actualMinutes, 25);
     expect(stored.single.method, StudyLogMethod.manual);
+  });
+
+  test('concurrent saves of the same log ID write it once', () async {
+    final s = await student();
+    final before = await inputRevision(s.uid);
+    // Three repositories, as if three taps or devices raced; Firestore
+    // retries the losing transactions, which then see the stored log.
+    final racers = [
+      for (var i = 0; i < 3; i++)
+        FirebaseStudyLogRepository(db, clock, uid: s.uid),
+    ];
+
+    final results = await Future.wait([
+      for (final repository in racers) repository.recordStudySession(log()),
+    ]);
+
+    expect(
+      results.where((r) => r == StudyLogWriteResult.recorded),
+      hasLength(1),
+    );
+    expect(
+      results.where((r) => r == StudyLogWriteResult.alreadyRecorded),
+      hasLength(2),
+    );
+    expect(await logCount(s.uid), 1);
+    expect((await taskData(s.uid, 'task-1'))['remainingMinutes'], 35);
+    expect(await inputRevision(s.uid), before + 1);
+  });
+
+  test('concurrent different logs on one task both count', () async {
+    final s = await student();
+    final before = await inputRevision(s.uid);
+    final other = FirebaseStudyLogRepository(db, clock, uid: s.uid);
+
+    await Future.wait([
+      s.logs.recordStudySession(log(id: 'race-a', minutes: 20)),
+      other.recordStudySession(log(id: 'race-b', minutes: 15)),
+    ]);
+
+    expect(await logCount(s.uid), 2);
+    // No lost update: 60 − 20 − 15, whichever transaction retried.
+    expect((await taskData(s.uid, 'task-1'))['remainingMinutes'], 25);
+    expect(await inputRevision(s.uid), before + 2);
+  });
+
+  test('concurrent duplicates on a completed task keep it completed', () async {
+    final s = await student();
+    await s.tasks.complete('task-1');
+    final completed = await taskData(s.uid, 'task-1');
+    final before = await inputRevision(s.uid);
+    final other = FirebaseStudyLogRepository(db, clock, uid: s.uid);
+
+    await Future.wait([
+      s.logs.recordStudySession(log(id: 'late-log')),
+      other.recordStudySession(log(id: 'late-log')),
+    ]);
+
+    final task = await taskData(s.uid, 'task-1');
+    expect(task['status'], AcademicTaskStatus.completed.name);
+    expect(task['completedAt'], completed['completedAt']);
+    expect(task['remainingMinutes'], 0);
+    expect(await logCount(s.uid), 1);
+    expect(await inputRevision(s.uid), before + 1);
   });
 
   test('a planned session is completed; the task is not', () async {

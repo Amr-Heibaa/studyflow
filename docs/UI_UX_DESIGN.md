@@ -29,7 +29,7 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S15 | Study Availability (weekly + overrides) | S16, S25, S04 | Calendar — M3 | SF-015 |
 | S16 | Study Planner | tab | Planner — M4 | SF-025 |
 | S17 | Proposed Plan Review (accept/reject) | S16 | Planner — M4 | SF-025 |
-| S18 | Study Session Details (move, start timer, log) | S16, S13 | Planner — M4 / Tracking — M5 | SF-025, SF-028 |
+| S18 | Study Session Details (move, unpin, start timer, log) | S16, S13 | Planner — M4 / Tracking — M5 | SF-025, SF-028, SFP-50 |
 | S19 | Academic Scanner | S05 quick action, S10 | Scanner — M5 | SF-020 |
 | S20 | Extracted Task Review | S19 | Scanner — M5 | SF-021 |
 | S21 | Focus Timer | S18 | Tracking — M5 | SF-022, SF-028 |
@@ -71,3 +71,7 @@ Dark theme: derive from the same seed with `Brightness.dark`; semantic colours (
 | Instant notifications demo | Android local notifications with permissions; approximate timing |
 
 Demo data in the app must be clearly labelled and only used in explicit demo/testing flows.
+
+### SFP-50 — S18 manual unpin
+
+Show the current pin status from the account-scoped session stream. Unpin is available only for a pinned, planned session whose start is strictly in the future. Explain that the current time slot remains unchanged and future replanning may move it. While saving, disable duplicate actions and prevent Back; show the reason for rejection or failure and retain the current persisted state. The action disappears at the start boundary or when the live session becomes ineligible. D-044 account isolation applies.

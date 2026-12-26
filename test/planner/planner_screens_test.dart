@@ -37,11 +37,19 @@ import '../study_tracking/fake_study_log_repository.dart';
 /// Monday 2026-12-14 08:00 UTC = 10:00 in Cairo (UTC+2).
 final _now = DateTime.utc(2026, 12, 14, 8);
 
+class _MutableClock implements Clock {
+  _MutableClock(this.value);
+  DateTime value;
+  @override
+  DateTime now() => value;
+}
+
 StudySession _session(
   String id, {
   int day = 14,
   int utcHour = 14,
   bool isPinned = false,
+  SessionStatus status = SessionStatus.planned,
 }) => StudySession(
   id: id,
   taskId: 't1',
@@ -49,7 +57,7 @@ StudySession _session(
   startAt: DateTime.utc(2026, 12, day, utcHour),
   endAt: DateTime.utc(2026, 12, day, utcHour, 50),
   plannedMinutes: 50,
-  status: SessionStatus.planned,
+  status: status,
   isPinned: isPinned,
   planRevision: 1,
 );
@@ -71,6 +79,15 @@ class _Planner implements PlannerProposalRepository {
   PlanResult result = const PlanResult();
   Exception? acceptError;
   Exception? moveError;
+  Exception? unpinError;
+  int unpinCalls = 0;
+  final changes = StreamController<List<StudySession>>.broadcast();
+
+  void publish(List<StudySession> value) {
+    sessions = value;
+    changes.add(value);
+  }
+
   Completer<void>? saving; // Holds accept and move until completed.
   PlannerState state = const PlannerState(
     planRevision: 1,
@@ -111,13 +128,45 @@ class _Planner implements PlannerProposalRepository {
   }
 
   @override
+  Future<void> unpinSession({required String sessionId}) async {
+    unpinCalls++;
+    await saving?.future;
+    if (unpinError case final error?) throw error;
+    publish([
+      for (final session in sessions)
+        if (session.id == sessionId)
+          StudySession(
+            id: session.id,
+            taskId: session.taskId,
+            courseId: session.courseId,
+            startAt: session.startAt,
+            endAt: session.endAt,
+            plannedMinutes: session.plannedMinutes,
+            status: session.status,
+            isPinned: false,
+            planRevision: session.planRevision,
+          )
+        else
+          session,
+    ]);
+  }
+
+  @override
   Stream<PlannerState> watchPlannerState() => Stream.value(state);
 
   @override
   Stream<List<StudySession>> watchSessions({
     required DateTime from,
     required DateTime to,
-  }) => Stream.value(sessions);
+  }) => Stream.multi((controller) {
+    controller.add(sessions);
+    final subscription = changes.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = subscription.cancel;
+  });
 }
 
 Future<void> _pump(
@@ -125,6 +174,7 @@ Future<void> _pump(
   _Planner planner, {
   bool hasAvailability = true,
   Brightness brightness = Brightness.light,
+  Clock? clock,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -145,7 +195,7 @@ Future<void> _pump(
       overrides: [
         currentUidProvider.overrideWithValue('student-1'),
         plannerRepositoryProvider.overrideWithValue(planner),
-        plannerClockProvider.overrideWithValue(FixedClock(_now)),
+        plannerClockProvider.overrideWithValue(clock ?? FixedClock(_now)),
         calendarClockProvider.overrideWithValue(FixedClock(_now)),
         studentRepositoryProvider.overrideWithValue(
           FakeStudentRepository(seed: buildStudentProfile()),
@@ -400,6 +450,102 @@ void main() {
       expect(planner.generated, 1);
       expect(planner.accepted, 0);
       expect(find.byType(PlanReviewScreen), findsOneWidget);
+    });
+
+    testWidgets('SFP-50 unpin updates pin reactively without replanning', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1', isPinned: true)]);
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      expect(find.text('Pinned'), findsOneWidget);
+      final start = planner.sessions.single.startAt;
+      await _tap(tester, 'sessionUnpin');
+      expect(find.byType(SessionDetailsScreen), findsOneWidget);
+      expect(find.text('Not pinned'), findsOneWidget);
+      expect(find.byKey(const Key('sessionUnpin')), findsNothing);
+      expect(planner.sessions.single.startAt, start);
+      expect(planner.generated, 0);
+      expect(planner.unpinCalls, 1);
+    });
+
+    testWidgets('SFP-50 unpin failure keeps pin and explains reason', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1', isPinned: true)])
+        ..unpinError = const InvalidUnpinException('No longer eligible.');
+      await _pump(tester, planner, brightness: Brightness.dark);
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionUnpin');
+      expect(find.text('No longer eligible.'), findsOneWidget);
+      expect(find.text('Pinned'), findsOneWidget);
+      expect(find.byKey(const Key('sessionUnpin')), findsOneWidget);
+      expect(planner.generated, 0);
+    });
+
+    testWidgets('SFP-50 saving disables duplicate submission and Back', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1', isPinned: true)])
+        ..saving = Completer<void>();
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      final unpin = find.byKey(const Key('sessionUnpin'));
+      await tester.ensureVisible(unpin);
+      await tester.tap(unpin);
+      await tester.pump();
+      expect(tester.widget<OutlinedButton>(unpin).onPressed, isNull);
+      expect(find.text('Unpinning...'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(SessionDetailsScreen), findsOneWidget);
+      expect(planner.unpinCalls, 1);
+      planner.saving!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Not pinned'), findsOneWidget);
+      expect(planner.generated, 0);
+    });
+
+    testWidgets('SFP-50 ineligible sessions hide unpin action', (tester) async {
+      final planner = _Planner(
+        sessions: [_session('s1', isPinned: true, utcHour: 8)],
+      );
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      expect(find.text('Pinned'), findsOneWidget);
+      expect(find.byKey(const Key('sessionUnpin')), findsNothing);
+    });
+
+    testWidgets('SFP-50 unpin expires at exact start while details stay open', (
+      tester,
+    ) async {
+      final clock = _MutableClock(_now.subtract(const Duration(seconds: 30)));
+      final planner = _Planner(
+        sessions: [_session('s1', isPinned: true, utcHour: 8)],
+      );
+      await _pump(tester, planner, clock: clock);
+      await _tap(tester, 'plannerSession-s1');
+      expect(find.byKey(const Key('sessionUnpin')), findsOneWidget);
+      clock.value = _now;
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.byKey(const Key('sessionUnpin')), findsNothing);
+      expect(find.text('Pinned'), findsOneWidget);
+      expect(planner.unpinCalls, 0);
+    });
+
+    testWidgets('SFP-50 live status changes remove the unpin action', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1', isPinned: true)]);
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      expect(find.byKey(const Key('sessionUnpin')), findsOneWidget);
+      planner.publish([
+        _session('s1', isPinned: true, status: SessionStatus.completed),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sessionUnpin')), findsNothing);
+      expect(find.text('Done'), findsOneWidget);
     });
 
     testWidgets('opens the focus timer for the planned minutes', (

@@ -6,12 +6,12 @@ SFP-28: run `flutter test integration_test/planner_repository_emulator_test.dart
 with the local Auth/Firestore emulators started as documented in
 `docs/GETTING_STARTED.md` (JDK 21). The suite creates isolated synthetic accounts,
 asserts emulator mode, and verifies atomic acceptance, stale rejection, history,
-workload preservation and session movement. Never point it at cloud data.
+workload preservation and session movement. SFP-50 adds owner-scoped unpin eligibility, idempotence, duplicate transactions, failed reads, stale proposals, preservation of session fields and the move–pin–unpin–replan flow. Never point it at cloud data.
 
 SFP-29, SFP-30: run `flutter test integration_test/planner_screens_emulator_test.dart` the
 same way. It drives the planner screens in the real app: generate and accept,
 late accept, a session that starts during the review, stale plans, Back while
-saving, account switching, and no writes when accepting fails.
+saving, account switching, and no writes when accepting fails. SFP-50 also exercises move, accept with a retained pin, Unpin in S18, and a subsequent accepted replan.
 
 SFP-28 v6 / SFP-48 (D-044): also run `flutter test integration_test/account_switch_emulator_test.dart`
 with the same emulator configuration to verify the merged account-isolation app

@@ -96,6 +96,15 @@ final class AccountData {
 
   Course get course => buildCourse(name: '$tag course');
   AcademicTask get task => buildAcademicTask(id: 'task-$tag');
+  StudyLog get studyLog => StudyLog(
+    id: 'log-$tag',
+    taskId: 'task-$tag',
+    courseId: task.courseId,
+    studiedAt: isolationNow.subtract(const Duration(hours: 1)),
+    actualMinutes: isA ? 30 : 45,
+    method: StudyLogMethod.manual,
+    createdAt: isolationNow,
+  );
   TimetableClass get timetableClass => buildTimetableClass(
     id: 'class-$tag',
     dayOfWeek: isA ? DateTime.monday : DateTime.tuesday,
@@ -267,6 +276,12 @@ final class _Planner implements PlannerProposalRepository {
 final class _Logs implements StudyLogRepository {
   _Logs(this.data);
   final AccountData data;
+  @override
+  Stream<List<StudyLog>> watchLogs({
+    DateTime? from,
+    DateTime? until,
+    String? taskId,
+  }) => data.read(() => [data.studyLog]);
   @override
   Future<StudyLogWriteResult> recordStudySession(StudyLog log) async {
     await data.write();

@@ -8,8 +8,8 @@ import '../data/firebase_settings_repository.dart';
 import '../data/settings_repository.dart';
 
 /// The signed-in student's [SettingsRepository] (SF-015). Watches
-/// [currentUidProvider], so it is rebuilt for another account. The settings
-/// screen (S25) arrives with SF-023. Tests override it with a fake.
+/// [currentUidProvider], so it is rebuilt for another account. Tests override
+/// it with a fake.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {

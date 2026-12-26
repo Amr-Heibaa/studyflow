@@ -69,6 +69,9 @@ final class AccountData {
   /// False shows first-time setup.
   bool setupDone = true;
 
+  /// The stored theme.
+  ThemePreference theme = ThemePreference.system;
+
   /// A new name for the stored profile, as after an edit.
   String? newName;
 
@@ -101,8 +104,10 @@ final class AccountData {
     dayOfWeek: isA ? DateTime.monday : DateTime.tuesday,
     location: 'Hall $tag',
   );
-  UserSettings get settings =>
-      buildUserSettings().copyWith(dailyLimitMinutes: isA ? 120 : 180);
+  UserSettings get settings => buildUserSettings().copyWith(
+    theme: theme,
+    dailyLimitMinutes: isA ? 120 : 180,
+  );
 
   /// Only A has study time, so planning readiness differs too.
   StudyAvailability get weekly => StudyAvailability(
@@ -161,6 +166,17 @@ final class _Settings implements SettingsRepository {
   Future<void> updateSettings(UserSettings settings) async {
     data.savedSettings.add(settings);
     await data.write();
+  }
+
+  @override
+  Future<void> editSettings(
+    UserSettings Function(UserSettings current) change,
+  ) async {
+    final next = change(data.settings);
+    data.savedSettings.add(next);
+    await data.write();
+    data.theme = next.theme;
+    data.deliver();
   }
 }
 

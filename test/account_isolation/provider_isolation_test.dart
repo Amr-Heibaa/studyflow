@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart'
     show ProviderException, ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
@@ -24,6 +25,8 @@ import 'package:studyflow/features/planner/presentation/planner_availability_inp
 import 'package:studyflow/features/planner/presentation/planner_class_input.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/settings/providers/settings_providers.dart';
+import 'package:studyflow/features/settings/providers/study_preferences_controller.dart';
+import 'package:studyflow/features/settings/providers/theme_providers.dart';
 import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/features/scanner/providers/task_review_providers.dart';
@@ -345,6 +348,137 @@ void main() {
     expect(accounts.a.openReads, 0);
   });
 
+  // SFP-27: A stores Dark, B stores Light.
+  group('theme', () {
+    late TwoAccounts accounts;
+    late ProviderContainer container;
+
+    /// Every mode the app applies, in order.
+    late List<ThemeMode> applied;
+    ThemeMode mode() => container.read(themeModeProvider);
+    Future<void> select(ThemePreference theme) =>
+        container.read(themeControllerProvider.notifier).select(theme);
+
+    setUp(() async {
+      accounts = TwoAccounts(signedIn: accountA);
+      accounts.a.theme = ThemePreference.dark;
+      accounts.b.theme = ThemePreference.light;
+      container = _container(accounts);
+      applied = [];
+      container.listen(themeModeProvider, (_, next) => applied.add(next));
+      await _settle();
+      expect(mode(), ThemeMode.dark);
+      applied.clear();
+    });
+
+    for (final viaSignOut in [true, false]) {
+      final path = viaSignOut ? 'A, sign-out, B' : 'A directly to B';
+      for (final read in [ReadMode.waiting, ReadMode.failing]) {
+        test('$path: System until B\'s ${read.name} read answers', () async {
+          accounts.b.mode = read;
+          if (viaSignOut) {
+            await accounts.signOut();
+            await _settle();
+            expect(mode(), ThemeMode.system);
+          }
+          await accounts.signIn(accounts.b);
+          await _settle();
+          accounts.a.deliver();
+          await _settle();
+          expect(mode(), ThemeMode.system);
+          accounts.b.deliver();
+          await _settle();
+          expect(applied, [ThemeMode.system, ThemeMode.light]);
+        });
+      }
+    }
+
+    test('A, B, A: each gets the stored theme back', () async {
+      for (final (next, expected) in [
+        (accounts.b, ThemeMode.light),
+        (accounts.a, ThemeMode.dark),
+      ]) {
+        await accounts.signOut();
+        await _settle();
+        expect(mode(), ThemeMode.system);
+        await accounts.signIn(next);
+        await _settle();
+        expect(mode(), expected);
+      }
+    });
+
+    for (final fails in [false, true]) {
+      test('a save of A that ${fails ? 'fails' : 'ends'} after the switch '
+          'never changes B', () async {
+        final gate = accounts.a.writeGate = Completer<void>();
+        final saving = select(ThemePreference.system);
+        // A second choice is waiting for the first save.
+        await select(ThemePreference.dark);
+        await accounts.signOut();
+        await _settle();
+        await accounts.signIn(accounts.b);
+        await _settle();
+        applied.clear();
+        expect(container.read(themeControllerProvider), const ThemeChange());
+        fails ? gate.completeError(Exception('late')) : gate.complete();
+        await saving;
+        await _settle();
+        expect(applied, isEmpty);
+        expect(container.read(themeControllerProvider), const ThemeChange());
+        expect(accounts.a.writes, 1, reason: 'the waiting choice is dropped');
+        expect(accounts.b.writes, 0);
+      });
+    }
+
+    test('an old save of A does not disturb a new one after A, B, A', () async {
+      final old = accounts.a.writeGate = Completer<void>();
+      final first = select(ThemePreference.system);
+      await accounts.signOut();
+      await _settle();
+      await accounts.signIn(accounts.b);
+      await _settle();
+      await accounts.signOut();
+      await _settle();
+      await accounts.signIn(accounts.a);
+      await _settle();
+      final current = accounts.a.writeGate = Completer<void>();
+      final second = select(ThemePreference.light);
+      old.completeError(Exception('late'));
+      await first;
+      expect(
+        container.read(themeControllerProvider),
+        const ThemeChange(choice: ThemePreference.light, saving: true),
+      );
+      current.complete();
+      await second;
+      await _settle();
+      expect(mode(), ThemeMode.light);
+      expect(accounts.b.writes, 0);
+    });
+
+    for (final next in ['signed out', 'B']) {
+      test(
+        'a save of A ending with the auth event ($next) is dropped quietly',
+        () async {
+          // Riverpod has heard of the switch but not rebuilt the controller.
+          final gate = accounts.a.writeGate = Completer<void>();
+          final saving = select(ThemePreference.system);
+          container.listen(authStateProvider, (_, _) {
+            if (!gate.isCompleted) gate.complete();
+          });
+          next == 'B'
+              ? await accounts.signIn(accounts.b)
+              : await accounts.signOut();
+          await saving;
+          await _settle();
+          expect(accounts.a.writes, 1);
+          expect(accounts.b.writes, 0);
+          expect(container.read(themeControllerProvider), const ThemeChange());
+        },
+      );
+    }
+  });
+
   group('writes started by A', () {
     test('the last class conflict is forgotten', () async {
       final accounts = TwoAccounts(signedIn: accountA);
@@ -457,6 +591,12 @@ void main() {
                   breakMinutes: 5,
                   dailyLimitMinutes: 60,
                 ),
+          ),
+          'study preferences': (
+            studyPreferencesControllerProvider,
+            (c, a) => c
+                .read(studyPreferencesControllerProvider.notifier)
+                .save(dailyLimitMinutes: 60),
           ),
           'timetable': (
             timetableControllerProvider,

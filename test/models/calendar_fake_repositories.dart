@@ -115,6 +115,11 @@ final class FakeSettingsRepository implements SettingsRepository {
     _changes.add(settings);
   }
 
+  @override
+  Future<void> editSettings(
+    UserSettings Function(UserSettings current) change,
+  ) => updateSettings(change(value));
+
   Future<void> close() => _changes.close();
 }
 

@@ -5,8 +5,7 @@ import '../../../core/utils/clock.dart';
 import '../../../models/user_settings.dart';
 import 'settings_repository.dart';
 
-/// [SettingsRepository] backed by Firestore (SF-015; the settings screen is
-/// SF-023).
+/// [SettingsRepository] backed by Firestore (SF-015, SF-023).
 ///
 /// Stores `users/{uid}/settings/main`. A change to session, break or
 /// daily-limit minutes increments `plannerState/current.inputRevision` in the
@@ -59,6 +58,23 @@ class FirebaseSettingsRepository implements SettingsRepository {
       }
     });
   }
+
+  @override
+  Future<void> editSettings(
+    UserSettings Function(UserSettings current) change,
+  ) => _firestore.runTransaction((tx) async {
+    final data = (await tx.get(_settingsRef)).data();
+    // The planner reads a missing document as defaults, so only a difference
+    // from them is a planning change.
+    final previous = data == null
+        ? UserSettings.defaults(updatedAt: neverSaved)
+        : UserSettings.fromMap(map: data, dateCodec: firestoreDateCodec);
+    final next = change(previous).copyWith(updatedAt: _clock.now().toUtc());
+    tx.set(_settingsRef, next.toMap(dateCodec: firestoreDateCodec));
+    if (affectsPlanning(previous, next)) {
+      tx.update(_plannerRef, {'inputRevision': FieldValue.increment(1)});
+    }
+  });
 
   /// Whether going from [before] to [after] changes planner input (D-029 f).
   static bool affectsPlanning(UserSettings before, UserSettings after) =>

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../models/student_profile.dart';
-import '../../../auth/providers/auth_providers.dart';
+import '../../../auth/presentation/widgets/log_out.dart';
+import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../domain/profile_validators.dart';
 import '../../providers/profile_providers.dart';
 
@@ -12,7 +13,7 @@ import '../../providers/profile_providers.dart';
 /// university and time zone, with editing and log out.
 ///
 /// Email is the login identity managed by Firebase Auth, so it is shown but
-/// not edited here. Settings (S25) arrive with SF-023.
+/// not edited here. The app bar opens Settings (S25).
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -58,27 +59,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ..showSnackBar(const SnackBar(content: Text('Profile updated')));
   }
 
-  Future<void> _logout() async {
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Log out?',
-      message: 'You can log back in any time with your email.',
-      confirmLabel: 'Log out',
-    );
-    if (!ok || !mounted) return;
-    // Leave this pushed screen first so nothing of this account stays above
-    // the login screen.
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    await ref.read(authControllerProvider.notifier).logout();
-  }
-
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(studentProfileProvider);
     final save = ref.watch(profileControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          IconButton(
+            key: const Key('openSettings'),
+            tooltip: 'Settings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
@@ -112,7 +111,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                   ),
-                  onPressed: save.isLoading ? null : _logout,
+                  onPressed: save.isLoading
+                      ? null
+                      : () => confirmLogOut(context),
                   icon: const Icon(Icons.logout),
                   label: const Text('Log out'),
                 ),

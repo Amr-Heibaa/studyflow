@@ -1,11 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/core/theme/studyflow_colors.dart';
 import 'package:studyflow/core/theme/studyflow_tokens.dart';
-import 'package:studyflow/core/theme/theme_mode_provider.dart';
 
 import 'test_harness.dart';
 
@@ -179,33 +176,6 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
       }
-    });
-  });
-
-  group('theme mode', () {
-    test('defaults to system and can be changed', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(container.read(themeModeProvider), ThemeMode.system);
-      container.read(themeModeProvider.notifier).setMode(ThemeMode.dark);
-      expect(container.read(themeModeProvider), ThemeMode.dark);
-    });
-
-    testWidgets('app follows the selected mode', (tester) async {
-      await pumpStudyFlowApp(
-        tester,
-        overrides: [authStatusProvider.overrideWithValue(AuthStatus.signedIn)],
-      );
-      final context = tester.element(find.byType(NavigationBar));
-      expect(Theme.of(context).brightness, Brightness.light);
-
-      final container = ProviderScope.containerOf(context);
-      container.read(themeModeProvider.notifier).setMode(ThemeMode.dark);
-      await tester.pumpAndSettle();
-      expect(
-        Theme.of(tester.element(find.byType(NavigationBar))).brightness,
-        Brightness.dark,
-      );
     });
   });
 }

@@ -12,3 +12,6 @@ SFP-28 v6 / SFP-48 (D-044): also run `flutter test integration_test/account_swit
 with the same emulator configuration to verify the merged account-isolation app
 flows. Planner-specific account switching, loading, errors, retries and delayed
 operations are covered by `test/account_isolation/` and `test/planner/planner_providers_test.dart`.
+
+SFP-27: `flutter test integration_test/settings_emulator_test.dart` checks settings
+edits, the theme after a restart and an account switch, with the same emulators.

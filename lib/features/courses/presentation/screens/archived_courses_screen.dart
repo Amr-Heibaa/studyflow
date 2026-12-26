@@ -23,7 +23,7 @@ class ArchivedCoursesScreen extends ConsumerWidget {
           message: error is CourseRepositoryFailure
               ? error.message
               : 'Could not load archived courses. Please try again.',
-          onRetry: () => ref.invalidate(archivedCoursesProvider),
+          onRetry: () => ref.invalidate(allCoursesOf),
         ),
         data: (courses) => courses.isEmpty
             ? const EmptyStateView(

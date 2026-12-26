@@ -79,8 +79,8 @@ class _ExtractedTaskReviewScreenState
           ? ErrorView(
               message: 'Could not load your courses and profile.',
               onRetry: () {
-                ref.invalidate(coursesProvider);
-                ref.invalidate(studentProfileProvider);
+                ref.invalidate(coursesOf);
+                ref.invalidate(studentProfileOf);
               },
             )
           : const LoadingView(label: 'Reading the announcement…'),

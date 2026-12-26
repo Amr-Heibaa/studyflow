@@ -76,11 +76,11 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
       body: switch ((courses, tasks)) {
         (AsyncError(), _) => ErrorView(
           message: 'Could not load your courses. Please try again.',
-          onRetry: () => ref.invalidate(coursesProvider),
+          onRetry: () => ref.invalidate(coursesOf),
         ),
         (_, AsyncError()) => ErrorView(
           message: 'Could not load your tasks. Please try again.',
-          onRetry: () => ref.invalidate(tasksProvider),
+          onRetry: () => ref.invalidate(tasksOf),
         ),
         (
           AsyncData(value: final courseList),

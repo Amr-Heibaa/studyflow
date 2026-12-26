@@ -12,7 +12,7 @@ import '../theme/studyflow_tokens.dart';
 ///   loading: () => const LoadingView(),
 ///   error: (e, _) => ErrorView(
 ///     message: 'Could not load courses.',
-///     onRetry: () => ref.invalidate(coursesProvider),
+///     onRetry: () => ref.invalidate(coursesOf),
 ///   ),
 ///   data: (courses) => courses.isEmpty
 ///       ? const EmptyStateView(

@@ -170,7 +170,8 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   Future<bool> _leave(String message) async {
     final messenger = ScaffoldMessenger.of(context);
     final done = await _controller.complete();
-    if (done) {
+    // Gone when the account changed meanwhile (SFP-48).
+    if (done && messenger.mounted) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
@@ -347,7 +348,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your profile',
               message: profileErrorMessage,
-              onRetry: () => ref.invalidate(studentProfileProvider),
+              onRetry: () => ref.invalidate(studentProfileOf),
             )
           : const LoadingView();
     }
@@ -510,7 +511,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your availability',
               message: availabilityErrorMessage,
-              onRetry: () => ref.invalidate(weeklyAvailabilityProvider),
+              onRetry: () => ref.invalidate(weeklyAvailabilityOf),
             )
           : const LoadingView();
     }
@@ -572,7 +573,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your preferences',
               message: setupErrorMessage,
-              onRetry: () => ref.invalidate(userSettingsProvider),
+              onRetry: () => ref.invalidate(userSettingsOf),
             )
           : const LoadingView();
     }

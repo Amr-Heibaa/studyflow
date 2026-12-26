@@ -389,8 +389,8 @@ void main() {
       ProviderScope(
         overrides: [
           ...env.overrides,
-          studentProfileProvider.overrideWith(
-            (ref) => Stream<StudentProfile?>.error(StateError('offline')),
+          studentProfileOf.overrideWith(
+            (ref, _) => Stream<StudentProfile?>.error(StateError('offline')),
           ),
         ],
         child: MaterialApp(

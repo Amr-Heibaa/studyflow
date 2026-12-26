@@ -10,7 +10,7 @@ import 'package:studyflow/core/widgets/widgets.dart';
 |---|---|---|
 | `LoadingView({label})` | Any async load (provider `loading:` branch) | `const LoadingView(label: 'Loading tasks…')` |
 | `EmptyStateView({icon, title, message, actionLabel, onAction})` | Lists with no data. New accounts start empty, so this is the normal first run | `EmptyStateView(icon: Icons.checklist_outlined, title: 'No tasks yet', actionLabel: 'Add task', onAction: …)` |
-| `ErrorView({title, message, onRetry})` | Provider `error:` branch. Short human message, never raw exception text | `ErrorView(message: 'Could not load courses.', onRetry: () => ref.invalidate(coursesProvider))` |
+| `ErrorView({title, message, onRetry})` | Provider `error:` branch. Short human message, never raw exception text | `ErrorView(message: 'Could not load courses.', onRetry: () => ref.invalidate(coursesOf))` |
 | `showConfirmDialog(context, {title, message, confirmLabel, destructive})` → `Future<bool>` | Before archive, soft delete, discard. `true` only on confirm | `if (await showConfirmDialog(context, title: 'Archive course?', message: '…', confirmLabel: 'Archive')) …` |
 | `PlaceholderBadge({label})` | Marks placeholder, simulated or demo content (`'DEMO DATA'`) | `const PlaceholderBadge(label: 'DEMO DATA')` |
 
@@ -21,7 +21,7 @@ ref.watch(tasksProvider).when(
   loading: () => const LoadingView(),
   error: (e, _) => ErrorView(
     message: 'Could not load tasks.',
-    onRetry: () => ref.invalidate(tasksProvider),
+    onRetry: () => ref.invalidate(tasksOf),
   ),
   data: (tasks) => tasks.isEmpty
       ? const EmptyStateView(icon: Icons.checklist_outlined, title: 'No tasks yet')

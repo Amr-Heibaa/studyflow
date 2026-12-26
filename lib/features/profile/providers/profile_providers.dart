@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../models/student_profile.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/firebase_student_repository.dart';
@@ -20,10 +21,21 @@ final studentRepositoryProvider = Provider<StudentRepository>((ref) {
   );
 });
 
+/// One account's profile stream (SFP-48). Invalidate it to retry a read.
+final studentProfileOf = StreamProvider.autoDispose
+    .family<StudentProfile?, StudentRepository>(
+      (ref, repository) => repository.watchProfile(),
+    );
+
 /// The signed-in student's profile; null while the document does not exist.
-final studentProfileProvider = StreamProvider<StudentProfile?>(
-  (ref) => ref.watch(studentRepositoryProvider).watchProfile(),
-);
+final studentProfileProvider =
+    Provider.autoDispose<AsyncValue<StudentProfile?>>(
+      (ref) => watchAccountData(
+        ref,
+        studentRepositoryProvider,
+        studentProfileOf.call,
+      ),
+    );
 
 /// Saves profile edits from S24 (SF-010). Holds the last save's
 /// state so screens can show progress and a safe error.
@@ -38,7 +50,10 @@ const profileErrorMessage =
 
 class ProfileController extends Notifier<AsyncValue<void>> {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(currentUidProvider);
+    return const AsyncData(null);
+  }
 
   /// Saves name, university (blank = not set) and time zone on top of the
   /// latest stored profile. Returns whether the save succeeded.
@@ -59,12 +74,17 @@ class ProfileController extends Notifier<AsyncValue<void>> {
   ) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
-      final current = await ref.read(studentProfileProvider.future);
+      final repository = ref.read(studentRepositoryProvider);
+      final current = await readAccountData(
+        ref,
+        studentProfileOf(repository).future,
+      );
       if (current == null) {
         throw StateError('Student profile does not exist.');
       }
-      await ref.read(studentRepositoryProvider).updateProfile(change(current));
+      await repository.updateProfile(change(current));
       if (!ref.mounted) return true;
       state = const AsyncData(null);
       return true;

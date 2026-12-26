@@ -16,6 +16,7 @@ import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 import '../models/calendar_fake_repositories.dart';
+import '../models/fake_repositories.dart';
 
 final _at = DateTime.utc(2026, 12, 10);
 
@@ -39,7 +40,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           currentUidProvider.overrideWithValue(uid),
-          studentProfileProvider.overrideWith((ref) => profile()),
+          studentRepositoryProvider.overrideWithValue(FakeStudentRepository()),
+          studentProfileOf.overrideWith((ref, _) => profile()),
         ],
       );
       addTearDown(container.dispose);
@@ -102,7 +104,8 @@ void main() {
       );
       addTearDown(container.dispose);
       container.listen(planningSetupProvider, (_, _) {});
-      return container.read(planningSetupProvider.future);
+      await pumpEventQueue();
+      return container.read(planningSetupProvider).requireValue;
     }
 
     test('blocks generation until there is study time', () async {

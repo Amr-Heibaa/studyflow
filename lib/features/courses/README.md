@@ -14,7 +14,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - `domain/course_colors.dart`: suggested form swatches and the course colour
   input format; stored course colours remain user-chosen `#RRGGBB` values.
 - `providers/course_providers.dart`: user-scoped repository, active/archived
-  streams and mutation controller.
+  lists and mutation controller. One account's streams are `coursesOf` and
+  `allCoursesOf`; invalidate those to retry (SFP-48).
 - `presentation/screens/courses_screen.dart`: S06 active list.
 - `presentation/screens/add_edit_course_screen.dart`: S08 validated form.
 - `presentation/screens/archived_courses_screen.dart`: S09 history/restore.

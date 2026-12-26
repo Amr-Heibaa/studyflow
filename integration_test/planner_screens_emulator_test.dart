@@ -1,4 +1,4 @@
-// SFP-29: the planner screens against the local Auth + Firestore emulators.
+// SFP-29, SFP-30: the planner screens against the local Auth + Firestore emulators.
 //
 // The real app and repositories; only the planner clock is controlled, so the
 // review time can pass. Synthetic accounts only; never runs against the cloud.
@@ -20,10 +20,15 @@ import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/data/firebase_auth_repository.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
+import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/planner/data/planner_firestore_codec.dart';
+import 'package:studyflow/features/planner/domain/planner_repository.dart';
 import 'package:studyflow/features/planner/presentation/screens/plan_review_screen.dart';
 import 'package:studyflow/features/planner/presentation/screens/planner_screen.dart';
+import 'package:studyflow/features/planner/presentation/screens/session_details_screen.dart';
 import 'package:studyflow/features/planner/providers/planner_providers.dart';
+import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
+import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 const _password = 'Password1';
@@ -174,6 +179,7 @@ void main() {
           firebaseEnvironmentProvider.overrideWithValue(environment),
           plannerClockProvider.overrideWithValue(clock),
           calendarClockProvider.overrideWithValue(clock),
+          studyTrackingClockProvider.overrideWithValue(clock),
         ],
         child: const StudyFlowApp(),
       ),
@@ -225,6 +231,76 @@ void main() {
     }
     await _waitFor(tester, find.text(account.task));
   });
+
+  testWidgets(
+    'SFP-50 S18 move, retain pin, unpin and accept a rescheduled plan',
+    (tester) async {
+      final account = await seed(
+        sessions: {'manual': DateTime.utc(2026, 12, 14, 14)},
+      );
+      final before = await stored(account);
+      await openPlanner(tester);
+      await _waitFor(tester, find.byKey(const Key('plannerSession-manual')));
+      await _tap(tester, 'plannerSession-manual');
+      await _waitFor(tester, find.byKey(const Key('sessionMove')));
+      await _tap(tester, 'sessionMove');
+      await _tap(tester, 'moveDay-2026-12-15');
+      await _tap(tester, 'moveSave');
+      await _waitUntilGone(tester, find.byType(SessionDetailsScreen));
+      final moved = await stored(account);
+      expect(moved.sessions['manual']!['isPinned'], isTrue);
+      expect(
+        moved.sessions['manual']!['startAt'],
+        Timestamp.fromDate(DateTime.utc(2026, 12, 15, 14)),
+      );
+      await _tap(tester, 'plannerGenerate');
+      await _waitFor(tester, find.byKey(const Key('planAccept')));
+      await _tap(tester, 'planAccept');
+      await _waitUntilGone(tester, find.byType(PlanReviewScreen));
+      final accepted = await stored(account);
+      expect(
+        accepted.sessions['manual']!['startAt'],
+        moved.sessions['manual']!['startAt'],
+      );
+      expect(accepted.sessions['manual']!['isPinned'], isTrue);
+
+      await _tap(tester, 'plannerDay-2026-12-15');
+      await _waitFor(tester, find.byKey(const Key('plannerSession-manual')));
+      await _tap(tester, 'plannerSession-manual');
+      await _waitFor(tester, find.byKey(const Key('sessionUnpin')));
+      expect(find.text('Pinned'), findsOneWidget);
+      await _tap(tester, 'sessionUnpin');
+      await _waitFor(tester, find.text('Not pinned'));
+      expect(find.byKey(const Key('sessionUnpin')), findsNothing);
+      final unpinned = await stored(account);
+      expect(unpinned.sessions, {
+        ...accepted.sessions,
+        'manual': {...accepted.sessions['manual']!, 'isPinned': false},
+      });
+      expect(unpinned.state, {
+        ...accepted.state,
+        'inputRevision': (accepted.state['inputRevision'] as int) + 1,
+      });
+      expect(unpinned.task, before.task);
+
+      await tester.pageBack();
+      await _waitUntilGone(tester, find.byType(SessionDetailsScreen));
+      await _tap(tester, 'plannerGenerate');
+      await _waitFor(tester, find.byKey(const Key('planAccept')));
+      await _tap(tester, 'planAccept');
+      await _waitUntilGone(tester, find.byType(PlanReviewScreen));
+      final replanned = await stored(account);
+      expect(replanned.sessions.containsKey('manual'), isFalse);
+      expect(
+        replanned.sessions.values.any(
+          (session) =>
+              session['startAt'] == moved.sessions['manual']!['startAt'],
+        ),
+        isFalse,
+      );
+      expect(replanned.task, before.task);
+    },
+  );
 
   testWidgets('accepting after the review time saves nothing', (tester) async {
     final account = await seed();
@@ -360,6 +436,123 @@ void main() {
         130,
       );
     }
+  });
+
+  testWidgets('SFP-30 a new task and a timer log each propose a plan', (
+    tester,
+  ) async {
+    final account = await seed();
+    final container = await openPlanner(tester);
+    expect(find.text('Generate plan'), findsOneWidget);
+
+    // A scanned task is saved with the same call.
+    await container
+        .read(taskRepositoryProvider)
+        .add(
+          AcademicTask(
+            id: 'scanned',
+            courseId: 'course',
+            title: 'Scanned task',
+            type: AcademicTaskType.assignment,
+            deadline: _start.add(const Duration(days: 4)),
+            priority: AcademicTaskPriority.medium,
+            estimatedMinutes: 60,
+            remainingMinutes: 60,
+            status: AcademicTaskStatus.pending,
+            source: AcademicTaskSource.ocr,
+            createdAt: _created,
+            updatedAt: _created,
+          ),
+        );
+    await _waitFor(tester, find.text('Review new plan'));
+    PlanProposal proposal() =>
+        container.read(plannerProposalProvider).requireValue!;
+    expect(
+      proposal().result.sessions.map((s) => s.taskId),
+      contains('scanned'),
+    );
+    expect((await stored(account)).sessions, isEmpty);
+
+    // Rejecting keeps the plan and is not proposed again.
+    await _tap(tester, 'plannerGenerate');
+    await _waitFor(tester, find.byKey(const Key('planReject')));
+    await _tap(tester, 'planReject');
+    await _waitUntilGone(tester, find.byType(PlanReviewScreen));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(container.read(plannerProposalProvider).value, isNull);
+    }
+    expect((await stored(account)).state['planRevision'], 1);
+
+    final log = StudyLog(
+      id: 'focus-1',
+      taskId: 'task',
+      courseId: 'course',
+      studiedAt: _start,
+      actualMinutes: 50,
+      method: StudyLogMethod.timer,
+      createdAt: _start,
+    );
+    final logs = container.read(studyLogRepositoryProvider);
+    await logs.recordStudySession(log);
+    await logs.recordStudySession(log); // TC-13: the same finish again.
+    await _waitFor(tester, find.text('Review new plan'));
+    final after = await stored(account);
+    expect(after.state['inputRevision'], 3);
+    expect(after.task['remainingMinutes'], 80);
+    expect(after.sessions, isEmpty);
+    expect(proposal().basedOnInputRevision, 3);
+  });
+
+  testWidgets('SFP-30 missed and conflicting sessions get a recovery plan', (
+    tester,
+  ) async {
+    final account = await seed(
+      sessions: {
+        'missed': _start.subtract(const Duration(hours: 1)),
+        'next': _start.add(const Duration(hours: 2)),
+      },
+    );
+    final before = await stored(account);
+    final container = await openPlanner(tester);
+    await _waitFor(tester, find.textContaining('You missed a study session'));
+    await _waitFor(tester, find.text('Review new plan'));
+    await expectUnchanged(account, before);
+
+    // A class at 12:00-13:00 in Cairo, over the next session.
+    await container
+        .read(classRepositoryProvider)
+        .add(
+          TimetableClass(
+            id: 'class',
+            courseId: 'course',
+            type: TimetableClassType.lecture,
+            dayOfWeek: DateTime.monday,
+            startMinute: 720,
+            endMinute: 780,
+            createdAt: _created,
+            updatedAt: _created,
+          ),
+        );
+    await _waitFor(tester, find.text('Conflict'));
+    expect((await stored(account)).sessions, before.sessions);
+
+    await _waitFor(tester, find.text('Review new plan'));
+    await _tap(tester, 'plannerGenerate');
+    await _waitFor(tester, find.byKey(const Key('planAccept')));
+    await _tap(tester, 'planAccept');
+    await _waitUntilGone(tester, find.byType(PlanReviewScreen));
+
+    final after = await stored(account);
+    expect(after.state['planRevision'], 2);
+    expect(after.sessions['missed'], before.sessions['missed']);
+    expect(after.sessions.containsKey('next'), isFalse);
+    expect(
+      _plan(after.sessions).map((s) => s.minutes).reduce((x, y) => x + y),
+      130,
+    );
+    await _waitFor(tester, find.text('Generate plan'));
+    expect(find.text('Conflict'), findsNothing);
   });
 }
 

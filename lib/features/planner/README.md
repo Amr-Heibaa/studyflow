@@ -15,10 +15,10 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 - `data/firebase_planner_repository.dart`: owner-scoped Firestore streams and
   revision-fenced server snapshot, proposal generation, atomic acceptance and
-  `moveSession`. No planning operation writes task remaining work or study logs.
+  `moveSession`, `unpinSession`. No planning operation writes task remaining work or study logs.
 - `providers/planner_providers.dart`: `plannerRepositoryProvider`,
   `plannerStateProvider`, `studySessionsProvider` (UTC window), and transient
-  `plannerProposalProvider` (`generate`, explicit `accept`, `reject`, `moveSession`).
+  `plannerProposalProvider` (`generate`, explicit `accept`, `reject`, `moveSession`, `unpinSession`).
   D-044 (SFP-48): the public plan/state/calendar providers are plain
   `Provider<AsyncValue<T>>` facades with no public `.future`. The UTC window
   and repository identify `studySessionsOf`; `plannerStateOf` is keyed by
@@ -29,12 +29,12 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   changes. Generation uses repository snapshots, not asynchronous provider
   reads, so `readAccountData` is not applicable here.
 - `generateProposal()` is a feature-local `PlannerProposalRepository` operation;
-  `PlannerRepository`'s existing interface is unchanged. Proposal slots use
+  `PlannerRepository` keeps its existing operations; SFP-50 adds `unpinSession`. Proposal slots use
   profile-local calendar fields (UTC-shaped carrier values); persisted sessions
   and `generatedAt` are actual UTC instants. The repository converts via D-037.
-- A move preserves identity, duration and original session plan revision; it sets `isPinned = true` atomically (SFP-49, D-041 amendment). Valid moved sessions are kept on subsequent replans; manual unpinning is tracked separately in SFP-50.
-  a successful move increments `inputRevision` once. Rejection is read-only.
-- SFP-29 owns screens, widgets and presentation feedback; SFP-30 owns automatic
+- A move preserves identity, duration and original session plan revision; it sets `isPinned = true` atomically (SFP-49, D-041 amendment). Valid moved sessions are kept on subsequent replans. A successful move increments `inputRevision` once; rejection is read-only.
+- SFP-50 unpins only the owner's future planned session; eligible already-unpinned sessions are no-ops. The transaction clears only its pin and increments `inputRevision` once, leaving the time and workload untouched. Pending proposals become stale; adaptive replanning (SFP-30) offers a new one, and only an accepted plan may reschedule it. A later move pins it again.
+- SFP-29 owns screens, widgets and presentation feedback; SFP-50 adds Unpin to S18; SFP-30 owns automatic
   replanning triggers. See D-041/D-042 for the approved boundary and TZ handling.
 - D-043 (M1 confirmed): replan around ongoing accepted sessions without
   emitting or modifying them; reserve their time, break and planned workload/
@@ -61,12 +61,13 @@ emulators running and an Android emulator connected,
 |---|---|---|
 | S16 Study planner | `presentation/screens/planner_screen.dart` | Planner tab: seven days from today in the profile time zone, day totals, "plan is out of date" notice, Generate. Without study time (`planningSetupProvider`) it links to S15 instead of generating |
 | S17 Review | `presentation/screens/plan_review_screen.dart` | Shows `plannerProposalProvider`: counts, warnings, Changes / Current / Suggested with reasons. Only Accept saves; Reject and Back drop the proposal. After a failed accept it reads the plan again and generates a new proposal |
-| S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16 and S13. Reschedules a future session (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal |
+| S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16 and S13. Reschedules a future session (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal. Live pin status and eligible Unpin action; unpinning never changes the accepted plan |
 | Comparison | `domain/plan_diff.dart` | Pure `diffPlans`: added / moved / removed / kept |
+| Automatic replanning | `providers/replanning_provider.dart` | `adaptiveReplanProvider` (SF-026) fills `plannerProposalProvider` when `PlannerView.needsReplan`; S16 keeps it running and offers "Review new plan". It waits while S17 is open. `invalidSessionsProvider` flags accepted sessions that no longer fit, with the reason |
 | Screen data | `providers/planner_view_provider.dart` | `plannerViewProvider` derives `PlannerView` from the account-keyed streams (D-044) |
 
 Reasons are part of the proposal only (`StudySession` stores none), so S18 does
-not show them. Not here: automatic replanning (SF-026), session logging (SF-028).
+not show them. Not here: session logging (SF-028).
 
 ## Jira tasks touching this folder (key — owner — title)
 

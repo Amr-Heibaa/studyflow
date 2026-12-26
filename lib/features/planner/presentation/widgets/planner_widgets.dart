@@ -37,6 +37,7 @@ String sessionStatusLabel(PlannerView view, StudySession session) =>
 /// The planner's own safe messages; anything else gets a general one.
 String plannerErrorMessage(Object? error) => switch (error) {
   InvalidMoveException(:final reason) => reason,
+  InvalidUnpinException(:final reason) => reason,
   StaleProposalException(:final message) => message,
   PlannerRepositoryFailure(:final message) => message,
   _ => 'The planner could not complete this. Try again.',

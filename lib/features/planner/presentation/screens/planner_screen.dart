@@ -12,6 +12,7 @@ import '../../../calendar/presentation/widgets/time_range_editor.dart'
 import '../../../profile/presentation/widgets/profile_button.dart';
 import '../../providers/planner_providers.dart';
 import '../../providers/planner_view_provider.dart';
+import '../../providers/replanning_provider.dart';
 import '../widgets/planner_widgets.dart';
 import 'plan_review_screen.dart';
 import 'session_details_screen.dart';
@@ -49,8 +50,15 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  void _generate() {
-    ref.read(plannerProposalProvider.notifier).generate();
+  /// Opens the waiting proposal, or a new one. New sessions start only minutes
+  /// after generation (D-048), so an older proposal is made again.
+  void _review() {
+    final waiting = ref.read(plannerProposalProvider).value;
+    final now = ref.read(plannerClockProvider).now();
+    if (waiting == null ||
+        now.difference(waiting.generatedAt) > const Duration(minutes: 1)) {
+      ref.read(plannerProposalProvider.notifier).generate();
+    }
     _open(const PlanReviewScreen());
   }
 
@@ -58,6 +66,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   Widget build(BuildContext context) {
     // Keeps the proposal alive while S17 opens.
     ref.listen(plannerProposalProvider, (_, _) {});
+    ref.listen(adaptiveReplanProvider, (_, _) {});
     return Scaffold(
       appBar: AppBar(
         title: const Text('Study planner'),
@@ -88,6 +97,11 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     final days = view.days;
     final day = days.contains(_selected) ? _selected! : view.today;
     final sessions = view.sessionsOn(day);
+    final isReady =
+        view.needsReplan && ref.watch(plannerProposalProvider).value != null;
+    final nextStep = isReady
+        ? 'A new plan is ready. This plan stays until you accept it.'
+        : 'Generate a new plan to update it.';
     return ListView(
       padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
       children: [
@@ -98,10 +112,12 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         ),
         const SizedBox(height: StudyFlowSpacing.md),
         if (view.isOutOfDate)
-          const PlannerBanner(
+          PlannerBanner(
             'Your tasks or schedule changed after this plan was made. '
-            'Generate a new plan to update it.',
-          ),
+            '$nextStep',
+          )
+        else if (view.needsReplan)
+          PlannerBanner('You missed a study session. $nextStep'),
         Row(
           children: [
             for (final d in days)
@@ -123,9 +139,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         if (view.setup.canGeneratePlan)
           FilledButton.icon(
             key: const Key('plannerGenerate'),
-            onPressed: _generate,
+            onPressed: _review,
             icon: const Icon(Icons.auto_awesome_outlined),
-            label: const Text('Generate plan'),
+            label: Text(isReady ? 'Review new plan' : 'Generate plan'),
           )
         else
           FilledButton.icon(
@@ -157,6 +173,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   Widget _tile(PlannerView view, StudySession s) {
     final course = view.courses[s.courseId];
+    final conflict = ref.watch(invalidSessionsProvider).value?[s.id];
     return PlannerSessionTile(
       key: Key('plannerSession-${s.id}'),
       course: course,
@@ -165,8 +182,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         slotTimeLabel(view.localSlot(s)),
         '${course == null ? '' : '${courseLabel(course)} · '}'
             '${formatStudyMinutes(s.plannedMinutes)}',
+        ?conflict,
       ],
-      badge: sessionStatusLabel(view, s),
+      badge: conflict == null ? sessionStatusLabel(view, s) : 'Conflict',
       onTap: () => _open(SessionDetailsScreen(session: s)),
     );
   }

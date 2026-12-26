@@ -143,13 +143,16 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       ),
     );
     if (!mounted) return;
-    setState(() => _isSavingMove = false);
     if (!moved) {
       final error = ref.read(plannerProposalProvider).error;
       controller.reject(); // Shown here; do not leave it for S17.
-      setState(() => _moveError = plannerErrorMessage(error));
+      setState(() {
+        _isSavingMove = false;
+        _moveError = plannerErrorMessage(error);
+      });
       return;
     }
+    // _isSavingMove stays true while the screen closes.
     messenger.showSnackBar(const SnackBar(content: Text('Session moved.')));
     if (session.isPinned) {
       // The rest of the plan is proposed again around the moved pin.
@@ -191,7 +194,10 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             onRetry: () => retryPlannerView(ref),
           ),
           data: (detail) {
-            final session = detail.session;
+            // A move to another day leaves the watched day before the screen
+            // closes; the session is not gone.
+            final session =
+                detail.session ?? (_isSavingMove ? widget.session : null);
             if (session == null) {
               return const Center(
                 child: Text('This session is no longer available.'),
@@ -211,6 +217,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     final task = view.tasks[session.taskId];
     final course = view.courses[session.courseId];
     final slot = view.localSlot(session);
+    final conflict = ref.watch(invalidSessionsProvider).value?[session.id];
     final canStudy =
         session.status == SessionStatus.planned &&
         !view.isMissed(session) &&
@@ -268,6 +275,8 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             'This session was missed. Generate a new plan from the Planner to '
             'reschedule the work.',
           ),
+        if (conflict != null)
+          PlannerBanner('This session no longer fits your schedule. $conflict'),
         if (_isMoving)
           _moveCard(view, session, isSaving)
         else ...[

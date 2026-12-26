@@ -338,6 +338,7 @@ final class TwoAccounts {
     calendarClockProvider.overrideWithValue(FixedClock(isolationNow)),
     courseClockProvider.overrideWithValue(FixedClock(isolationNow)),
     taskClockProvider.overrideWithValue(FixedClock(isolationNow)),
+    plannerClockProvider.overrideWithValue(FixedClock(isolationNow)),
     plannerRepositoryProvider.overrideWith(
       (ref) => _Planner(_of(ref.watch(currentUidProvider))),
     ),

@@ -156,7 +156,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       );
       final snapshot = await _readSnapshot();
       _requireProposalRevisions(snapshot.state, proposal);
-      await _db.runTransaction((transaction) async {
+      await _transaction((transaction) async {
         // Firestore client transactions cannot query collections. The server
         // reads are protected by the revision document, read INSIDE the
         // transaction; any compliant concurrent mutation changes the revision
@@ -235,7 +235,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           throw const InvalidMoveException('Invalid session.');
         }
         final snapshot = await _readSnapshot();
-        await _db.runTransaction((transaction) async {
+        await _transaction((transaction) async {
           final current = _decodeState(await transaction.get(_state));
           _requireSameRevisions(current, snapshot.state);
           await _verifySessions(transaction, snapshot.sessions);

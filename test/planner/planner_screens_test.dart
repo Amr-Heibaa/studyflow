@@ -11,6 +11,7 @@ import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
+import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
 import 'package:studyflow/features/planner/domain/plan_diff.dart';
@@ -24,12 +25,14 @@ import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/settings/providers/settings_providers.dart';
 import 'package:studyflow/features/study_tracking/presentation/screens/focus_timer_screen.dart';
+import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 import '../models/calendar_fake_repositories.dart';
 import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
+import '../study_tracking/fake_study_log_repository.dart';
 
 /// Monday 2026-12-14 08:00 UTC = 10:00 in Cairo (UTC+2).
 final _now = DateTime.utc(2026, 12, 14, 8);
@@ -86,6 +89,12 @@ class _Planner implements PlannerProposalRepository {
   }
 
   Completer<void>? saving; // Holds accept and move until completed.
+  PlannerState state = const PlannerState(
+    planRevision: 1,
+    inputRevision: 1,
+    generatedFromInputRevision: 1,
+  );
+  DateTime generatedAt = _now;
   int generated = 0;
   int accepted = 0;
   TimeSlot? movedTo;
@@ -97,7 +106,7 @@ class _Planner implements PlannerProposalRepository {
       result: result,
       basedOnInputRevision: 1,
       basedOnPlanRevision: 1,
-      generatedAt: _now,
+      generatedAt: generatedAt,
     );
   }
 
@@ -143,22 +152,22 @@ class _Planner implements PlannerProposalRepository {
   }
 
   @override
-  Stream<PlannerState> watchPlannerState() => Stream.value(
-    const PlannerState(
-      planRevision: 1,
-      inputRevision: 1,
-      generatedFromInputRevision: 1,
-    ),
-  );
+  Stream<PlannerState> watchPlannerState() => Stream.value(state);
 
   @override
   Stream<List<StudySession>> watchSessions({
     required DateTime from,
     required DateTime to,
   }) => Stream.multi((controller) {
-    controller.add(sessions);
+    // Like Firestore, only sessions that start inside the window.
+    void add(List<StudySession> all) => controller.add([
+      for (final session in all)
+        if (!session.startAt.isBefore(from) && session.startAt.isBefore(to))
+          session,
+    ]);
+    add(sessions);
     final subscription = changes.stream.listen(
-      controller.add,
+      add,
       onError: controller.addError,
       onDone: controller.close,
     );
@@ -201,6 +210,8 @@ Future<void> _pump(
           FakeSettingsRepository(now: () => _now),
         ),
         availabilityRepositoryProvider.overrideWithValue(availability),
+        classRepositoryProvider.overrideWithValue(FakeClassRepository()),
+        studyLogRepositoryProvider.overrideWithValue(FakeStudyLogRepository()),
         courseRepositoryProvider.overrideWithValue(
           FakeCourseRepository(
             now: () => _now,
@@ -211,8 +222,11 @@ Future<void> _pump(
           FakeTaskRepository(
             now: () => _now,
             seed: [
-              buildAcademicTask(id: 't1')
-                  .copyWith(courseId: 'c1', title: 'Lab report'),
+              buildAcademicTask(id: 't1').copyWith(
+                courseId: 'c1',
+                title: 'Lab report',
+                deadline: _now.add(const Duration(days: 10)),
+              ),
             ],
           ),
         ),
@@ -431,6 +445,39 @@ void main() {
       expect(find.byType(SessionDetailsScreen), findsNothing);
     });
 
+    testWidgets('a move to another day never says the session is gone', (
+      tester,
+    ) async {
+      final gone = find.text('This session is no longer available.');
+      final planner = _Planner(sessions: [_session('s1')])
+        ..saving = Completer<void>();
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionMove');
+      await _tap(tester, 'moveDay-2026-12-16');
+      final save = find.byKey(const Key('moveSave'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pump();
+
+      // The stream can show the new day before the save returns.
+      planner.publish([_session('s1', day: 16, isPinned: true)]);
+      await tester.pump();
+      await tester.pump();
+      expect(gone, findsNothing);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      planner.saving!.complete();
+      while (tester.binding.hasScheduledFrame) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(gone, findsNothing); // Also while the screen closes.
+        if (find.byType(SessionDetailsScreen).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.byType(SessionDetailsScreen), findsNothing);
+    });
+
     testWidgets('moving a pinned session opens a new proposal', (tester) async {
       final planner = _Planner(sessions: [_session('s1', isPinned: true)]);
       await _pump(tester, planner);
@@ -561,6 +608,64 @@ void main() {
       expect(find.text('Missed'), findsOneWidget);
       expect(find.byKey(const Key('sessionMove')), findsNothing);
       expect(find.byKey(const Key('sessionStartTimer')), findsNothing);
+    });
+  });
+
+  group('SF-026 replanning', () {
+    const changed = PlannerState(
+      planRevision: 1,
+      inputRevision: 2,
+      generatedFromInputRevision: 1,
+    );
+
+    testWidgets('a ready proposal is offered, reviewed and can be rejected', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1')])..state = changed;
+      await _pump(tester, planner);
+      expect(planner.generated, 1);
+      expect(find.textContaining('A new plan is ready'), findsOneWidget);
+      expect(find.text('Review new plan'), findsOneWidget);
+      expect(find.byKey(const Key('plannerSession-s1')), findsOneWidget);
+
+      await _tap(tester, 'plannerGenerate');
+      expect(planner.generated, 1); // Opens the proposal that is waiting.
+      await _tap(tester, 'planReject');
+      expect(planner.generated, 1);
+      expect(planner.accepted, 0);
+      expect(find.text('Generate plan'), findsOneWidget);
+      expect(find.byKey(const Key('plannerSession-s1')), findsOneWidget);
+    });
+
+    testWidgets('an old waiting proposal is made again before the review', (
+      tester,
+    ) async {
+      final planner = _Planner()
+        ..state = changed
+        ..generatedAt = _now.subtract(const Duration(minutes: 2));
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerGenerate');
+      expect(planner.generated, 2);
+    });
+
+    testWidgets('a missed session offers a new plan', (tester) async {
+      final planner = _Planner(sessions: [_session('s1', utcHour: 6)]);
+      await _pump(tester, planner);
+      expect(find.textContaining('You missed a study session'), findsOneWidget);
+      expect(find.text('Review new plan'), findsOneWidget);
+    });
+
+    testWidgets('a session that no longer fits is flagged with its reason', (
+      tester,
+    ) async {
+      // 11:00 in Cairo; the student is only free from 16:00.
+      await _pump(tester, _Planner(sessions: [_session('s1', utcHour: 9)]));
+      expect(find.text('Conflict'), findsOneWidget);
+      await _tap(tester, 'plannerSession-s1');
+      expect(
+        find.textContaining('It is outside your available study time.'),
+        findsOneWidget,
+      );
     });
   });
 

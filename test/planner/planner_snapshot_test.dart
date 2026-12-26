@@ -47,6 +47,7 @@ void main() {
     List<StudySession> sessions = const [],
     List<TimetableClass> classes = const [],
     List<AvailabilityOverride> overrides = const [],
+    int remainingMinutes = 240,
   }) {
     final current = at ?? now;
     return PlannerSnapshot(
@@ -66,7 +67,7 @@ void main() {
           deadline: deadline ?? current.add(const Duration(days: 3)),
           priority: AcademicTaskPriority.high,
           estimatedMinutes: 240,
-          remainingMinutes: 240,
+          remainingMinutes: remainingMinutes,
           status: AcademicTaskStatus.pending,
           source: AcademicTaskSource.manual,
           createdAt: stamp,
@@ -403,4 +404,39 @@ void main() {
       );
     },
   );
+
+  test('SF-026 names the accepted sessions that no longer fit, and why', () {
+    final invalid = fixture(
+      sessions: [
+        session('past', now.subtract(const Duration(hours: 2))),
+        session('class', DateTime.utc(2026, 12, 14, 10)),
+        session('fits', DateTime.utc(2026, 12, 14, 12)),
+      ],
+      classes: [
+        TimetableClass(
+          id: 'new',
+          courseId: course.id,
+          dayOfWeek: DateTime.monday,
+          startMinute: 720, // 12:00-13:00 Cairo
+          endMinute: 780,
+          type: TimetableClassType.lecture,
+          createdAt: stamp,
+          updatedAt: stamp,
+        ),
+      ],
+    ).invalidSessions(now);
+    expect(invalid, {'class': 'It overlaps one of your classes.'});
+  });
+
+  test('SF-026 flags only the sessions beyond the remaining work', () {
+    final invalid = fixture(
+      remainingMinutes: 60,
+      sessions: [
+        session('third', DateTime.utc(2026, 12, 14, 14)),
+        session('first', DateTime.utc(2026, 12, 14, 10)),
+        session('second', DateTime.utc(2026, 12, 14, 12)),
+      ],
+    ).invalidSessions(now);
+    expect(invalid.keys, ['third']);
+  });
 }

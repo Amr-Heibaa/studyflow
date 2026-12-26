@@ -159,9 +159,15 @@ class _Planner implements PlannerProposalRepository {
     required DateTime from,
     required DateTime to,
   }) => Stream.multi((controller) {
-    controller.add(sessions);
+    // Like Firestore, only sessions that start inside the window.
+    void add(List<StudySession> all) => controller.add([
+      for (final session in all)
+        if (!session.startAt.isBefore(from) && session.startAt.isBefore(to))
+          session,
+    ]);
+    add(sessions);
     final subscription = changes.stream.listen(
-      controller.add,
+      add,
       onError: controller.addError,
       onDone: controller.close,
     );
@@ -435,6 +441,39 @@ void main() {
       await _backWhileSaving(tester, planner, 'moveSave');
 
       expect(planner.movedTo, isNotNull);
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.byType(SessionDetailsScreen), findsNothing);
+    });
+
+    testWidgets('a move to another day never says the session is gone', (
+      tester,
+    ) async {
+      final gone = find.text('This session is no longer available.');
+      final planner = _Planner(sessions: [_session('s1')])
+        ..saving = Completer<void>();
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionMove');
+      await _tap(tester, 'moveDay-2026-12-16');
+      final save = find.byKey(const Key('moveSave'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pump();
+
+      // The stream can show the new day before the save returns.
+      planner.publish([_session('s1', day: 16, isPinned: true)]);
+      await tester.pump();
+      await tester.pump();
+      expect(gone, findsNothing);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      planner.saving!.complete();
+      while (tester.binding.hasScheduledFrame) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(gone, findsNothing); // Also while the screen closes.
+        if (find.byType(SessionDetailsScreen).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
       expect(find.byType(PlannerScreen), findsOneWidget);
       expect(find.byType(SessionDetailsScreen), findsNothing);
     });

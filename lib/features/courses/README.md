@@ -20,15 +20,23 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - `presentation/screens/add_edit_course_screen.dart`: S08 validated form.
 - `presentation/screens/archived_courses_screen.dart`: S09 history/restore.
 
-Course details and derived progress remain SFP-35 (SF-031). Tests use repository
+- `presentation/screens/course_details_screen.dart`: S07 (SFP-35), opened from
+  S06 and S09. Shows the course, its progress, classes and tasks, and links to
+  S08, S11, S12 and S14. An archived course is read-only here.
+- `providers/course_details_provider.dart`: `courseDetailsProvider(courseId)`
+  combines the account's courses, tasks, classes and logs; retry with
+  `retryCourseDetails`.
+
+Tests use repository
 overrides or the local Firebase Emulator; widgets never use cloud data.
 
 ## SFP-35 progress handoff (D-040)
 
 The live Jira owner is M4 under D-S10 (the original backlog role may still show
 M2). Course task progress is completed eligible tasks divided by all eligible
-tasks. SFP-35 must define the eligible-task denominator and the empty-course
-result explicitly. Keep that completion ratio separate from estimated workload
+tasks. Eligible means every task of the course that is not deleted; a course
+without tasks has no percentage, not 0% (D-P19,
+`lib/features/statistics/domain/course_progress.dart`). Keep that completion ratio separate from estimated workload
 and from actual studied minutes, which come only from persisted
 `studyLogs.actualMinutes`; never derive actual time from
 `estimatedMinutes - remainingMinutes`.

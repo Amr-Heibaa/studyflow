@@ -14,10 +14,18 @@ import '../../providers/task_providers.dart';
 import '../widgets/task_labels.dart';
 
 class AddEditTaskScreen extends ConsumerStatefulWidget {
-  const AddEditTaskScreen({super.key, required this.timeZoneId, this.task});
+  const AddEditTaskScreen({
+    super.key,
+    required this.timeZoneId,
+    this.task,
+    this.initialCourseId,
+  });
 
   final String timeZoneId;
   final AcademicTask? task;
+
+  /// Course preselected for a new task (S07).
+  final String? initialCourseId;
 
   @override
   ConsumerState<AddEditTaskScreen> createState() => _AddEditTaskScreenState();
@@ -50,7 +58,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     _estimateController = TextEditingController(
       text: task?.estimatedMinutes.toString(),
     );
-    _courseId = task?.courseId;
+    _courseId = task?.courseId ?? widget.initialCourseId;
     _type = task?.type ?? AcademicTaskType.assignment;
     _priority = task?.priority ?? AcademicTaskPriority.medium;
     _status = task?.status ?? AcademicTaskStatus.pending;

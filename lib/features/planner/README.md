@@ -55,6 +55,19 @@ Regression commands: `flutter test test/planner` and, with the Auth/Firestore
 emulators running and an Android emulator connected,
 `flutter test integration_test/planner_repository_emulator_test.dart`.
 
+## Planner screens (SF-025 / SFP-29)
+
+| Piece | File | Notes |
+|---|---|---|
+| S16 Study planner | `presentation/screens/planner_screen.dart` | Planner tab: seven days from today in the profile time zone, day totals, "plan is out of date" notice, Generate. Without study time (`planningSetupProvider`) it links to S15 instead of generating |
+| S17 Review | `presentation/screens/plan_review_screen.dart` | Shows `plannerProposalProvider`: counts, warnings, Changes / Current / Suggested with reasons. Only Accept saves; Reject and Back drop the proposal. After a failed accept it reads the plan again and generates a new proposal |
+| S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16 and S13. Reschedules a future session (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal |
+| Comparison | `domain/plan_diff.dart` | Pure `diffPlans`: added / moved / removed / kept |
+| Screen data | `providers/planner_view_provider.dart` | `plannerViewProvider` derives `PlannerView` from the account-keyed streams (D-044) |
+
+Reasons are part of the proposal only (`StudySession` stores none), so S18 does
+not show them. Not here: automatic replanning (SF-026), session logging (SF-028).
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-9 (SF-005) — M4 Sayed Abdo — Define planner domain interfaces and test fixtures

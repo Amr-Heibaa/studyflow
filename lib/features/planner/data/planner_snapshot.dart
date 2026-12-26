@@ -226,6 +226,18 @@ final class PlannerSnapshot {
     final ongoing = ongoingSessions(now);
     for (var i = 0; i < candidates.length; i++) {
       final candidate = candidates[i];
+      // The engine keeps ongoing sessions free, so this one started during
+      // the student's review (D-048).
+      if (ongoing.any(
+        (s) =>
+            candidate.startAt.isBefore(s.endAt) &&
+            s.startAt.isBefore(candidate.endAt),
+      )) {
+        throw const StaleProposalException(
+          'This plan is no longer valid because a session in your current '
+          'plan has already started. Generate the plan again.',
+        );
+      }
       final reasons = _reasons(input, candidate, now, [
         ...ongoing,
         for (var j = 0; j < candidates.length; j++)

@@ -289,7 +289,7 @@ void main() {
       expect(plannedMinutes(oversized, 'essay'), 120);
     });
     // TC-12: planner_providers_test.dart and the emulator repository suite.
-    // The UI regression remains reserved for SF-025 (SFP-29).
+    // The UI regression is in planner_screens_test.dart (SF-025).
     test(
       'TC-13 timer finish recorded twice ⇒ one log',
       () {},
@@ -354,12 +354,25 @@ void main() {
       expect(dates, hasLength(7));
     });
 
-    test('time already gone today is not free', () {
-      expect(freeOn(evenings(now: dayAt(0, 18, 30)), 0), ['18:30–21:00']);
+    test('time already gone and the 5 review minutes are not free', () {
+      expect(freeOn(evenings(now: dayAt(0, 18, 30)), 0), ['18:35–21:00']);
       // A partly-gone minute counts as gone.
       final withSeconds = DateTime(2026, 12, 7, 18, 30, 20);
-      expect(freeOn(evenings(now: withSeconds), 0), ['18:31–21:00']);
+      expect(freeOn(evenings(now: withSeconds), 0), ['18:36–21:00']);
       expect(freeOn(evenings(now: dayAt(0, 18, 30)), 1), ['17:00–21:00']);
+    });
+
+    test('review minutes continue after midnight', () {
+      final input = PlanInput(
+        now: dayAt(0, 23, 57),
+        timeZone: 'Africa/Cairo',
+        tasks: const [],
+        weekly: WeeklyAvailability({
+          for (var day = 1; day <= 7; day++) day: [MinuteRange(0, 1440)],
+        }),
+      );
+      expect(freeOn(input, 0), isEmpty);
+      expect(freeOn(input, 1), ['00:02–24:00']);
     });
 
     test('overlapping availability is merged into sorted slots', () {
@@ -517,7 +530,7 @@ void main() {
       List<StudySession> pinned = const [],
       List<StudySession> ongoing = const [],
     }) => PlanInput(
-      now: DateTime.utc(2026, 12, 7, 10),
+      now: DateTime.utc(2026, 12, 7, 9, 55), // 10:00 minus the review time
       timeZone: 'Africa/Cairo',
       tasks: [
         task(

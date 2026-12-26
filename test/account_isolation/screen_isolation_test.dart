@@ -19,13 +19,16 @@ import 'package:studyflow/features/courses/presentation/screens/courses_screen.d
 import 'package:studyflow/features/onboarding/presentation/screens/first_time_setup_screen.dart';
 import 'package:studyflow/features/profile/presentation/screens/profile_screen.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
+import 'package:studyflow/features/settings/presentation/screens/settings_screen.dart';
+import 'package:studyflow/models/models.dart' show ThemePreference;
 
 import 'account_fixtures.dart';
 
 /// Text that only account A's data can produce: name, initials, email, zone,
-/// class location, course, weekly slot and date change.
+/// class location, course, weekly slot, date change and daily limit.
 final _onlyA = RegExp(
-  r'Amina|^AA$|amina\.a@|Africa/Nairobi|Hall A|A course|\b0?8:00|\b10:00.*11:00',
+  r'Amina|^AA$|amina\.a@|Africa/Nairobi|Hall A|A course|\b0?8:00|\b10:00.*11:00'
+  r'|2 h/day',
 );
 
 /// Whether the app already knows that A is no longer signed in.
@@ -85,6 +88,7 @@ final _screens = <String, Widget Function()>{
   'Profile': ProfileScreen.new,
   'Timetable': TimetableScreen.new,
   'Study availability': StudyAvailabilityScreen.new,
+  'Settings': SettingsScreen.new,
 };
 
 void main() {
@@ -212,6 +216,7 @@ void main() {
       'Could not load your availability.',
       '10:00',
     ),
+    ('Settings', SettingsScreen.new, 'Could not load your settings', '2 h/day'),
     ('Courses', CoursesScreen.new, null, 'A course'),
     ('Archived courses', ArchivedCoursesScreen.new, null, 'A course'),
   ]) {
@@ -308,6 +313,51 @@ void main() {
     );
     expect(navigator(), same(before));
     expect(find.text('Half typed'), findsOneWidget);
+  });
+
+  testWidgets('no frame shows A\'s dark theme once A is gone', (tester) async {
+    final accounts = await _open(tester);
+    accounts.a.theme = ThemePreference.dark;
+    accounts.a.deliver();
+    await _push(tester, const SettingsScreen());
+    await tester.pumpAndSettle();
+    Brightness brightness() =>
+        Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
+    expect(brightness(), Brightness.dark);
+    // An open sheet belongs to A as well.
+    await tester.tap(find.byKey(const Key('studyPreferences')));
+    await tester.pumpAndSettle();
+
+    accounts.b.mode = ReadMode.failing;
+    await accounts.signOut();
+    for (final next in [null, accounts.b]) {
+      if (next != null) await accounts.signIn(next);
+      await tester.pump();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(_aIsGone(tester), isTrue);
+        expect(brightness(), Brightness.light);
+        expect(find.byType(SettingsScreen), findsNothing);
+        expect(find.byType(BottomSheet), findsNothing);
+      }
+    }
+    await _watchFrames(tester, seconds: _retriesEnd);
+  });
+
+  testWidgets('a settings update of one account keeps the open screen', (
+    tester,
+  ) async {
+    final accounts = await _open(tester);
+    await _push(tester, const SettingsScreen());
+    final shell = tester.state(find.byType(AppShell, skipOffstage: false));
+    accounts.a.theme = ThemePreference.dark;
+    accounts.a.deliver();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(
+      tester.state(find.byType(AppShell, skipOffstage: false)),
+      same(shell),
+    );
   });
 
   testWidgets('an open profile edit does not carry over to B', (tester) async {

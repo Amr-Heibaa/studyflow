@@ -56,11 +56,11 @@ What the next tasks need:
 
 | Task | Requirement |
 |---|---|
-| SFP-27 (SF-023) settings, theme | Bind each settings save to one repository. A stored theme comes from `userSettingsProvider`; `themeModeProvider` must return to its default when the account changes |
+| SFP-27 (SF-023) settings, theme | **Done.** `themeModeProvider` (`lib/features/settings/providers/theme_providers.dart`) is derived from `userSettingsProvider` and the choice being saved; it is `system` while signed out, loading or unreadable. Saves use `editSettings` on one repository |
 | SFP-28 (SF-024) planner repository | `calendarSessionsProvider(window)` keeps its name, key and `AsyncValue<List<StudySession>>`, but must become a `Provider` over a family keyed by repository **and** window. A `StreamProvider` that only watches the repository would show A's sessions to B. Its override in `test/calendar/calendar_screen_test.dart` changes with it, and the calendar's Retry must invalidate the new family too. Implemented by SF-024: `studySessionsOf((repository: repository, window: window))` is shared by `studySessionsProvider(window)` and `calendarSessionsProvider(window)`; `plannerStateOf(repository)` backs `plannerStateProvider`. Retry invalidates those families. The calendar uses `combineAccountData`; generate, move and accept capture one repository and discard late results |
 | SFP-29 (SF-025) planner screens | Read `plannerAvailabilityInputProvider` as an `AsyncValue` (no `.future`). An unaccepted proposal is student data: keep it in a controller that watches `currentUidProvider`. Retry the source families |
 | SFP-30 (SF-026) replanning | A replan started for A must read and write through A's repositories only and drop its result after a switch |
-| SFP-31 (SF-027) study logs | Key log streams by repository. `StudyLogController` and `FocusTimerController` already bind a save to one account; keep that when the transaction repository replaces the in-memory one |
+| SFP-31 (SF-027) study logs | Key log streams by repository. `StudyLogController` and `FocusTimerController` already bind a save to one account; keep that when the transaction repository replaces the in-memory one. Implemented by SF-027: `studyLogsOf(repository)` backs `studyLogsProvider` (in `test/account_isolation/`); both controllers read `studyLogRepositoryProvider` before their first `await` and drop late results |
 | SFP-33 (SF-029) notifications | Scheduled reminders live outside Riverpod: cancel them at sign-out |
 | SFP-36, SFP-37 (SF-032, SF-033) statistics, dashboard | Derive with `combineAccountData` |
 | SFP-38 (SF-034) route integration | Keep routes inside the keyed `MaterialApp`. No `GlobalKey<NavigatorState>`, overlay or router that outlives it; one that does must be reset per uid |
@@ -101,7 +101,7 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 | TaskRepository | watchTasks, add, update, delete (soft), complete | SF-003 |
 | ClassRepository | watchClasses, add, update, delete | SF-004 |
 | AvailabilityRepository | watchAvailability, watchOverrides, updateWeekly, saveOverride, deleteOverride | SF-004 |
-| SettingsRepository | watchSettings, updateSettings | SF-004 |
+| SettingsRepository | watchSettings, updateSettings, editSettings (D-046) | SF-004, SF-023 |
 | PlannerRepository | watchSessions, acceptPlan, moveSession | SF-005 |
 | StudyLogRepository | watchLogs, recordStudySession | SF-006 |
 

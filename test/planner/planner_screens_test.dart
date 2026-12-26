@@ -405,6 +405,7 @@ void main() {
       );
       expect(timer.taskId, 't1');
       expect(timer.targetMinutes, 50);
+      expect(timer.remainingMinutes, buildAcademicTask().remainingMinutes);
     });
 
     testWidgets('a missed session cannot be moved or started', (tester) async {

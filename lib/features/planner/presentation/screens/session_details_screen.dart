@@ -189,6 +189,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
                     taskTitle: task.title,
                     courseName: course?.name,
                     targetMinutes: _session.plannedMinutes,
+                    remainingMinutes: task.remainingMinutes,
                   ),
                 ),
               ),

@@ -89,6 +89,17 @@ void main() {
       expect(repository.value.theme, ThemePreference.dark);
       expect(repository.value.dailyLimitMinutes, 180);
     });
+
+    test('editSettings changes the latest stored value (D-046)', () async {
+      final read = repository.value;
+      await repository.updateSettings(read.copyWith(dailyLimitMinutes: 180));
+      await repository.editSettings(
+        (current) => current.copyWith(theme: ThemePreference.dark),
+      );
+      expect(repository.value.dailyLimitMinutes, 180);
+      expect(repository.value.theme, ThemePreference.dark);
+      expect(repository.inputRevision, 1, reason: 'the theme is not planning');
+    });
   });
 
   group('FakeAvailabilityRepository', () {

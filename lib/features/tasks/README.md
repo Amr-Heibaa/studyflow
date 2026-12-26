@@ -21,6 +21,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   can only be edited by moving it to an active course; delete and complete
   remain available.
 - `taskRepositoryProvider` is owned by SFP-17; SFP-16 does not add a provider.
+- `tasksProvider` shows the current account's `tasksOf` stream; invalidate
+  `tasksOf` to retry (SFP-48).
 
 ## Implemented presentation layer (SFP-17)
 

@@ -29,7 +29,8 @@ List<String> validateSession(
   if (!horizonDates(input).contains(date)) {
     reasons.add('Pick a time within the next 7 days.');
   }
-  if (LocalDate.fromDateTime(slot.end) != date) {
+  final endMinute = exclusiveEndMinute(date, slot.end);
+  if (endMinute == null || endMinute <= minuteOfDay(slot.start)) {
     reasons.add('A session must end on the same day it starts.');
     return reasons; // the checks below work within one day
   }
@@ -37,7 +38,7 @@ List<String> validateSession(
     reasons.add('The session ends after the task deadline.');
   }
 
-  final range = MinuteRange(minuteOfDay(slot.start), minuteOfDay(slot.end));
+  final range = MinuteRange(minuteOfDay(slot.start), endMinute);
   for (final c in input.classes) {
     if (c.dayOfWeek == date.isoWeekday && c.time.overlaps(range)) {
       reasons.add('It overlaps one of your classes.');
@@ -57,7 +58,11 @@ List<String> validateSession(
       .where((s) => LocalDate.fromDateTime(s.startAt) == date)
       .toList();
   final breakGap = Duration(minutes: input.prefs.breakMinutes);
-  for (final other in sameDay) {
+  final ongoingIds = input.ongoing.map((s) => s.id).toSet();
+  for (final other in otherSessions.where(
+    (s) =>
+        LocalDate.fromDateTime(s.startAt) == date || ongoingIds.contains(s.id),
+  )) {
     final otherSlot = TimeSlot(other.startAt, other.endAt);
     if (otherSlot.overlaps(slot)) {
       reasons.add('It overlaps another study session.');

@@ -2,7 +2,7 @@
 
 | File | Role |
 |---|---|
-| `studyflow_app.dart` | `StudyFlowApp`: `MaterialApp` with `AppTheme.light()/dark()`, `themeModeProvider`, home = `AuthGate`. `main.dart` runs `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase init in `main.dart` only |
+| `studyflow_app.dart` | `StudyFlowApp`: `MaterialApp` with `AppTheme.light()/dark()`, `themeModeProvider` (`lib/features/settings/`, SF-023), home = `AuthGate`. `main.dart` runs `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase init in `main.dart` only |
 | `auth_gate.dart` | `authStatusProvider` (`unknown` / `signedOut` / `needsSetup` / `signedIn`) → splash (S01), auth flow (S02–S03), first-time setup (S04, SF-010) or `AppShell`. Derived from `authStateProvider` + `accountSetupProvider` (SF-009); a failed account setup shows a retry screen. Also starts the clean-up of abandoned scan images (`scanImageCleanupProvider`, SF-020) |
 | `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home |
 | `shell_destinations.dart` | `ShellTab` enum, `shellDestinationsProvider` (the 5 tab root screens), `shellTabProvider` (selected tab) |
@@ -27,7 +27,8 @@ In the PR that delivers your tab's root screen, change **only** your entry's `bu
 ## Authentication seam
 - `authStatusProvider` is the **only** thing navigation reads. Since SF-009 it maps `AuthRepository.watchAuthState()` and reports `signedIn` only after the account's profile, settings and planner-state documents are confirmed. Since SF-010 a student whose profile has `onboardingCompleted == false` gets `needsSetup` (`firstTimeSetupProvider`, `lib/features/onboarding/providers/`); a missing or unreadable profile never blocks the tabs.
 - The SF-007 development preview switch is **removed**; sign in with a synthetic account on the Firebase Emulator instead.
-- **User-scoped state:** any provider holding one student's data or UI state must `ref.watch(currentUidProvider)` (directly or through its repository provider) so it is rebuilt when the account changes. `shellTabProvider` does this.
-- Log out lives on Profile (S24). Placeholder and Calendar app bars show `ProfileButton` (`lib/features/profile/presentation/widgets/profile_button.dart`, initials avatar → `ProfileScreen`). Tests that pump the whole app get an in-memory profile per account from `pumpStudyFlowApp` (`setupCompleted`, `profiles`).
+- **User-scoped state (SFP-48):** UI state and controllers `ref.watch(currentUidProvider)` (`shellTabProvider` does this). Stored data from a stream or future needs more, because a rebuilt provider keeps its previous value while loading and after an error: use `watchAccountData` (`lib/core/utils/account_data.dart`, see `docs/ARCHITECTURE.md`).
+- `StudyFlowApp` keys `MaterialApp` by the uid, so every account gets a new navigator: pushed screens, dialogs and typed input never outlive their session. A `GlobalKey`, overlay or static variable outside `MaterialApp` would escape this; do not keep student data there.
+- Log out lives on Profile (S24) and Settings (S25). Placeholder and Calendar app bars show `ProfileButton` (`lib/features/profile/presentation/widgets/profile_button.dart`, initials avatar → `ProfileScreen`). Tests that pump the whole app get an in-memory profile per account from `pumpStudyFlowApp` (`setupCompleted`, `profiles`).
 - Widget tests use `FakeAuthRepository` (`test/auth/fake_auth_repository.dart`; `pumpStudyFlowApp(tester, auth: ...)`) or override the status:
   `ProviderScope(overrides: [authStatusProvider.overrideWithValue(AuthStatus.signedIn)], child: const StudyFlowApp())`.

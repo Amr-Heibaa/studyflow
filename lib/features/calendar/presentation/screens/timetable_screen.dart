@@ -82,7 +82,7 @@ class TimetableScreen extends ConsumerWidget {
         AsyncValue(hasError: true) => ErrorView(
           title: 'Could not load your timetable',
           message: timetableErrorMessage,
-          onRetry: () => ref.invalidate(timetableClassesProvider),
+          onRetry: () => ref.invalidate(timetableClassesOf),
         ),
         _ => const LoadingView(),
       },

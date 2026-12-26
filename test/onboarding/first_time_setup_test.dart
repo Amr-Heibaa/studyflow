@@ -44,6 +44,11 @@ final class _CountingSettings implements SettingsRepository {
     updates++;
     return _inner.updateSettings(settings);
   }
+
+  @override
+  Future<void> editSettings(
+    UserSettings Function(UserSettings current) change,
+  ) => updateSettings(change(value));
 }
 
 /// Fails the course adds listed in [failOn] (1-based call numbers).

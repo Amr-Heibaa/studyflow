@@ -28,7 +28,7 @@ abstract final class AppTheme {
           primary: StudyFlowPalette.primary,
           onPrimary: Colors.white,
           tertiary: StudyFlowPalette.success,
-          // Text-safe: the urgent fill reaches only 3.6:1 here (D-045).
+          // Text-safe: the urgent fill reaches only 3.6:1 here (D-047).
           error: StudyFlowPalette.urgentText,
           surface: StudyFlowPalette.backgroundLight,
           onSurface: StudyFlowPalette.textPrimary,

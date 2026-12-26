@@ -129,7 +129,7 @@ class _WeeklyAvailabilityTabState extends ConsumerState<WeeklyAvailabilityTab>
           loading: () => const LoadingView(label: 'Loading availability…'),
           error: (_, _) => ErrorView(
             message: 'Could not load your availability.',
-            onRetry: () => ref.invalidate(weeklyAvailabilityProvider),
+            onRetry: () => ref.invalidate(weeklyAvailabilityOf),
           ),
           data: (stored) {
             _adopt(stored);
@@ -304,7 +304,7 @@ class OverridesTab extends ConsumerWidget {
           loading: () => const LoadingView(label: 'Loading date changes…'),
           error: (_, _) => ErrorView(
             message: 'Could not load your date changes.',
-            onRetry: () => ref.invalidate(upcomingOverridesProvider),
+            onRetry: () => ref.invalidate(availabilityOverridesOf),
           ),
           data: (overrides) => overrides.isEmpty
               ? EmptyStateView(

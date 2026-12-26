@@ -372,7 +372,7 @@ void main() {
       container.listen(timetableClassesProvider, (_, _) {});
       container.listen(activeCourseIdsProvider, (_, _) {});
       container.listen(coursesProvider, (_, _) {});
-      await container.read(coursesProvider.future);
+      await pumpEventQueue();
 
       final controller = container.read(timetableControllerProvider.notifier);
       final clash = buildTimetableClass(
@@ -404,9 +404,9 @@ void main() {
       final container = ProviderContainer(overrides: env.overrides);
       addTearDown(container.dispose);
       container.listen(plannerClassSlotsProvider, (_, _) {});
-      await container.read(timetableClassesProvider.future);
+      await pumpEventQueue();
       container.listen(coursesProvider, (_, _) {});
-      await container.read(coursesProvider.future);
+      await pumpEventQueue();
 
       List<String> ids() => [
         for (final s in container.read(plannerClassSlotsProvider).value!) s.id,

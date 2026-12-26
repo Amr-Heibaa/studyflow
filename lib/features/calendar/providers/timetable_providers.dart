@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../models/timetable_class.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../courses/providers/course_providers.dart';
@@ -24,10 +25,21 @@ final classRepositoryProvider = Provider<ClassRepository>((ref) {
   );
 });
 
+/// One account's classes (SFP-48). Invalidate it to retry a read.
+final timetableClassesOf = StreamProvider.autoDispose
+    .family<List<TimetableClass>, ClassRepository>(
+      (ref, repository) => repository.watchClasses(),
+    );
+
 /// Every stored class, in weekday/start order (archived courses included).
-final timetableClassesProvider = StreamProvider<List<TimetableClass>>(
-  (ref) => ref.watch(classRepositoryProvider).watchClasses(),
-);
+final timetableClassesProvider =
+    Provider.autoDispose<AsyncValue<List<TimetableClass>>>(
+      (ref) => watchAccountData(
+        ref,
+        classRepositoryProvider,
+        timetableClassesOf.call,
+      ),
+    );
 
 /// IDs of the student's active courses, or null while they cannot be read
 /// (then nothing is filtered out).
@@ -70,7 +82,11 @@ final timetableControllerProvider =
 /// written even if the form's view was stale.
 class TimetableController extends Notifier<AsyncValue<void>> {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(currentUidProvider);
+    lastConflict = null;
+    return const AsyncData(null);
+  }
 
   /// The overlapping class found by the last [save], if any.
   TimetableClass? lastConflict;
@@ -82,8 +98,13 @@ class TimetableController extends Notifier<AsyncValue<void>> {
     if (state.isLoading) return ClassSaveResult.failed;
     state = const AsyncLoading();
     lastConflict = null;
+    final ref = this.ref; // Unmounted once the account changes.
     try {
-      final stored = await ref.read(timetableClassesProvider.future);
+      final repository = ref.read(classRepositoryProvider);
+      final stored = await readAccountData(
+        ref,
+        timetableClassesOf(repository).future,
+      );
       final clash = findClassConflict(
         timetableClass,
         stored,
@@ -94,7 +115,6 @@ class TimetableController extends Notifier<AsyncValue<void>> {
         if (ref.mounted) state = const AsyncData(null);
         return ClassSaveResult.conflict;
       }
-      final repository = ref.read(classRepositoryProvider);
       await (isNew
           ? repository.add(timetableClass)
           : repository.update(timetableClass));
@@ -109,6 +129,7 @@ class TimetableController extends Notifier<AsyncValue<void>> {
   Future<bool> delete(String classId) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       await ref.read(classRepositoryProvider).delete(classId);
       if (ref.mounted) state = const AsyncData(null);

@@ -24,7 +24,7 @@ studied time.
 | Pure timer | `domain/focus_timer.dart` | Elapsed time is read from the injected clock, never counted from ticks, so backgrounding or rebuilds lose nothing; a backwards clock never gives negative time |
 | Manual form rules | `domain/manual_log_input.dart` | Course and task required; whole minutes 1–600; dated today … 6 days ago (`studiedAt = now − days`, never in the future) |
 | Providers | `providers/study_tracking_providers.dart` | `studyTrackingClockProvider`, `studyLogIdGeneratorProvider`, `studyLogRepositoryProvider`, `studyLogControllerProvider` (S22), `focusTimerControllerProvider(FocusTimerTarget)` (S21) |
-| Temporary repository | `data/in_memory_study_log_repository.dart` | "Mock log repository initially": logs live in memory and change no task. **SF-027 replaces the body of `studyLogRepositoryProvider`**; screens and controllers stay the same |
+| Temporary repository | `data/in_memory_study_log_repository.dart` | "Mock log repository initially": logs live in memory and change no task. **SF-027 replaces the body of `studyLogRepositoryProvider`**; log streams it adds must follow the account rule in `docs/ARCHITECTURE.md` (SFP-48); screens and controllers stay the same |
 | S21 Focus Timer | `presentation/screens/focus_timer_screen.dart` | `FocusTimerScreen(taskId, courseId, taskTitle, courseName?, targetMinutes)`; Start / Pause / Resume / Finish; Finish asks to confirm; leaving with unsaved time asks to discard |
 | S22 Manual Study Log | `presentation/screens/manual_study_log_screen.dart` | `ManualStudyLogScreen(initialCourseId?, initialTaskId?, initialMinutes?)`; pops `true` after a save |
 

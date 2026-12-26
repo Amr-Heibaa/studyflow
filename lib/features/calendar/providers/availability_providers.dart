@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../core/utils/clock.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
@@ -36,21 +37,63 @@ final availabilityRepositoryProvider = Provider<AvailabilityRepository>((ref) {
   );
 });
 
+/// One account's weekly schedule (SFP-48). Invalidate it to retry a read.
+final weeklyAvailabilityOf = StreamProvider.autoDispose
+    .family<StudyAvailability, AvailabilityRepository>(
+      (ref, repository) => repository.watchAvailability(),
+    );
+
 /// The weekly schedule (empty for a new account).
-final weeklyAvailabilityProvider = StreamProvider<StudyAvailability>(
-  (ref) => ref.watch(availabilityRepositoryProvider).watchAvailability(),
+final weeklyAvailabilityProvider =
+    Provider.autoDispose<AsyncValue<StudyAvailability>>(
+      (ref) => watchAccountData(
+        ref,
+        availabilityRepositoryProvider,
+        weeklyAvailabilityOf.call,
+      ),
+    );
+
+/// One account's date changes with `from <= date < until`.
+typedef OverridesQuery = ({
+  AvailabilityRepository repository,
+  LocalDate from,
+  LocalDate until,
+});
+
+/// One account's date changes (SFP-48), shared by the availability screen,
+/// the calendar and the planner. Invalidate it to retry a read.
+final availabilityOverridesOf = StreamProvider.autoDispose
+    .family<List<AvailabilityOverride>, OverridesQuery>(
+      (ref, query) =>
+          query.repository.watchOverrides(from: query.from, until: query.until),
+    );
+
+/// The signed-in student's date changes with `from <= date < until`.
+AsyncValue<List<AvailabilityOverride>> watchAccountOverrides(
+  Ref ref, {
+  required LocalDate from,
+  required LocalDate until,
+}) => watchAccountData(
+  ref,
+  availabilityRepositoryProvider,
+  (repository) => availabilityOverridesOf((
+    repository: repository,
+    from: from,
+    until: until,
+  )),
 );
 
 /// Overrides from today up to [overrideWindowDays] ahead, ordered by date.
 /// Past overrides are kept in Firestore but no longer shown.
-final upcomingOverridesProvider = StreamProvider<List<AvailabilityOverride>>((
-  ref,
-) {
-  final today = ref.watch(calendarTodayProvider);
-  return ref
-      .watch(availabilityRepositoryProvider)
-      .watchOverrides(from: today, until: today.addDays(overrideWindowDays));
-});
+final upcomingOverridesProvider =
+    Provider.autoDispose<AsyncValue<List<AvailabilityOverride>>>((ref) {
+      final today = ref.watch(calendarTodayProvider);
+      return watchAccountOverrides(
+        ref,
+        from: today,
+        until: today.addDays(overrideWindowDays),
+      );
+    });
 
 /// Saves from the availability screen (S15). State is `AsyncLoading` while a
 /// write runs and `AsyncError` (safe message via [availabilityErrorMessage])
@@ -62,7 +105,10 @@ final availabilityControllerProvider =
 
 class AvailabilityController extends Notifier<AsyncValue<void>> {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(currentUidProvider);
+    return const AsyncData(null);
+  }
 
   AvailabilityRepository get _repository =>
       ref.read(availabilityRepositoryProvider);
@@ -79,6 +125,7 @@ class AvailabilityController extends Notifier<AsyncValue<void>> {
   Future<bool> _run(Future<void> Function() action) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       await action();
       if (ref.mounted) state = const AsyncData(null);

@@ -5,12 +5,12 @@ import 'package:studyflow/app/app_shell.dart';
 import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
-import 'package:studyflow/core/theme/theme_mode_provider.dart';
 import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
+import 'package:studyflow/features/settings/providers/theme_providers.dart';
 import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart';
 
 import '../auth/fake_auth_repository.dart';
@@ -173,12 +173,10 @@ void main() {
       testWidgets('shell meets tap-target, label and contrast guidelines '
           '(${mode.name})', (tester) async {
         final handle = tester.ensureSemantics();
-        await pumpStudyFlowApp(tester, overrides: signedIn);
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(AppShell)),
+        await pumpStudyFlowApp(
+          tester,
+          overrides: [...signedIn, themeModeProvider.overrideWithValue(mode)],
         );
-        container.read(themeModeProvider.notifier).setMode(mode);
-        await tester.pumpAndSettle();
 
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -190,12 +188,10 @@ void main() {
         tester,
       ) async {
         final handle = tester.ensureSemantics();
-        await pumpStudyFlowApp(tester);
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(AuthFlowScreen)),
+        await pumpStudyFlowApp(
+          tester,
+          overrides: [themeModeProvider.overrideWithValue(mode)],
         );
-        container.read(themeModeProvider.notifier).setMode(mode);
-        await tester.pumpAndSettle();
 
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

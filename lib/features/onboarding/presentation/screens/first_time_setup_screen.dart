@@ -170,7 +170,8 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
   Future<bool> _leave(String message) async {
     final messenger = ScaffoldMessenger.of(context);
     final done = await _controller.complete();
-    if (done) {
+    // Gone when the account changed meanwhile (SFP-48).
+    if (done && messenger.mounted) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
@@ -347,7 +348,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your profile',
               message: profileErrorMessage,
-              onRetry: () => ref.invalidate(studentProfileProvider),
+              onRetry: () => ref.invalidate(studentProfileOf),
             )
           : const LoadingView();
     }
@@ -510,7 +511,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your availability',
               message: availabilityErrorMessage,
-              onRetry: () => ref.invalidate(weeklyAvailabilityProvider),
+              onRetry: () => ref.invalidate(weeklyAvailabilityOf),
             )
           : const LoadingView();
     }
@@ -572,14 +573,14 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           ? ErrorView(
               title: 'Could not load your preferences',
               message: setupErrorMessage,
-              onRetry: () => ref.invalidate(userSettingsProvider),
+              onRetry: () => ref.invalidate(userSettingsOf),
             )
           : const LoadingView();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ChoiceGroup(
+        MinuteChoiceGroup(
           label: 'Focus session length',
           keyPrefix: 'sessionChip',
           choices: SetupDefaults.choicesWith(
@@ -590,7 +591,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           format: (m) => '$m min',
           onSelected: _saving ? null : (m) => setState(() => _session = m),
         ),
-        _ChoiceGroup(
+        MinuteChoiceGroup(
           label: 'Break between sessions',
           keyPrefix: 'breakChip',
           choices: SetupDefaults.choicesWith(
@@ -601,7 +602,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
           format: (m) => '$m min',
           onSelected: _saving ? null : (m) => setState(() => _break = m),
         ),
-        _ChoiceGroup(
+        MinuteChoiceGroup(
           label: 'Daily study limit',
           keyPrefix: 'limitChip',
           choices: SetupDefaults.choicesWith(
@@ -673,53 +674,6 @@ class _CourseRow extends StatelessWidget {
         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: code.isEmpty ? null : Text(code),
         trailing: trailing,
-      ),
-    );
-  }
-}
-
-class _ChoiceGroup extends StatelessWidget {
-  const _ChoiceGroup({
-    required this.label,
-    required this.keyPrefix,
-    required this.choices,
-    required this.selected,
-    required this.format,
-    required this.onSelected,
-  });
-
-  final String label;
-  final String keyPrefix;
-  final List<int> choices;
-  final int selected;
-  final String Function(int minutes) format;
-  final ValueChanged<int>? onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: StudyFlowSpacing.sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: StudyFlowSpacing.sm),
-          Wrap(
-            spacing: StudyFlowSpacing.sm,
-            runSpacing: StudyFlowSpacing.sm,
-            children: [
-              for (final minutes in choices)
-                ChoiceChip(
-                  key: Key('$keyPrefix-$minutes'),
-                  label: Text(format(minutes)),
-                  selected: minutes == selected,
-                  onSelected: onSelected == null
-                      ? null
-                      : (_) => onSelected!(minutes),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }

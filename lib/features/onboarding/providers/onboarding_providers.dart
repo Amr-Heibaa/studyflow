@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/account_data.dart';
 import '../../../models/academic_enums.dart';
 import '../../../models/student_profile.dart';
 import '../../../models/study_availability.dart';
@@ -9,6 +10,7 @@ import '../../courses/data/course_repository_failure.dart';
 import '../../courses/domain/course_form_input.dart';
 import '../../courses/providers/course_providers.dart';
 import '../../planner/presentation/planner_availability_input.dart';
+import '../../profile/data/student_repository.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../domain/setup_defaults.dart';
@@ -40,11 +42,18 @@ final firstTimeSetupProvider = Provider<FirstTimeSetup>((ref) {
 
 /// Whether plan generation has what it needs (SF-010). Only the planner
 /// (SF-025) should consult it; skipping setup blocks nothing else.
-final planningSetupProvider = FutureProvider<PlanningSetupStatus>((ref) async {
-  final weekly = await ref.watch(weeklyAvailabilityProvider.future);
-  final overrides = await ref.watch(plannerHorizonOverridesProvider.future);
-  return PlanningSetupStatus.evaluate(weekly: weekly, overrides: overrides);
-});
+final planningSetupProvider =
+    Provider.autoDispose<AsyncValue<PlanningSetupStatus>>((ref) {
+      final weekly = ref.watch(weeklyAvailabilityProvider);
+      final overrides = ref.watch(plannerHorizonOverridesProvider);
+      return combineAccountData(
+        [weekly, overrides],
+        () => PlanningSetupStatus.evaluate(
+          weekly: weekly.requireValue,
+          overrides: overrides.requireValue,
+        ),
+      );
+    });
 
 /// Safe message for a failed setup step.
 const setupErrorMessage =
@@ -77,14 +86,18 @@ final onboardingControllerProvider =
 /// earlier are never overwritten with defaults.
 class OnboardingController extends Notifier<AsyncValue<void>> {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(currentUidProvider);
+    return const AsyncData(null);
+  }
 
   /// Step 1: name and optional university (blank = not set).
   Future<bool> saveAbout({
     required String fullName,
     required String? university,
   }) => _run(() async {
-    final current = await _profile();
+    final repository = ref.read(studentRepositoryProvider);
+    final current = await _profile(repository);
     final trimmed = university?.trim();
     final next = current.copyWith(
       fullName: fullName.trim(),
@@ -94,7 +107,7 @@ class OnboardingController extends Notifier<AsyncValue<void>> {
         next.university == current.university) {
       return;
     }
-    await ref.read(studentRepositoryProvider).updateProfile(next);
+    await repository.updateProfile(next);
   });
 
   /// Step 2: adds [drafts] one by one and reports each saved ID through
@@ -128,12 +141,16 @@ class OnboardingController extends Notifier<AsyncValue<void>> {
 
   /// Step 3: saves the weekly days when they differ from the stored ones.
   Future<bool> saveWeekly(StudyAvailability next) => _run(() async {
-    final current = await ref.read(weeklyAvailabilityProvider.future);
+    final repository = ref.read(availabilityRepositoryProvider);
+    final current = await readAccountData(
+      ref,
+      weeklyAvailabilityOf(repository).future,
+    );
     final unchanged = [
       for (var day = DateTime.monday; day <= DateTime.sunday; day++) day,
     ].every((day) => _sameSlots(current, next, day));
     if (unchanged) return;
-    await ref.read(availabilityRepositoryProvider).updateWeekly(next);
+    await repository.updateWeekly(next);
   });
 
   /// Step 4: saves session, break and daily limit when they changed. Theme
@@ -143,35 +160,39 @@ class OnboardingController extends Notifier<AsyncValue<void>> {
     required int breakMinutes,
     required int dailyLimitMinutes,
   }) => _run(() async {
-    final current = await ref.read(userSettingsProvider.future);
+    final repository = ref.read(settingsRepositoryProvider);
+    final current = await readAccountData(
+      ref,
+      userSettingsOf(repository).future,
+    );
     if (current.sessionMinutes == sessionMinutes &&
         current.breakMinutes == breakMinutes &&
         current.dailyLimitMinutes == dailyLimitMinutes) {
       return;
     }
-    await ref
-        .read(settingsRepositoryProvider)
-        .updateSettings(
-          current.copyWith(
-            sessionMinutes: sessionMinutes,
-            breakMinutes: breakMinutes,
-            dailyLimitMinutes: dailyLimitMinutes,
-          ),
-        );
+    await repository.updateSettings(
+      current.copyWith(
+        sessionMinutes: sessionMinutes,
+        breakMinutes: breakMinutes,
+        dailyLimitMinutes: dailyLimitMinutes,
+      ),
+    );
   });
 
   /// Finish or skip: sets `onboardingCompleted` and nothing else, so the
   /// gate opens the tab shell and setup is not shown again.
   Future<bool> complete() => _run(() async {
-    final current = await _profile();
+    final repository = ref.read(studentRepositoryProvider);
+    final current = await _profile(repository);
     if (current.onboardingCompleted) return;
-    await ref
-        .read(studentRepositoryProvider)
-        .updateProfile(current.copyWith(onboardingCompleted: true));
+    await repository.updateProfile(current.copyWith(onboardingCompleted: true));
   });
 
-  Future<StudentProfile> _profile() async {
-    final profile = await ref.read(studentProfileProvider.future);
+  Future<StudentProfile> _profile(StudentRepository repository) async {
+    final profile = await readAccountData(
+      ref,
+      studentProfileOf(repository).future,
+    );
     if (profile == null) throw StateError('Student profile does not exist.');
     return profile;
   }
@@ -179,6 +200,7 @@ class OnboardingController extends Notifier<AsyncValue<void>> {
   Future<bool> _run(Future<void> Function() action) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       await action();
       if (ref.mounted) state = const AsyncData(null);

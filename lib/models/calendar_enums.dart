@@ -3,8 +3,8 @@ enum TimetableClassType { lecture, tutorial, lab }
 
 /// Stored theme choice (`settings/main.theme`).
 ///
-/// Pure Dart counterpart of Flutter's `ThemeMode`; the settings feature
-/// (SF-023) maps it to `themeModeProvider`.
+/// Pure Dart counterpart of Flutter's `ThemeMode`; `themeModeProvider` in the
+/// settings feature (SF-023) maps it.
 enum ThemePreference { light, dark, system }
 
 /// Reminder kinds the student can switch on or off

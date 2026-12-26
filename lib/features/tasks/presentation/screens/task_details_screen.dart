@@ -33,7 +33,7 @@ class TaskDetailsScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('Task details')),
         body: ErrorView(
           message: taskErrorMessage(error),
-          onRetry: () => ref.invalidate(tasksProvider),
+          onRetry: () => ref.invalidate(tasksOf),
         ),
       ),
       data: (items) {

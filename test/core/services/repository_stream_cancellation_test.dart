@@ -17,6 +17,7 @@ import 'package:studyflow/features/calendar/data/firebase_class_repository.dart'
 import 'package:studyflow/features/courses/data/course_repository_failure.dart';
 import 'package:studyflow/features/courses/data/firebase_course_repository.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
 import 'package:studyflow/features/profile/data/firebase_student_repository.dart';
 import 'package:studyflow/features/settings/data/firebase_settings_repository.dart';
 import 'package:studyflow/features/study_tracking/data/in_memory_study_log_repository.dart';
@@ -72,6 +73,13 @@ final _watchMethods = <String, Stream<Object?> Function(FakeFirestore)>{
         from: LocalDate(2026, 12, 21),
         until: LocalDate(2026, 12, 28),
       ),
+  'planner sessions': (db) =>
+      FirebasePlannerRepository(firestore: db, uid: _uid).watchSessions(
+        from: DateTime.utc(2026, 12, 21),
+        to: DateTime.utc(2026, 12, 28),
+      ),
+  'planner state': (db) =>
+      FirebasePlannerRepository(firestore: db, uid: _uid).watchPlannerState(),
   'settings': (db) =>
       FirebaseSettingsRepository(firestore: db, uid: _uid).watchSettings(),
 };

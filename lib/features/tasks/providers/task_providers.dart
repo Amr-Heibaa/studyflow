@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../core/utils/clock.dart';
 import '../../../models/academic_enums.dart';
 import '../../../models/academic_task.dart';
@@ -45,16 +46,20 @@ final taskRepositoryProvider = Provider<TaskRepository>((ref) {
   return ref.watch(taskRepositoryFactoryProvider)(uid);
 });
 
-final tasksProvider = StreamProvider.autoDispose<List<AcademicTask>>(
-  (ref) => ref.watch(taskRepositoryProvider).watchTasks(),
-  retry: _noRetry,
+/// One account's tasks (SFP-48). Invalidate it to retry a read.
+final tasksOf = StreamProvider.autoDispose
+    .family<List<AcademicTask>, TaskRepository>(
+      (ref, repository) => repository.watchTasks(),
+      retry: _noRetry,
+    );
+
+final tasksProvider = Provider.autoDispose<AsyncValue<List<AcademicTask>>>(
+  (ref) => watchAccountData(ref, taskRepositoryProvider, tasksOf.call),
 );
 
 /// Includes archived courses so old active tasks keep their course name.
-final taskCoursesProvider = StreamProvider.autoDispose<List<Course>>(
-  (ref) =>
-      ref.watch(courseRepositoryProvider).watchCourses(includeArchived: true),
-  retry: _noRetry,
+final taskCoursesProvider = Provider.autoDispose<AsyncValue<List<Course>>>(
+  (ref) => watchAccountData(ref, courseRepositoryProvider, allCoursesOf.call),
 );
 
 final taskByIdProvider = Provider.autoDispose.family<AcademicTask?, String>((
@@ -188,6 +193,7 @@ class TaskController extends Notifier<AsyncValue<void>> {
       );
     }
     state = const AsyncLoading();
+    final ref = this.ref; // Unmounted once the account changes.
     try {
       await action();
       if (ref.mounted) state = const AsyncData(null);

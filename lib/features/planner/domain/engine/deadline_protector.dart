@@ -99,10 +99,11 @@ class _Capacity {
   /// plus a [breakMinutes] buffer after it. Returns the minutes taken.
   int take(DateTime deadline, int minutes, int breakMinutes) {
     for (final day in _days) {
-      final dayStart = day.date.startOfDay;
+      final dayStart = day.date.midnightLike(deadline);
       if (!deadline.isAfter(dayStart)) return 0;
       if (day.cap[0] <= 0) continue;
-      final cutoff = deadline.isBefore(day.date.addDays(1).startOfDay)
+      final cutoff =
+          deadline.isBefore(day.date.addDays(1).midnightLike(deadline))
           ? minuteOfDay(deadline)
           : 1440;
       for (final slot in day.slots) {
@@ -112,7 +113,7 @@ class _Capacity {
         if (dur > minutes) dur = minutes;
         if (dur > day.cap[0]) dur = day.cap[0];
         final used = slot[0] + dur + breakMinutes;
-        slot[0] = used < slot[1] ? used : slot[1];
+        reserveUntil(day.slots, used);
         day.cap[0] -= dur;
         return dur;
       }

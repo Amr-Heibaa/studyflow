@@ -66,8 +66,35 @@ DayFreeTime _freeTimeOn(PlanInput input, LocalDate date) {
     if (LocalDate.fromDateTime(session.startAt) != date) continue;
     pinnedMinutes += session.plannedMinutes;
     final start = minuteOfDay(session.startAt) - breakMinutes;
-    final end = minuteOfDay(session.endAt) + breakMinutes;
+    final end =
+        (exclusiveEndMinute(date, session.endAt) ?? 1440) + breakMinutes;
     blocked.add(MinuteRange(start < 0 ? 0 : start, end > 1440 ? 1440 : end));
+  }
+
+  // Ongoing sessions are already accepted, even if a class/availability or
+  // task changed since acceptance. Reserve their interval plus a break; do
+  // not emit them as pins. Clip at calendar boundaries so a session running
+  // across a local midnight cannot leave its next-day portion unblocked.
+  final dayStart = date.midnightLike(input.now);
+  final dayEnd = date.addDays(1).midnightLike(input.now);
+  for (final session in input.ongoing) {
+    if (LocalDate.fromDateTime(session.startAt) == date) {
+      pinnedMinutes += session.plannedMinutes;
+    }
+    final bufferedStart = session.startAt.subtract(
+      Duration(minutes: breakMinutes),
+    );
+    final bufferedEnd = session.endAt.add(Duration(minutes: breakMinutes));
+    if (!bufferedStart.isBefore(dayEnd) || !dayStart.isBefore(bufferedEnd)) {
+      continue;
+    }
+    final start = bufferedStart.isBefore(dayStart)
+        ? 0
+        : minuteOfDay(bufferedStart);
+    final end = !bufferedEnd.isBefore(dayEnd)
+        ? 1440
+        : minuteOfDayRoundedUp(bufferedEnd);
+    if (start < end) blocked.add(MinuteRange(start, end));
   }
 
   // Step 4: subtract and normalise.
@@ -118,9 +145,36 @@ List<MinuteRange> subtractRanges(
   return free;
 }
 
+/// Consume the allocated session and its minimum break across every remaining
+/// free interval of the same calendar day. Existing gaps count toward the
+/// break; never move a later interval backwards or reserve the next day.
+void reserveUntil(List<List<int>> slots, int usedUntil) {
+  for (final slot in slots) {
+    if (slot[0] < usedUntil) {
+      slot[0] = usedUntil < slot[1] ? usedUntil : slot[1];
+    }
+  }
+}
+
 /// Minutes from local midnight of [time] (seconds ignored).
 int minuteOfDay(DateTime time) => time.hour * 60 + time.minute;
 
+/// Midnight of the next calendar day is the exclusive 1440 boundary; any
+/// other cross-date end is invalid for a single-day interval.
+int? exclusiveEndMinute(LocalDate date, DateTime end) {
+  if (LocalDate.fromDateTime(end) == date) return minuteOfDay(end);
+  if (LocalDate.fromDateTime(end) == date.addDays(1) &&
+      end.hour == 0 &&
+      end.minute == 0 &&
+      end.second == 0 &&
+      end.millisecond == 0 &&
+      end.microsecond == 0) {
+    return 1440;
+  }
+  return null;
+}
+
 /// Like [minuteOfDay] but a partly-gone minute counts as gone.
 int minuteOfDayRoundedUp(DateTime time) =>
-    minuteOfDay(time) + (time.second > 0 || time.millisecond > 0 ? 1 : 0);
+    minuteOfDay(time) +
+    (time.second > 0 || time.millisecond > 0 || time.microsecond > 0 ? 1 : 0);

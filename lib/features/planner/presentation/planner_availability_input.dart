@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/account_data.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
 import '../../../models/study_availability.dart';
@@ -44,25 +45,27 @@ Map<LocalDate, DateOverride> toDateOverrides(
 /// Overrides inside the planner horizon: today and the next
 /// [PlanInput.horizonDays] - 1 days.
 final plannerHorizonOverridesProvider =
-    StreamProvider<List<AvailabilityOverride>>((ref) {
+    Provider.autoDispose<AsyncValue<List<AvailabilityOverride>>>((ref) {
       final today = ref.watch(calendarTodayProvider);
-      return ref
-          .watch(availabilityRepositoryProvider)
-          .watchOverrides(
-            from: today,
-            until: today.addDays(PlanInput.horizonDays),
-          );
+      return watchAccountOverrides(
+        ref,
+        from: today,
+        until: today.addDays(PlanInput.horizonDays),
+      );
     });
 
 /// Availability and preferences for the next planning run (SF-025 reads it).
 final plannerAvailabilityInputProvider =
-    FutureProvider<PlannerAvailabilityInput>((ref) async {
-      final weekly = await ref.watch(weeklyAvailabilityProvider.future);
-      final overrides = await ref.watch(plannerHorizonOverridesProvider.future);
-      final settings = await ref.watch(userSettingsProvider.future);
-      return PlannerAvailabilityInput(
-        weekly: toWeeklyAvailability(weekly),
-        overrides: toDateOverrides(overrides),
-        prefs: StudyPreferences.fromSettings(settings),
+    Provider.autoDispose<AsyncValue<PlannerAvailabilityInput>>((ref) {
+      final weekly = ref.watch(weeklyAvailabilityProvider);
+      final overrides = ref.watch(plannerHorizonOverridesProvider);
+      final settings = ref.watch(userSettingsProvider);
+      return combineAccountData(
+        [weekly, overrides, settings],
+        () => PlannerAvailabilityInput(
+          weekly: toWeeklyAvailability(weekly.requireValue),
+          overrides: toDateOverrides(overrides.requireValue),
+          prefs: StudyPreferences.fromSettings(settings.requireValue),
+        ),
       );
     });

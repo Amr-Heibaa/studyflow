@@ -35,7 +35,7 @@ class CoursesScreen extends ConsumerWidget {
               loading: () => const LoadingView(label: 'Loading courses…'),
               error: (error, _) => ErrorView(
                 message: _loadMessage(error),
-                onRetry: () => ref.invalidate(coursesProvider),
+                onRetry: () => ref.invalidate(coursesOf),
               ),
               data: (items) => items.isEmpty
                   ? EmptyStateView(

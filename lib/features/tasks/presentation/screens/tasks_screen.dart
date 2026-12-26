@@ -11,6 +11,7 @@ import '../../../../models/course.dart';
 import '../../../profile/providers/profile_providers.dart';
 import '../../../profile/presentation/widgets/profile_button.dart';
 import '../../data/task_repository_failure.dart';
+import '../../../courses/providers/course_providers.dart';
 import '../../providers/task_providers.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_labels.dart';
@@ -45,7 +46,7 @@ class TasksScreen extends ConsumerWidget {
         loading: () => const LoadingView(label: 'Loading tasks…'),
         error: (_, _) => ErrorView(
           message: 'Could not load your profile time zone.',
-          onRetry: () => ref.invalidate(studentProfileProvider),
+          onRetry: () => ref.invalidate(studentProfileOf),
         ),
         data: (value) {
           if (value == null) {
@@ -107,7 +108,7 @@ class _TaskBodyState extends ConsumerState<_TaskBody> {
     if (courses.hasError) {
       return ErrorView(
         message: 'Could not load task courses. Please try again.',
-        onRetry: () => ref.invalidate(taskCoursesProvider),
+        onRetry: () => ref.invalidate(allCoursesOf),
       );
     }
     return Column(
@@ -173,7 +174,7 @@ class _TaskBodyState extends ConsumerState<_TaskBody> {
               message: error is TaskRepositoryFailure
                   ? error.message
                   : 'Could not load tasks. Please try again.',
-              onRetry: () => ref.invalidate(tasksProvider),
+              onRetry: () => ref.invalidate(tasksOf),
             ),
             data: (items) => items.isEmpty
                 ? EmptyStateView(

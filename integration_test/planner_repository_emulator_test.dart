@@ -484,6 +484,8 @@ void main() {
     'MF-01 split availability generates and persists a valid plan',
     () async {
       final fixture = await seed();
+      // 09:55 Cairo, so the first session can start at 10:00 (D-048).
+      fixture.clock.value = now.subtract(const Duration(minutes: 5));
       final batch = db.batch()
         ..set(
           fixture.user.collection('availability').doc('weekly'),

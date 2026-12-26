@@ -2,14 +2,18 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../core/utils/clock.dart';
 import '../../../models/study_log.dart';
 import '../../auth/providers/auth_providers.dart';
-import '../data/in_memory_study_log_repository.dart';
+import '../data/firebase_study_log_repository.dart';
 import '../data/study_log_repository.dart';
+import '../data/study_log_repository_failure.dart';
 import '../domain/focus_timer.dart';
 
 typedef StudyLogIdGenerator = String Function();
+typedef StudyLogRepositoryFactory = StudyLogRepository Function(String uid);
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
@@ -30,20 +34,37 @@ final studyLogIdGeneratorProvider = Provider<StudyLogIdGenerator>((ref) {
   ).join();
 });
 
-/// The signed-in student's study log repository.
-///
-/// TEMPORARY (SF-022): an in-memory repository, rebuilt for each account.
-/// SF-027 (SFP-31) replaces the body with the Firestore transaction
-/// repository; screens and controllers do not change.
+final studyLogRepositoryFactoryProvider = Provider<StudyLogRepositoryFactory>((
+  ref,
+) {
+  final firestore = ref.watch(firestoreProvider);
+  final clock = ref.watch(studyTrackingClockProvider);
+  return (uid) => FirebaseStudyLogRepository(firestore, clock, uid: uid);
+});
+
+/// The signed-in student's study log repository (SF-027): Firestore, with the
+/// "Record study" transaction. Its paths are fixed to one uid, so a save that
+/// keeps this repository can only reach its own account (D-044).
 final studyLogRepositoryProvider = Provider<StudyLogRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {
-    throw StateError('Study logs need a signed-in student.');
+    throw const StudyLogRepositoryFailure(StudyLogRepositoryError.signedOut);
   }
-  final repository = InMemoryStudyLogRepository();
-  ref.onDispose(repository.close);
-  return repository;
+  return ref.watch(studyLogRepositoryFactoryProvider)(uid);
 });
+
+/// One account's study logs, oldest first (SFP-48). Invalidate it to retry.
+final studyLogsOf = StreamProvider.autoDispose
+    .family<List<StudyLog>, StudyLogRepository>(
+      (ref, repository) => repository.watchLogs(),
+      retry: _noRetry,
+    );
+
+/// The signed-in student's study logs. Actual study time comes only from
+/// these logs (D-040). Retry with `ref.invalidate(studyLogsOf)`.
+final studyLogsProvider = Provider.autoDispose<AsyncValue<List<StudyLog>>>(
+  (ref) => watchAccountData(ref, studyLogRepositoryProvider, studyLogsOf.call),
+);
 
 /// Outcome of one save request.
 enum StudyLogSaveOutcome {
@@ -80,9 +101,9 @@ class StudyLogController extends Notifier<AsyncValue<void>> {
     state = const AsyncLoading();
     final ref = this.ref; // Unmounted once the account changes.
     try {
-      final result = await ref
-          .read(studyLogRepositoryProvider)
-          .recordStudySession(log);
+      // Bound to this account before the first await (D-044).
+      final repository = ref.read(studyLogRepositoryProvider);
+      final result = await repository.recordStudySession(log);
       if (ref.mounted) state = const AsyncData(null);
       return result == StudyLogWriteResult.recorded
           ? StudyLogSaveOutcome.recorded
@@ -125,9 +146,13 @@ final class FocusTimerView {
     required this.timer,
     this.saving = false,
     this.loggedMinutes,
+    this.error,
   });
 
   final FocusTimerState timer;
+
+  /// Why the last finish failed; shown with [studyLogErrorMessage].
+  final Object? error;
 
   /// A finish request is waiting for the repository.
   final bool saving;
@@ -227,9 +252,9 @@ class FocusTimerController extends Notifier<FocusTimerView> {
     );
     state = FocusTimerView(timer: stopped, saving: true);
     try {
-      final result = await ref
-          .read(studyLogRepositoryProvider)
-          .recordStudySession(log);
+      // Bound to this account before the first await (D-044).
+      final repository = ref.read(studyLogRepositoryProvider);
+      final result = await repository.recordStudySession(log);
       if (ref.mounted) {
         state = FocusTimerView(
           timer: stopped.finish(now),
@@ -239,8 +264,8 @@ class FocusTimerController extends Notifier<FocusTimerView> {
       return result == StudyLogWriteResult.recorded
           ? FocusFinishOutcome.recorded
           : FocusFinishOutcome.alreadyRecorded;
-    } on Object {
-      if (ref.mounted) state = FocusTimerView(timer: stopped);
+    } on Object catch (error) {
+      if (ref.mounted) state = FocusTimerView(timer: stopped, error: error);
       return FocusFinishOutcome.failed;
     }
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/calendar/presentation/screens/calendar_screen.dart';
 import '../features/courses/presentation/screens/courses_screen.dart';
+import '../features/planner/presentation/screens/planner_screen.dart';
 import '../features/scanner/presentation/scan_task_flow.dart';
 import '../features/tasks/presentation/screens/tasks_screen.dart';
 import 'placeholder_tab_screen.dart';
@@ -81,11 +82,7 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
       label: 'Planner',
       icon: Icons.auto_awesome_outlined,
       selectedIcon: Icons.auto_awesome,
-      builder: (_) => const PlaceholderTabScreen(
-        title: 'Planner',
-        icon: Icons.auto_awesome_outlined,
-        deliveredBy: 'SF-025 (study planner)',
-      ),
+      builder: (_) => const PlannerScreen(),
     ),
   ];
 });

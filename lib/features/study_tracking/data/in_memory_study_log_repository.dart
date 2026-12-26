@@ -3,10 +3,9 @@ import 'dart:async';
 import '../../../models/study_log.dart';
 import 'study_log_repository.dart';
 
-/// TEMPORARY in-memory [StudyLogRepository] (SF-022: "use mock log repository
-/// initially"). Logs live only while the app runs and do not change tasks,
-/// sessions or planner state. SF-027 (SFP-31) replaces it with the Firestore
-/// transaction behind `studyLogRepositoryProvider`.
+/// In-memory [StudyLogRepository] for tests and local experiments. Logs live
+/// only while the process runs and change no task, session or planner state.
+/// The app uses `FirebaseStudyLogRepository` since SF-027 (SFP-31).
 final class InMemoryStudyLogRepository implements StudyLogRepository {
   final Map<String, StudyLog> _logs = {};
   final _changes = StreamController<void>.broadcast();

@@ -346,6 +346,83 @@ void main() {
     },
   );
 
+  test(
+    'SFP-49 unpinned move atomically pins and survives a new accepted plan',
+    () async {
+      final fixture = await seed();
+      final before = await persisted(fixture.user);
+      final old = sessions(before)['old-future'];
+      expect(old['isPinned'], isFalse);
+      final destination = TimeSlot(
+        DateTime.utc(2026, 12, 14, 16),
+        DateTime.utc(2026, 12, 14, 16, 30),
+      );
+      await expectLater(
+        fixture.repo.moveSession(
+          sessionId: 'old-future',
+          newSlot: TimeSlot(
+            DateTime.utc(2026, 12, 14, 20),
+            DateTime.utc(2026, 12, 14, 20, 30),
+          ),
+        ),
+        throwsA(isA<InvalidMoveException>()),
+      );
+      expect(await persisted(fixture.user), before);
+      final stale = await fixture.repo.generateProposal();
+      await fixture.repo.moveSession(
+        sessionId: 'old-future',
+        newSlot: destination,
+      );
+      final after = await persisted(fixture.user);
+      final moved = sessions(after)['old-future'];
+      expect(moved['isPinned'], isTrue);
+      expect(
+        moved['startAt'],
+        Timestamp.fromDate(DateTime.utc(2026, 12, 14, 14)),
+      );
+      expect(
+        moved['endAt'],
+        Timestamp.fromDate(DateTime.utc(2026, 12, 14, 14, 30)),
+      );
+      expect(moved['plannedMinutes'], old['plannedMinutes']);
+      expect(moved['createdAt'], old['createdAt']);
+      expect(moved['planRevision'], old['planRevision']);
+      expect(state(after)['inputRevision'], state(before)['inputRevision'] + 1);
+      expect(state(after)['planRevision'], state(before)['planRevision']);
+      expect(
+        state(after)['generatedFromInputRevision'],
+        state(before)['generatedFromInputRevision'],
+      );
+      expect(after['task'], before['task']);
+      await expectLater(
+        fixture.repo.acceptPlan(stale),
+        throwsA(isA<StaleProposalException>()),
+      );
+      expect(await persisted(fixture.user), after);
+      final proposal = await fixture.repo.generateProposal();
+      expect(
+        proposal.result.sessions.where(
+          (s) =>
+              s.isPinned &&
+              s.slot.start == destination.start &&
+              s.slot.end == destination.end,
+        ),
+        hasLength(1),
+      );
+      await fixture.repo.acceptPlan(proposal);
+      final accepted = await persisted(fixture.user);
+      final kept = sessions(accepted)['old-future'];
+      expect(kept['isPinned'], isTrue);
+      expect(kept['startAt'], moved['startAt']);
+      expect(kept['endAt'], moved['endAt']);
+      expect(kept['createdAt'], old['createdAt']);
+      expect(kept['plannedMinutes'], old['plannedMinutes']);
+      expect(state(accepted)['inputRevision'], state(after)['inputRevision']);
+      expect(state(accepted)['planRevision'], state(after)['planRevision'] + 1);
+      expect(accepted['task'], before['task']);
+    },
+  );
+
   test('move success preserves identity, pin, duration; rejected move changes nothing', () async {
     final fixture = await seed();
     final before = await persisted(fixture.user);
@@ -364,7 +441,7 @@ void main() {
       fresh['startAt'],
       Timestamp.fromDate(DateTime.utc(2026, 12, 14, 14)),
     );
-    expect(fresh['isPinned'], old['isPinned']);
+    expect(fresh['isPinned'], isTrue);
     expect(fresh['plannedMinutes'], old['plannedMinutes']);
     expect(fresh['createdAt'], old['createdAt']);
     expect(state(moved)['inputRevision'], 2);
@@ -580,7 +657,7 @@ void main() {
           moved['startAt'],
           Timestamp.fromDate(DateTime.utc(2026, 12, 14, 14)),
         );
-        expect(moved['isPinned'], original['isPinned']);
+        expect(moved['isPinned'], isTrue);
         expect(moved['plannedMinutes'], original['plannedMinutes']);
       } else {
         expect(sessions(after)[id], sessions(before)[id]);

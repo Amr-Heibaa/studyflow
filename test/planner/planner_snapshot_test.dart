@@ -276,7 +276,7 @@ void main() {
     );
   });
 
-  test('move preserves session identity, UTC duration and pin; wrong duration fails', () {
+  test('move preserves session identity, UTC duration and existing pin; wrong duration fails', () {
     final original = session('move', DateTime.utc(2026, 12, 14, 9), pin: true);
     final view = fixture(sessions: [original]);
     final moved = view.validateMove(original.id, slot(13), now);
@@ -289,6 +289,32 @@ void main() {
       () => view.validateMove(original.id, slot(13, 0, 45), now),
       throwsA(isA<InvalidMoveException>()),
     );
+  });
+
+  test('SFP-49 moving an unpinned session pins it and replanning keeps it', () {
+    final original = session('move', DateTime.utc(2026, 12, 14, 9));
+    final view = fixture(sessions: [original]);
+    expect(original.isPinned, isFalse);
+    final moved = view.validateMove(original.id, slot(13), now);
+    expect(moved.isPinned, isTrue);
+    expect(moved.id, original.id);
+    expect(moved.plannedMinutes, original.plannedMinutes);
+    expect(moved.planRevision, original.planRevision);
+    expect(moved.startAt, DateTime.utc(2026, 12, 14, 11));
+    expect(moved.endAt, DateTime.utc(2026, 12, 14, 11, 30));
+    final afterMove = fixture(sessions: [moved]);
+    final result = const SchedulingEngine().generatePlan(
+      afterMove.inputAt(now),
+    );
+    final kept = result.sessions.where((s) => s.isPinned).single;
+    expect(kept.slot.start, slot(13).start);
+    expect(kept.slot.end, slot(13).end);
+    final accepted = afterMove
+        .validateProposal(result.sessions, now)
+        .singleWhere((s) => s.id == moved.id);
+    expect(accepted.startAt, moved.startAt);
+    expect(accepted.endAt, moved.endAt);
+    expect(accepted.isPinned, isTrue);
   });
 
   test('ambiguous DST pin warns and cannot be accepted or moved into repeated hour', () {

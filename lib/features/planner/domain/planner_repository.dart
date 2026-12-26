@@ -64,7 +64,7 @@ abstract interface class PlannerRepository {
   /// Throws [StaleProposalException] if revisions no longer match.
   Future<void> acceptPlan(PlanProposal proposal);
 
-  /// Moves one session to [newSlot] after validation.
+  /// Moves one session to [newSlot] after validation and pins it atomically.
   /// Throws [InvalidMoveException] with a reason when refused.
   Future<void> moveSession({
     required String sessionId,

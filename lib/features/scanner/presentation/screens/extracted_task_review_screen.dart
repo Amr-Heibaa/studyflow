@@ -791,7 +791,7 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// `colorScheme.error` is too light for small text (D-011).
+/// The approved urgent text colour (D-011).
 TextStyle? _errorStyle(BuildContext context) =>
     Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: context.studyFlowColors.onUrgentTint);

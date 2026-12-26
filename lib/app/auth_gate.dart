@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/studyflow_tokens.dart';
 import '../core/widgets/widgets.dart';
 import '../features/auth/presentation/screens/auth_flow_screen.dart';
+import '../features/auth/presentation/widgets/log_out.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/onboarding/presentation/screens/first_time_setup_screen.dart';
 import '../features/onboarding/providers/onboarding_providers.dart';
@@ -90,7 +91,7 @@ class _PendingView extends ConsumerWidget {
       return AccountSetupErrorScreen(
         message: authErrorMessage(setup.error!),
         onRetry: () => ref.invalidate(accountSetupProvider(uid!)),
-        onSignOut: () => ref.read(authControllerProvider.notifier).logout(),
+        onSignOut: () => logOut(context),
       );
     }
     return const SplashScreen();

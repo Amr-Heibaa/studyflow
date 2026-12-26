@@ -59,6 +59,8 @@ class ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
+      // A long message with large text.
+      scrollable: true,
       title: Text(title),
       content: Text(message),
       actions: [

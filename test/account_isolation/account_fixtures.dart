@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:studyflow/core/services/local_notifications.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
@@ -28,6 +29,7 @@ import 'package:studyflow/models/models.dart';
 import '../auth/fake_auth_repository.dart';
 import '../models/calendar_fixtures.dart';
 import '../models/model_fixtures.dart';
+import '../notifications/fake_local_notifications.dart';
 
 const accountA = AuthUser(uid: 'uid-a', email: 'amina.a@example.test');
 const accountB = AuthUser(uid: 'uid-b', email: 'basel.b@example.test');
@@ -72,6 +74,13 @@ final class AccountData {
   /// The stored theme.
   ThemePreference theme = ThemePreference.system;
 
+  /// Replaces the stored time zone.
+  String? zone;
+
+  /// The stored reminder settings.
+  NotificationPreferences notifications =
+      const NotificationPreferences.allEnabled();
+
   /// A new name for the stored profile, as after an edit.
   String? newName;
 
@@ -91,7 +100,7 @@ final class AccountData {
     uid: user.uid,
     fullName: newName ?? (isA ? 'Amina Alpha' : 'Basel Beta'),
     email: user.email,
-    timeZone: isA ? 'Africa/Nairobi' : 'Asia/Tokyo',
+    timeZone: zone ?? (isA ? 'Africa/Nairobi' : 'Asia/Tokyo'),
     onboardingCompleted: setupDone,
     createdAt: createdAt,
     updatedAt: updatedAt,
@@ -115,6 +124,7 @@ final class AccountData {
   );
   UserSettings get settings => buildUserSettings().copyWith(
     theme: theme,
+    notifications: notifications,
     dailyLimitMinutes: isA ? 120 : 180,
   );
 
@@ -185,6 +195,7 @@ final class _Settings implements SettingsRepository {
     data.savedSettings.add(next);
     await data.write();
     data.theme = next.theme;
+    data.notifications = next.notifications;
     data.deliver();
   }
 }
@@ -321,6 +332,9 @@ final class TwoAccounts {
   final a = AccountData(accountA, isA: true);
   final b = AccountData(accountB, isA: false);
 
+  /// The phone both students use.
+  final phone = FakeLocalNotifications();
+
   Future<void> signIn(AccountData account) =>
       auth.login(email: account.user.email, password: syntheticPassword);
 
@@ -335,6 +349,7 @@ final class TwoAccounts {
   /// Repositories rebuilt per account, exactly like the production ones.
   late final List<Override> overrides = [
     authRepositoryProvider.overrideWithValue(auth),
+    localNotificationsProvider.overrideWithValue(phone),
     calendarClockProvider.overrideWithValue(FixedClock(isolationNow)),
     courseClockProvider.overrideWithValue(FixedClock(isolationNow)),
     taskClockProvider.overrideWithValue(FixedClock(isolationNow)),

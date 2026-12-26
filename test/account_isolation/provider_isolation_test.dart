@@ -18,6 +18,9 @@ import 'package:studyflow/features/calendar/providers/calendar_providers.dart';
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/providers/course_details_provider.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/notifications/domain/reminders.dart';
+import 'package:studyflow/features/notifications/providers/notification_preferences_controller.dart';
+import 'package:studyflow/features/notifications/providers/reminder_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
@@ -143,6 +146,17 @@ final _derived = <String, _Case>{
           _ => '?',
         },
       }.join('+');
+    },
+  ),
+  'reminderPlanProvider': (
+    provider: reminderPlanProvider,
+    owner: (v) {
+      final plan = v! as ReminderPlan;
+      final tag = _byText(
+        plan.reminders.firstWhere((r) => r.isWeekly).body.split(' ').last,
+      );
+      expect(plan.uid, 'uid-${tag.toLowerCase()}', reason: 'data and account');
+      return tag;
     },
   ),
   'planningSetupProvider': (
@@ -378,6 +392,29 @@ void main() {
     await accounts.signOut();
     await _settle();
     expect(accounts.a.openReads, 0);
+  });
+
+  test('a reminder change of A never reaches B', () async {
+    final accounts = TwoAccounts(signedIn: accountA);
+    final container = _container(accounts);
+    container.listen(notificationPreferencesControllerProvider, (_, _) {});
+    await _settle();
+    final gate = accounts.a.writeGate = Completer<void>();
+    final save = container
+        .read(notificationPreferencesControllerProvider.notifier)
+        .setEnabled(NotificationType.exam, enabled: false);
+    await _settle();
+    await accounts.signIn(accounts.b);
+    await _settle();
+    PreferencesEdit edit() =>
+        container.read(notificationPreferencesControllerProvider);
+    expect((edit().change, edit().saving), (null, false));
+    gate.completeError(Exception('late'));
+    expect(await save, isFalse);
+    await _settle();
+    expect(edit().failed, isFalse, reason: 'B did not save anything');
+    expect(accounts.a.savedSettings, hasLength(1));
+    expect(accounts.b.savedSettings, isEmpty);
   });
 
   // SFP-27: A stores Dark, B stores Light.

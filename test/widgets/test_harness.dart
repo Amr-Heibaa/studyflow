@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/app/studyflow_app.dart';
+import 'package:studyflow/core/services/local_notifications.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/data/auth_repository.dart';
@@ -13,6 +14,7 @@ import 'package:studyflow/models/student_profile.dart';
 
 import '../auth/fake_auth_repository.dart';
 import '../models/fake_repositories.dart';
+import '../notifications/fake_local_notifications.dart';
 
 /// Pumps the full app with optional provider overrides. Authentication uses
 /// [auth] (default: a signed-out [FakeAuthRepository]), never Firebase.
@@ -34,6 +36,7 @@ Future<void> pumpStudyFlowApp(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+        localNotificationsProvider.overrideWithValue(FakeLocalNotifications()),
         studentRepositoryProvider.overrideWith((ref) {
           final uid = ref.watch(currentUidProvider);
           if (uid == null) throw StateError('No signed-in student.');

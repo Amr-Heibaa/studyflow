@@ -25,3 +25,9 @@ course or student, and an account switch.
 
 SFP-27: `flutter test integration_test/settings_emulator_test.dart` checks settings
 edits, the theme after a restart and an account switch, with the same emulators.
+
+SFP-33: `flutter test integration_test/notifications_emulator_test.dart` checks lead
+times on real Firestore, that Android refuses a due reminder of an account that is
+not signed in, then waits for Android to deliver a reminder and checks
+logout, an account switch and a disabled account. It needs the same emulators and about 4 minutes.
+Allow notifications when Android asks, or use the `adb` command at the top of the file.

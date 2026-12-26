@@ -156,21 +156,37 @@ final class UserSettings {
   );
 }
 
-/// Per-type reminder switches (`settings/main.notifications`).
+/// Per-type reminder switches and lead times (`settings/main.notifications`).
 ///
-/// Stored as `{"deadline": {"enabled": true}, …}` so SF-029 can add a lead
-/// time per type without changing the shape. A type missing from storage
-/// reads as enabled; an unknown type is rejected.
+/// Stored as `{"deadline": {"enabled": true, "leadMinutes": 1440}, …}`. Only
+/// [leadTimeTypes] have a lead time (D-049). A type missing from storage reads
+/// as enabled and a missing lead time as [defaultLeadMinutes], so settings
+/// saved before SF-029 need no migration; an unknown type is rejected.
 final class NotificationPreferences {
-  const NotificationPreferences.allEnabled() : _disabled = const {};
+  const NotificationPreferences.allEnabled()
+    : _disabled = const {},
+      _leadMinutes = const {};
 
-  NotificationPreferences(Map<NotificationType, bool> enabled)
-    : _disabled = Set.unmodifiable(
-        enabled.entries.where((entry) => !entry.value).map((e) => e.key),
-      );
+  NotificationPreferences(
+    Map<NotificationType, bool> enabled, {
+    Map<NotificationType, int> leadMinutes = const {},
+  }) : _disabled = Set.unmodifiable(
+         enabled.entries.where((entry) => !entry.value).map((e) => e.key),
+       ),
+       _leadMinutes = Map.unmodifiable(leadMinutes) {
+    for (final MapEntry(key: type, value: minutes) in leadMinutes.entries) {
+      if (!leadTimeTypes.contains(type)) {
+        throw ArgumentError('${type.name} has no lead time.');
+      }
+      if (!leadMinutesChoices.contains(minutes)) {
+        throw ArgumentError('Unsupported lead time: $minutes minutes.');
+      }
+    }
+  }
 
   factory NotificationPreferences.fromMap(Map<String, Object?> map) {
     final enabled = <NotificationType, bool>{};
+    final leadMinutes = <NotificationType, int>{};
     for (final MapEntry(:key, :value) in map.entries) {
       final type = NotificationType.values.where((t) => t.name == key);
       if (type.isEmpty) {
@@ -179,17 +195,38 @@ final class NotificationPreferences {
       if (value is! Map) {
         throw FormatException('Expected notifications.$key to be a map.');
       }
-      enabled[type.single] = readBool(
-        Map<String, Object?>.from(value),
-        'enabled',
-      );
+      final entry = Map<String, Object?>.from(value);
+      enabled[type.single] = readBool(entry, 'enabled');
+      if (leadTimeTypes.contains(type.single) &&
+          entry.containsKey('leadMinutes')) {
+        final minutes = readInt(entry, 'leadMinutes');
+        if (!leadMinutesChoices.contains(minutes)) {
+          throw FormatException('Unsupported notifications.$key.leadMinutes.');
+        }
+        leadMinutes[type.single] = minutes;
+      }
     }
-    return NotificationPreferences(enabled);
+    return NotificationPreferences(enabled, leadMinutes: leadMinutes);
   }
 
+  /// Types whose reminder time the student chooses.
+  static const leadTimeTypes = {
+    NotificationType.deadline,
+    NotificationType.exam,
+  };
+
+  /// 1 hour, 1 day, 2 days and 1 week before (D-049).
+  static const leadMinutesChoices = [60, 1440, 2880, 10080];
+  static const defaultLeadMinutes = 1440;
+
   final Set<NotificationType> _disabled;
+  final Map<NotificationType, int> _leadMinutes;
 
   bool isEnabled(NotificationType type) => !_disabled.contains(type);
+
+  /// Minutes before the deadline or exam, for one of [leadTimeTypes].
+  int leadMinutes(NotificationType type) =>
+      _leadMinutes[type] ?? defaultLeadMinutes;
 
   NotificationPreferences withType(
     NotificationType type, {
@@ -197,11 +234,21 @@ final class NotificationPreferences {
   }) => NotificationPreferences({
     for (final t in NotificationType.values)
       t: t == type ? enabled : isEnabled(t),
-  });
+  }, leadMinutes: _leadMinutes);
+
+  /// Uses [minutes] for every one of [leadTimeTypes]: S26 has one choice.
+  NotificationPreferences withLeadMinutes(int minutes) =>
+      NotificationPreferences(
+        {for (final type in NotificationType.values) type: isEnabled(type)},
+        leadMinutes: {for (final type in leadTimeTypes) type: minutes},
+      );
 
   Map<String, Object?> toMap() => <String, Object?>{
     for (final type in NotificationType.values)
-      type.name: <String, Object?>{'enabled': isEnabled(type)},
+      type.name: <String, Object?>{
+        'enabled': isEnabled(type),
+        if (leadTimeTypes.contains(type)) 'leadMinutes': leadMinutes(type),
+      },
   };
 
   @override
@@ -209,11 +256,18 @@ final class NotificationPreferences {
       identical(this, other) ||
       other is NotificationPreferences &&
           NotificationType.values.every(
-            (type) => isEnabled(type) == other.isEnabled(type),
+            (type) =>
+                isEnabled(type) == other.isEnabled(type) &&
+                leadMinutes(type) == other.leadMinutes(type),
           );
 
   @override
-  int get hashCode => Object.hashAll(NotificationType.values.map(isEnabled));
+  int get hashCode => Object.hashAll([
+    for (final type in NotificationType.values) ...[
+      isEnabled(type),
+      leadMinutes(type),
+    ],
+  ]);
 }
 
 Map<String, Object?> _readMap(Map<String, Object?> map, String field) {

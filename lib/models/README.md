@@ -50,7 +50,8 @@ Shared pure Dart models and enums, defined once (SF-003 student/course/task, SF-
 - `UserSettings` is the single source of truth for settings (D-029); ranges
   are D-030 (session 1–1440, break 0–1440, daily limit 1–1440). The planner's
   `StudyPreferences` is a view built with `StudyPreferences.fromSettings`. Notifications are stored as
-  `{type: {enabled: bool}}` so SF-029 can add lead times.
+  `{type: {enabled: bool}}`; `deadline` and `exam` also have `leadMinutes`
+  (D-049).
 - `ClassRepository`, `AvailabilityRepository` and `SettingsRepository` are the
   persistence interfaces. Every class/availability write, and a settings write
   that changes session, break or daily-limit minutes, bumps `inputRevision`.

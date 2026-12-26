@@ -94,7 +94,7 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 
 ### `settings/main`
 `theme: light/dark/system`, `sessionMinutes: int` (default 50), `breakMinutes: int` (default 10), `dailyLimitMinutes: int` (default 240), `notifications: map` (per-type toggles and lead times), `updatedAt`.
-`notifications` shape (SF-004): `{deadline|exam|classReminder|studySession|missedSession: {enabled: bool}}`; a missing type reads as enabled; SF-029 adds lead times inside each entry.
+`notifications` shape (SF-004, SF-029): `{deadline|exam|classReminder|studySession|missedSession: {enabled: bool}}`; `deadline` and `exam` also have `leadMinutes: int` (60, 1440, 2880 or 10080). A missing type reads as enabled and a missing `leadMinutes` as 1440 (D-049).
 
 ### `plannerState/current`
 `planRevision:int`, `inputRevision:int`, `generatedFromInputRevision:int`, `horizonStart: timestamp?`, `horizonEnd: timestamp?`, `lastAcceptedAt: timestamp?`. Initialised at account creation (revisions = 0).

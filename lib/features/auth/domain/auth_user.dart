@@ -46,6 +46,17 @@ enum AuthErrorCode {
     'We could not finish setting up your account. Check your connection '
     'and try again.',
   ),
+
+  /// An `AccountGuard` failed or did not answer, so nobody was signed in or
+  /// out. Clearing the storage always works: Android then removes the login,
+  /// the reminders and their channels itself.
+  accountNotProtected(
+    'Your phone did not confirm that reminders are off, so we stopped to keep '
+    'them private. Try again. If this keeps happening, restart your phone. '
+    'As a last step, clear the storage of StudyFlow in the app settings of '
+    'your phone: this removes the login and the reminders, and changes that '
+    'are not synced yet are lost.',
+  ),
   unknown('Something went wrong. Please try again.');
 
   const AuthErrorCode(this.message);

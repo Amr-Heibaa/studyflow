@@ -47,9 +47,12 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       MaterialPageRoute<bool>(builder: (_) => screen),
     );
     if (logged != true || !mounted) return;
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Study time logged for this session.')),
-    );
+    // Replaces S22's own message instead of queueing behind it.
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Study time logged for this session.')),
+      );
     navigator.pop();
   }
 

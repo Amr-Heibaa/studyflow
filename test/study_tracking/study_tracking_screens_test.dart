@@ -600,9 +600,7 @@ void main() {
       expect(find.text('Remaining estimate used up'), findsNothing);
     });
 
-    testWidgets('an already logged session adds nothing twice', (
-      tester,
-    ) async {
+    testWidgets('an already logged session adds nothing twice', (tester) async {
       await logs.recordStudySession(
         StudyLog(
           id: StudyLog.idForSession('s-1'),

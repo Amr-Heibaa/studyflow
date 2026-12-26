@@ -229,3 +229,9 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **Fixed in the planner repository:** on Android the Firestore plugin can replace the reason a transaction was refused with an `unknown` error, depending on timing. Accept and move now keep their own reason. Other repositories that throw inside a transaction may have the same problem; not changed here.
 - **Checks** (Flutter 3.50.1): format and analyze clean, `flutter test` 1016 passed, 0 skipped. Android 15 emulator with the local Auth and Firestore emulators: `planner_screens` 8 passed, `planner_repository` 10 passed (run before the last change to the replanning provider), `account_switch` 2 passed, `study_log_repository` 6 passed. Not run on a physical device or against the cloud project.
 - **Open (D-P18):** missed sessions are not stored, and a rejection is forgotten when the app restarts. Sessions missed more than two weeks ago are not detected.
+
+## SFP-35 (SF-031) course details and progress (2026-12-26, not merged)
+- **Implemented:** S07, opened from a course on S06 or S09: course information, task progress, actual study time, weekly classes and tasks. It links to S08, S11, S12 and S14, and new tasks and classes start with the course selected. An archived course keeps its history and has no edit or add actions on S07. Progress is derived on read; nothing is stored.
+- **Checks** (Flutter 3.50.1): format and analyze clean, `flutter test` 1064 passed in two halves (548 and 516). In the first run of the second half, one scanner test failed because Windows had locked its temporary file; that half passed completely when run again.
+- **Not covered:** not run on a device or against the Firestore emulator. Archiving stays on S06; S07 has no archive button, unlike the prototype.
+- **Open (D-P19):** which tasks count, and what a course without tasks shows, need M1 approval.

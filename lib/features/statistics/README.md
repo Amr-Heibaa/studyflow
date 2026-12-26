@@ -10,7 +10,9 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 - SFP-35 (live owner M4 under D-S10; the original backlog role may show M2):
   course task progress is completed eligible tasks divided by all eligible
-  tasks. Define denominator eligibility and empty-course behavior explicitly.
+  tasks. **Implemented** in `domain/course_progress.dart` (`CourseProgress.of`):
+  every task of the course that is not deleted is eligible; a course without
+  tasks has `completion == null`, not 0 (D-P19). SFP-36 can reuse it.
 - SFP-36 (M2): aggregate actual studied minutes exclusively from persisted
   `studyLogs.actualMinutes`; calculate completion metrics independently from
   `status == completed`.

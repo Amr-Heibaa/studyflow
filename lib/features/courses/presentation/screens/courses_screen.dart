@@ -9,6 +9,7 @@ import '../../providers/course_providers.dart';
 import '../widgets/course_card.dart';
 import 'add_edit_course_screen.dart';
 import 'archived_courses_screen.dart';
+import 'course_details_screen.dart';
 
 class CoursesScreen extends ConsumerWidget {
   const CoursesScreen({super.key});
@@ -133,6 +134,11 @@ class _CourseList extends ConsumerWidget {
       final course = courses[index - 1];
       return CourseCard(
         course: course,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CourseDetailsScreen(courseId: course.id),
+          ),
+        ),
         onEdit: () => _edit(context, course),
         onArchive: () => _archive(context, ref, course),
       );

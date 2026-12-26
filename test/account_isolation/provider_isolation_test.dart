@@ -16,6 +16,7 @@ import 'package:studyflow/features/calendar/domain/calendar_events.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/calendar/providers/calendar_providers.dart';
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
+import 'package:studyflow/features/courses/providers/course_details_provider.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
@@ -127,6 +128,10 @@ final _derived = <String, _Case>{
     provider: invalidSessionsProvider,
     // Both sessions are outside their student's study time.
     owner: (v) => (v! as Map<String, String>).keys.single.split('-').last,
+  ),
+  'courseDetailsProvider': (
+    provider: courseDetailsProvider('course-1'),
+    owner: (v) => (v! as CourseDetails).course.name.startsWith('A') ? 'A' : 'B',
   ),
   'planningSetupProvider': (
     provider: planningSetupProvider,

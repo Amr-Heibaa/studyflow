@@ -18,7 +18,7 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S04 | First-Time Setup (profile, courses, weekly availability, preferences; skip) | after register | Onboarding — M1 | SF-010 |
 | S05 | Home dashboard | tab | Dashboard — M1 | SF-033 |
 | S06 | Courses | tab | Courses — M2 | SF-011 |
-| S07 | Course Details | S06 | Courses — M2 | SF-031 |
+| S07 | Course Details | S06, S09 | Courses — M4 | SF-031 |
 | S08 | Add/Edit Course | S06, S07, S04 | Courses — M2 | SF-011 |
 | S09 | Archived Courses | S06 | Courses — M2 | SF-011 |
 | S10 | Tasks | tab | Tasks — M2 | SF-013 |

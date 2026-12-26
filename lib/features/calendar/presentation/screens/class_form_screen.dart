@@ -20,13 +20,21 @@ import '../widgets/time_range_editor.dart';
 /// One-off classes from the prototype are not offered: the timetable model
 /// is weekly only (D-P15).
 class ClassFormScreen extends ConsumerStatefulWidget {
-  const ClassFormScreen({super.key, this.existing, this.initialDay});
+  const ClassFormScreen({
+    super.key,
+    this.existing,
+    this.initialDay,
+    this.initialCourseId,
+  });
 
   /// The class to edit; null adds a new one.
   final TimetableClass? existing;
 
   /// Weekday preselected for a new class (1 = Monday … 7 = Sunday).
   final int? initialDay;
+
+  /// Course preselected for a new class (S07).
+  final String? initialCourseId;
 
   @override
   ConsumerState<ClassFormScreen> createState() => _ClassFormScreenState();
@@ -37,7 +45,7 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
   // generator makes Firestore-style 20-character IDs.
   late final String _id =
       widget.existing?.id ?? ref.read(courseIdGeneratorProvider)();
-  late String? _courseId = widget.existing?.courseId;
+  late String? _courseId = widget.existing?.courseId ?? widget.initialCourseId;
   late TimetableClassType _type =
       widget.existing?.type ?? TimetableClassType.lecture;
   late int? _day = widget.existing?.dayOfWeek ?? widget.initialDay;
@@ -70,7 +78,7 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
     final old = widget.existing;
     final location = _location.text.trim();
     if (old == null) {
-      return _courseId != null ||
+      return _courseId != widget.initialCourseId ||
           _type != TimetableClassType.lecture ||
           _day != widget.initialDay ||
           _time.startMinute != ClassFormRules.defaultStartMinute ||

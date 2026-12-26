@@ -8,6 +8,7 @@ import '../../../../models/academic_task.dart';
 import '../../../../models/course.dart';
 import '../../../courses/providers/course_providers.dart';
 import '../../../tasks/providers/task_providers.dart';
+import '../../data/study_log_repository_failure.dart';
 import '../../domain/manual_log_input.dart';
 import '../../providers/study_tracking_providers.dart';
 
@@ -108,6 +109,12 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
         )
         .toList();
     final taskIsListed = courseTasks.any((task) => task.id == _taskId);
+    final selectedTask = taskIsListed
+        ? courseTasks.firstWhere((task) => task.id == _taskId)
+        : null;
+    final usesUpEstimate =
+        selectedTask != null &&
+        _usesUpEstimate(selectedTask, _minutesController.text);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -187,6 +194,8 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
           controller: _minutesController,
           enabled: !saving,
           keyboardType: TextInputType.number,
+          // Rebuild so the remaining-estimate warning follows the input.
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             labelText: 'Actual study duration (minutes)',
             errorText: _errors['minutes'],
@@ -239,6 +248,30 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
           ),
         ),
         const SizedBox(height: StudyFlowSpacing.md),
+        if (usesUpEstimate) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 18,
+                color: theme.colorScheme.tertiary,
+              ),
+              const SizedBox(width: StudyFlowSpacing.xs),
+              Expanded(
+                child: Text(
+                  'This uses up the remaining estimate '
+                  '(${selectedTask.remainingMinutes} min left). The task '
+                  'stays open: mark it complete, or raise its estimate if '
+                  'work is left.',
+                  key: const Key('manualLogZeroRemainingWarning'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: StudyFlowSpacing.sm),
+        ],
         Text(
           "Logging time reduces the task's remaining estimate. "
           'It does not mark the task completed.',
@@ -286,9 +319,11 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
       id: _logId,
       now: ref.read(studyTrackingClockProvider).now(),
     );
-    final outcome = await ref
-        .read(studyLogControllerProvider.notifier)
-        .record(log);
+    final task = _taskById(ref.read(tasksProvider).value, log.taskId);
+    final exhausts =
+        task != null && _usesUpEstimate(task, _minutesController.text);
+    final controller = ref.read(studyLogControllerProvider.notifier);
+    final outcome = await controller.record(log);
     if (!mounted) return;
     switch (outcome) {
       case StudyLogSaveOutcome.recorded:
@@ -296,8 +331,13 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('Study log saved. Task status unchanged.'),
+            SnackBar(
+              content: Text(
+                exhausts
+                    ? 'Study log saved. The remaining estimate is now 0 min; '
+                          'the task is still open.'
+                    : 'Study log saved. Task status unchanged.',
+              ),
             ),
           );
         Navigator.of(context).pop(true);
@@ -307,12 +347,31 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('Could not save your study log. Try again.'),
+            SnackBar(
+              content: Text(
+                studyLogErrorMessage(
+                  ref.read(studyLogControllerProvider).error,
+                ),
+              ),
             ),
           );
     }
   }
+}
+
+AcademicTask? _taskById(List<AcademicTask>? tasks, String id) {
+  for (final task in tasks ?? const <AcademicTask>[]) {
+    if (task.id == id) return task;
+  }
+  return null;
+}
+
+/// Whether logging [minutesText] brings [task]'s remaining estimate to 0.
+bool _usesUpEstimate(AcademicTask task, String minutesText) {
+  final minutes = int.tryParse(minutesText.trim());
+  return minutes != null &&
+      minutes >= ManualLogInput.minMinutes &&
+      minutes >= task.remainingMinutes;
 }
 
 String _minutesLabel(int minutes) {

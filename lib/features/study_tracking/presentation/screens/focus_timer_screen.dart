@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../data/study_log_repository_failure.dart';
 import '../../domain/focus_timer.dart';
 import '../../providers/study_tracking_providers.dart';
 
@@ -22,6 +23,7 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
     required this.taskTitle,
     this.courseName,
     required this.targetMinutes,
+    this.remainingMinutes,
   }) : assert(targetMinutes > 0, 'targetMinutes must be positive');
 
   final String taskId;
@@ -29,6 +31,10 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
   final String taskTitle;
   final String? courseName;
   final int targetMinutes;
+
+  /// The task's remaining estimate when known, to warn before a finish that
+  /// uses it up (the task stays open either way).
+  final int? remainingMinutes;
 
   @override
   ConsumerState<FocusTimerScreen> createState() => _FocusTimerScreenState();
@@ -212,12 +218,16 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
       );
       return;
     }
+    final estimateNote = _usesUpEstimate(minutes)
+        ? ' This uses up its remaining estimate; mark it complete or raise '
+              'the estimate if work is left.'
+        : '';
     final confirmed = await showConfirmDialog(
       context,
       title: 'End this session?',
       message:
           'You focused for $minutes min. That time will be logged to this '
-          'task. The task will not be marked complete.',
+          'task. The task will not be marked complete.$estimateNote',
       confirmLabel: 'End & log',
       cancelLabel: 'Keep going',
     );
@@ -236,8 +246,14 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
       case FocusFinishOutcome.tooShort:
         _showMessage('Less than a minute focused, so there is nothing to log.');
       case FocusFinishOutcome.failed:
-        _showMessage('Could not save your focus time. Try Finish again.');
+        final error = ref.read(focusTimerControllerProvider(_target)).error;
+        _showMessage('${studyLogErrorMessage(error)} Try Finish again.');
     }
+  }
+
+  bool _usesUpEstimate(int minutes) {
+    final remaining = widget.remainingMinutes;
+    return remaining != null && minutes >= remaining;
   }
 
   void _showMessage(String message) {

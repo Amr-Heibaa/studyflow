@@ -23,12 +23,13 @@ final class GatedStudyLogRepository implements StudyLogRepository {
   final List<StudyLog> stored = [];
   int calls = 0;
   Completer<void> _gate = Completer<void>();
-  bool _failNext = false;
+  Object? _failNext;
 
   void release() => _gate.complete();
 
-  void fail() {
-    _failNext = true;
+  /// Lets the waiting save fail with [error].
+  void fail([Object error = const _SimulatedFailure()]) {
+    _failNext = error;
     _gate.complete();
   }
 
@@ -44,9 +45,10 @@ final class GatedStudyLogRepository implements StudyLogRepository {
     calls++;
     await _gate.future;
     _gate = Completer<void>();
-    if (_failNext) {
-      _failNext = false;
-      throw StateError('simulated network failure');
+    final failure = _failNext;
+    if (failure != null) {
+      _failNext = null;
+      throw failure;
     }
     if (stored.any((existing) => existing.id == log.id)) {
       return StudyLogWriteResult.alreadyRecorded;
@@ -54,4 +56,11 @@ final class GatedStudyLogRepository implements StudyLogRepository {
     stored.add(log);
     return StudyLogWriteResult.recorded;
   }
+}
+
+final class _SimulatedFailure implements Exception {
+  const _SimulatedFailure();
+
+  @override
+  String toString() => 'simulated network failure';
 }

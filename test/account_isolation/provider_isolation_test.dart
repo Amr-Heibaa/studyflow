@@ -85,6 +85,11 @@ final _direct = <String, _Case>{
     provider: calendarSessionsProvider(sessionWindowFor(isolationWeek)),
     owner: _sessionOwner,
   ),
+  'studyLogsProvider': (
+    provider: studyLogsProvider,
+    owner: (v) =>
+        (v! as List<StudyLog>).single.taskId.endsWith('A') ? 'A' : 'B',
+  ),
   'plannerStateProvider': (
     provider: plannerStateProvider,
     owner: (v) => (v! as PlannerState).inputRevision == 1 ? 'A' : 'B',

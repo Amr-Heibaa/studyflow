@@ -11,6 +11,7 @@ import '../domain/plan_result.dart';
 import '../domain/planner_engine.dart';
 import '../domain/planner_input.dart';
 import '../domain/planner_repository.dart';
+import '../domain/session_unpin.dart';
 import '../domain/time_slot.dart';
 import 'planner_firestore_codec.dart';
 import 'planner_profile_time.dart';
@@ -260,6 +261,29 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       'Choose an unambiguous valid local time.',
     ),
   );
+
+  @override
+  Future<void> unpinSession({required String sessionId}) => _guard(() async {
+    if (sessionId.trim().isEmpty || sessionId.contains('/')) {
+      throw const InvalidUnpinException('Invalid session.');
+    }
+    final target = _sessions.doc(sessionId);
+    await _db.runTransaction((transaction) async {
+      // The owner-scoped document is re-read on every automatic retry.
+      final doc = await transaction.get(target);
+      final data = doc.data();
+      final session = data == null ? null : decodeStudySession(doc.id, data);
+      if (!validateUnpin(session, _now)) return;
+
+      final current = _decodeState(await transaction.get(_state));
+      // The revision read may take time. Check the same persisted session
+      // against the current clock just before both writes.
+      final now = _now;
+      validateUnpin(session, now);
+      transaction.update(target, {'isPinned': false});
+      transaction.update(_state, {'inputRevision': current.inputRevision + 1});
+    });
+  });
 
   /// A consistent view requires server snapshots and identical revisions at
   /// both ends of the read. Never use latency-compensated pending local data.

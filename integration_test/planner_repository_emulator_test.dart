@@ -423,6 +423,172 @@ void main() {
     },
   );
 
+  test(
+    'SFP-50 unpin changes only pin and revision; repeated calls are no-ops',
+    () async {
+      final fixture = await seed();
+      final stale = await fixture.repo.generateProposal();
+      final before = await persisted(fixture.user);
+      await fixture.repo.unpinSession(sessionId: 'kept-pin');
+      final after = await persisted(fixture.user);
+      expect(after, {
+        ...before,
+        'state': {...state(before), 'inputRevision': 2},
+        'sessions': {
+          ...sessions(before),
+          'kept-pin': {
+            ...sessions(before)['kept-pin'] as Map,
+            'isPinned': false,
+          },
+        },
+      });
+      await fixture.repo.unpinSession(sessionId: 'kept-pin');
+      await fixture.repo.unpinSession(sessionId: 'old-future');
+      await expectLater(
+        fixture.repo.acceptPlan(stale),
+        throwsA(isA<StaleProposalException>()),
+      );
+      expect(await persisted(fixture.user), after);
+    },
+  );
+
+  test(
+    'SFP-50 concurrent duplicate unpins increment the revision once',
+    () async {
+      final fixture = await seed();
+      final before = await persisted(fixture.user);
+      await Future.wait([
+        fixture.repo.unpinSession(sessionId: 'kept-pin'),
+        fixture.repo.unpinSession(sessionId: 'kept-pin'),
+      ]);
+      final after = await persisted(fixture.user);
+      expect(after, {
+        ...before,
+        'state': {...state(before), 'inputRevision': 2},
+        'sessions': {
+          ...sessions(before),
+          'kept-pin': {
+            ...sessions(before)['kept-pin'] as Map,
+            'isPinned': false,
+          },
+        },
+      });
+    },
+  );
+
+  test(
+    'SFP-50 rejects missing and ineligible sessions without writes',
+    () async {
+      final fixture = await seed();
+      final before = await persisted(fixture.user);
+      for (final id in [
+        'missing',
+        'old-planned',
+        'completed',
+        'cancelled',
+        'missed',
+      ]) {
+        await expectLater(
+          fixture.repo.unpinSession(sessionId: id),
+          throwsA(isA<InvalidUnpinException>()),
+        );
+        expect(await persisted(fixture.user), before);
+      }
+      for (final offset in [0, 1, 31]) {
+        fixture.clock.value = now.add(Duration(hours: 4, minutes: offset));
+        await expectLater(
+          fixture.repo.unpinSession(sessionId: 'kept-pin'),
+          throwsA(isA<InvalidUnpinException>()),
+        );
+        expect(await persisted(fixture.user), before);
+      }
+    },
+  );
+
+  test(
+    'SFP-50 missing planner state aborts the transaction without changing pin',
+    () async {
+      final fixture = await seed();
+      await fixture.user.collection('plannerState').doc('current').delete();
+      final before = await persisted(fixture.user);
+      await expectLater(
+        fixture.repo.unpinSession(sessionId: 'kept-pin'),
+        throwsA(isA<PlannerRepositoryFailure>()),
+      );
+      expect(await persisted(fixture.user), before);
+    },
+  );
+
+  test('SFP-50 moved pin survives acceptance, then can be unpinned, moved and replanned', () async {
+    final fixture = await seed();
+    final destination = TimeSlot(
+      DateTime.utc(2026, 12, 14, 16),
+      DateTime.utc(2026, 12, 14, 16, 30),
+    );
+    await fixture.repo.moveSession(
+      sessionId: 'old-future',
+      newSlot: destination,
+    );
+    await fixture.repo.acceptPlan(await fixture.repo.generateProposal());
+    final pinned = await persisted(fixture.user);
+    expect(sessions(pinned)['old-future']['isPinned'], isTrue);
+    expect(
+      sessions(pinned)['old-future']['startAt'],
+      Timestamp.fromDate(DateTime.utc(2026, 12, 14, 14)),
+    );
+    await fixture.repo.unpinSession(sessionId: 'old-future');
+    final unpinned = await persisted(fixture.user);
+    expect(sessions(unpinned)['old-future'], {
+      ...sessions(pinned)['old-future'] as Map,
+      'isPinned': false,
+    });
+    final proposal = await fixture.repo.generateProposal();
+    expect(
+      proposal.result.sessions.any((s) => s.slot.start == destination.start),
+      isFalse,
+    );
+    expect(await persisted(fixture.user), unpinned);
+    await fixture.repo.moveSession(
+      sessionId: 'old-future',
+      newSlot: destination,
+    );
+    final repinned = await persisted(fixture.user);
+    expect(sessions(repinned)['old-future']['isPinned'], isTrue);
+    expect(
+      state(repinned)['inputRevision'],
+      state(unpinned)['inputRevision'] + 1,
+    );
+    await expectLater(
+      fixture.repo.acceptPlan(proposal),
+      throwsA(isA<StaleProposalException>()),
+    );
+    await fixture.repo.unpinSession(sessionId: 'old-future');
+    await fixture.repo.acceptPlan(await fixture.repo.generateProposal());
+    final accepted = await persisted(fixture.user);
+    expect(sessions(accepted).containsKey('old-future'), isFalse);
+    expect(accepted['task'], pinned['task']);
+  });
+
+  test(
+    'SFP-50 owner-scoped repository cannot unpin another account session',
+    () async {
+      final a = await seed();
+      final email = FirebaseAuth.instance.currentUser!.email!;
+      final beforeA = await persisted(a.user);
+      await auth.logout();
+      final b = await seed();
+      final beforeB = await persisted(b.user);
+      await expectLater(
+        a.repo.unpinSession(sessionId: 'kept-pin'),
+        throwsA(isA<PlannerRepositoryFailure>()),
+      );
+      expect(await persisted(b.user), beforeB);
+      await auth.logout();
+      await auth.login(email: email, password: 'Password1');
+      expect(await persisted(a.user), beforeA);
+    },
+  );
+
   test('move success preserves identity, pin, duration; rejected move changes nothing', () async {
     final fixture = await seed();
     final before = await persisted(fixture.user);

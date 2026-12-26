@@ -113,6 +113,7 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
   persisted workload. Manual moves preserve identity and duration, automatically pin the session (SFP-49 / D-041 amendment), and
   update the session times, pin and `inputRevision` (once) in the same transaction. A
   rejected move/proposal has no writes. No schema changes.
+- **Unpin session (SFP-50 / D-041):** transaction reads the owner-scoped session and requires planned status and start strictly after the current instant. Missing or ineligible sessions are rejected; eligible unpinned sessions return without writes. Only `isPinned` and `inputRevision` (increment once) change for a successful unpin. Duplicate requests, failed transactions and rejections do not add a revision. All session times and unrelated fields remain unchanged. No rescheduling or workload write; older proposals become stale.
 - D-043: preserve an ongoing session unchanged when accepting a new plan;
   reserve its interval, break and applicable workload/budget during generation.
   A move leaves `generatedFromInputRevision` unchanged (the plan is out of

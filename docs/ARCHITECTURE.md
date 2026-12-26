@@ -102,7 +102,7 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 | ClassRepository | watchClasses, add, update, delete | SF-004 |
 | AvailabilityRepository | watchAvailability, watchOverrides, updateWeekly, saveOverride, deleteOverride | SF-004 |
 | SettingsRepository | watchSettings, updateSettings, editSettings (D-046) | SF-004, SF-023 |
-| PlannerRepository | watchSessions, acceptPlan, moveSession | SF-005 |
+| PlannerRepository | watchSessions, acceptPlan, moveSession, unpinSession | SF-005 |
 | StudyLogRepository | watchLogs, recordStudySession | SF-006 |
 
 Providers: auth state, profile, courses, tasks, classes, availability, settings, studySessions, studyLogs, plannerState; controllers for planner, scanner, timer; derived providers for dashboard and statistics. Every mutation that affects planning bumps `inputRevision` atomically inside the repository (see `DATABASE_DESIGN.md`).

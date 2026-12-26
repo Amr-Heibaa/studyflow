@@ -117,6 +117,13 @@ class PlannerProposalController extends Notifier<AsyncValue<PlanProposal?>> {
     return null;
   });
 
+  /// Same account/repository and late-result guard as move/accept.
+  Future<bool> unpinSession({required String sessionId}) =>
+      _run((repository) async {
+        await repository.unpinSession(sessionId: sessionId);
+        return null;
+      });
+
   Future<bool> _run(
     Future<PlanProposal?> Function(PlannerProposalRepository) action,
   ) async {

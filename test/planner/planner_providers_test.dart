@@ -31,6 +31,9 @@ class _FakePlanner implements PlannerProposalRepository {
   Completer<void>? generationGate;
   Completer<void>? acceptanceGate;
   Completer<void>? moveGate;
+  Completer<void>? unpinGate;
+  int unpins = 0;
+  int unpinCalls = 0;
   StreamController<List<StudySession>>? sessionStream;
   int acceptanceCalls = 0;
   var revision = 1;
@@ -80,6 +83,14 @@ class _FakePlanner implements PlannerProposalRepository {
     await moveGate?.future;
     if (refuseMove) throw const InvalidMoveException('Conflict');
     moves++;
+    revision++;
+  }
+
+  @override
+  Future<void> unpinSession({required String sessionId}) async {
+    unpinCalls++;
+    await unpinGate?.future;
+    unpins++;
     revision++;
   }
 
@@ -288,6 +299,59 @@ void main() {
       expect(b.moves, 0);
     });
   }
+
+  test('SFP-50 duplicate unpin taps call the repository once', () async {
+    fake.unpinGate = Completer<void>();
+    final controller = container.read(plannerProposalProvider.notifier);
+    final pending = controller.unpinSession(sessionId: 's');
+    expect(await controller.unpinSession(sessionId: 's'), isFalse);
+    expect(fake.unpinCalls, 1);
+    fake.unpinGate!.complete();
+    expect(await pending, isTrue);
+    expect(fake.unpins, 1);
+    expect(container.read(plannerProposalProvider).requireValue, isNull);
+  });
+
+  for (final fail in [false, true]) {
+    test('SFP-50 late unpin after A-B-A is dropped (failure: $fail)', () async {
+      final a = _FakePlanner()..unpinGate = Completer<void>();
+      final b = _FakePlanner()..revision = 8;
+      final scoped = switching(a, b);
+      final pending = scoped
+          .read(plannerProposalProvider.notifier)
+          .unpinSession(sessionId: 's');
+      scoped.read(_accountProvider.notifier).switchTo('student-b');
+      await scoped.pump();
+      await scoped.read(plannerProposalProvider.notifier).generate();
+      scoped.read(_accountProvider.notifier).switchTo('student-a');
+      await scoped.pump();
+      await scoped.read(plannerProposalProvider.notifier).generate();
+      final current = scoped.read(plannerProposalProvider).requireValue;
+      fail
+          ? a.unpinGate!.completeError(StateError('late'))
+          : a.unpinGate!.complete();
+      expect(await pending, isFalse);
+      expect(scoped.read(plannerProposalProvider).requireValue, same(current));
+      expect(a.unpinCalls, 1);
+      expect(a.unpins, fail ? 0 : 1);
+      expect(b.unpinCalls, 0);
+    });
+  }
+
+  test('SFP-50 late unpin result after logout is ignored', () async {
+    final a = _FakePlanner()..unpinGate = Completer<void>();
+    final b = _FakePlanner();
+    final scoped = switching(a, b);
+    final pending = scoped
+        .read(plannerProposalProvider.notifier)
+        .unpinSession(sessionId: 's');
+    scoped.read(_accountProvider.notifier).switchTo(null);
+    await scoped.pump();
+    a.unpinGate!.complete();
+    expect(await pending, isFalse);
+    expect(scoped.read(plannerProposalProvider).requireValue, isNull);
+    expect(b.unpinCalls, 0);
+  });
 
   test('TC-12 reject clears transient proposal only', () async {
     final controller = container.read(plannerProposalProvider.notifier);

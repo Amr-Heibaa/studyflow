@@ -39,7 +39,7 @@ Unauthenticated read/write denied · other user's documents denied · unknown co
 | Courses (US-04–06) | create/edit validation, archive hides from active + planner, restore |
 | Tasks (US-07–10) | required fields, deadline date+time, soft delete, overdue derivation, search/filter |
 | Calendar (US-11–13) | class conflict validation, weekly/daily views, overrides vs weekly, busy periods |
-| Planner (US-15–19) | TC-01–18, proposal accept/reject, stale rejection, manual move validation |
+| Planner (US-15–19) | TC-01–18, proposal accept/reject, stale rejection, manual move validation, SFP-50 unit/widget/emulator: eligibility, idempotence/concurrency, revision atomicity, failure, move–pin–unpin–replan, account isolation |
 | Scanner (US-20–23) | permissions/cancel, one task, missing fields left blank, temp file deleted, gallery original kept |
 | Tracking (US-24–26) | timer pause/resume, log once, remaining ≥ 0, task not auto-completed |
 | Notifications (US-27–29) | permission flow, schedule/update/cancel, no duplicates, missed-session prompt |

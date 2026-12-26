@@ -17,6 +17,17 @@ the task or restore schedulable workload. Workload fields are not an actual-time
 source, and `estimatedMinutes - remainingMinutes` must never be reported as
 studied time.
 
+## SF-028 (SFP-32) — planned sessions
+
+| Piece | Behaviour |
+|---|---|
+| S18 → S21 | "Start focus timer" passes `sessionId`; the log ID is `StudyLog.idForSession(sessionId)` |
+| S18 → S22 | "Log time manually" (also for a missed session): course and task fixed to the session, minutes prefilled with the planned length, same session log ID |
+| Once per session | Timer and manual log share the session log ID, so whichever saves second gets `alreadyRecorded` and says nothing was added twice |
+| After a log | The transaction marks the session `completed` and bumps `inputRevision`; S18 closes ("Study time logged for this session."). The Planner shows "out of date" (`PlannerView.isOutOfDate`, D-043) and `studyLogsProvider` emits the new log for statistics (SF-032) |
+| Exhausted estimate | When a log uses up the remaining minutes, `offerToCompleteTask` asks "Mark complete" / "Keep open". Only "Mark complete" completes the task, through `TaskController.complete` (D-040) |
+| Lifecycle | Elapsed time is read from the clock; resuming the app repaints at once (`didChangeAppLifecycleState`) |
+
 ## SF-027 (SFP-31) — Record study transaction
 
 `data/firebase_study_log_repository.dart` is behind `studyLogRepositoryProvider`.

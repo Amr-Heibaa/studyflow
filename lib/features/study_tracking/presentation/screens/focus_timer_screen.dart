@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../data/study_log_repository_failure.dart';
+import '../../../tasks/providers/task_providers.dart';
 import '../../domain/focus_timer.dart';
 import '../../providers/study_tracking_providers.dart';
+import '../widgets/exhausted_estimate.dart';
 
 /// S21 Focus Timer (SF-022). Counts down [targetMinutes] for one task and
 /// logs the focused time only when the student explicitly finishes.
@@ -24,6 +26,7 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
     this.courseName,
     required this.targetMinutes,
     this.remainingMinutes,
+    this.sessionId,
   }) : assert(targetMinutes > 0, 'targetMinutes must be positive');
 
   final String taskId;
@@ -36,6 +39,11 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
   /// uses it up (the task stays open either way).
   final int? remainingMinutes;
 
+  /// The planned session being studied (SF-028), from S18. Its log uses
+  /// `StudyLog.idForSession`, so the session is logged at most once and the
+  /// transaction marks it completed. `null` for a standalone timer.
+  final String? sessionId;
+
   @override
   ConsumerState<FocusTimerScreen> createState() => _FocusTimerScreenState();
 }
@@ -46,6 +54,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
     taskId: widget.taskId,
     courseId: widget.courseId,
     minutes: widget.targetMinutes,
+    sessionId: widget.sessionId,
   );
 
   /// Repaints the clock once a second while running. Time itself always
@@ -93,6 +102,8 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(focusTimerControllerProvider(_target));
+    // Keeps the exhausted-estimate "Mark complete" save alive.
+    ref.watch(taskControllerProvider);
     final timer = view.timer;
     final now = ref.watch(studyTrackingClockProvider).now();
     final theme = Theme.of(context);
@@ -188,7 +199,10 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
               ],
               const SizedBox(height: StudyFlowSpacing.xl),
               if (timer.isFinished)
-                _CompletedPanel(minutes: view.loggedMinutes ?? 0)
+                _CompletedPanel(
+                  minutes: view.loggedMinutes,
+                  alreadyLogged: view.alreadyLogged,
+                )
               else
                 _Controls(
                   timer: timer,
@@ -218,7 +232,11 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
       );
       return;
     }
-    final estimateNote = _usesUpEstimate(minutes)
+    final estimateNote =
+        usesUpEstimate(
+          remainingMinutes: widget.remainingMinutes,
+          minutes: minutes,
+        )
         ? ' This uses up its remaining estimate; mark it complete or raise '
               'the estimate if work is left.'
         : '';
@@ -240,6 +258,12 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
     if (!mounted) return;
     switch (outcome) {
       case FocusFinishOutcome.recorded:
+        if (usesUpEstimate(
+          remainingMinutes: widget.remainingMinutes,
+          minutes: minutes,
+        )) {
+          await offerToCompleteTask(context, ref, taskId: widget.taskId);
+        }
       case FocusFinishOutcome.alreadyRecorded:
       case FocusFinishOutcome.busy:
         break;
@@ -249,11 +273,6 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
         final error = ref.read(focusTimerControllerProvider(_target)).error;
         _showMessage('${studyLogErrorMessage(error)} Try Finish again.');
     }
-  }
-
-  bool _usesUpEstimate(int minutes) {
-    final remaining = widget.remainingMinutes;
-    return remaining != null && minutes >= remaining;
   }
 
   void _showMessage(String message) {
@@ -322,9 +341,11 @@ class _Controls extends StatelessWidget {
 }
 
 class _CompletedPanel extends StatelessWidget {
-  const _CompletedPanel({required this.minutes});
+  const _CompletedPanel({required this.minutes, required this.alreadyLogged});
 
-  final int minutes;
+  /// Minutes this finish stored; `null` when [alreadyLogged].
+  final int? minutes;
+  final bool alreadyLogged;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +354,9 @@ class _CompletedPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Session complete · $minutes min logged',
+          alreadyLogged
+              ? 'Already logged earlier · no time was added twice'
+              : 'Session complete · ${minutes ?? 0} min logged',
           key: const Key('focusTimerCompleteMessage'),
           style: textTheme.titleMedium,
           textAlign: TextAlign.center,

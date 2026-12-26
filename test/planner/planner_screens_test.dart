@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
@@ -24,12 +25,15 @@ import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/settings/providers/settings_providers.dart';
 import 'package:studyflow/features/study_tracking/presentation/screens/focus_timer_screen.dart';
+import 'package:studyflow/features/study_tracking/presentation/screens/manual_study_log_screen.dart';
+import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 import '../models/calendar_fake_repositories.dart';
 import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
+import '../study_tracking/fake_study_log_repository.dart';
 
 /// Monday 2026-12-14 08:00 UTC = 10:00 in Cairo (UTC+2).
 final _now = DateTime.utc(2026, 12, 14, 8);
@@ -122,6 +126,7 @@ Future<void> _pump(
   _Planner planner, {
   bool hasAvailability = true,
   Brightness brightness = Brightness.light,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -166,6 +171,7 @@ Future<void> _pump(
             ],
           ),
         ),
+        ...extra,
       ],
       child: MaterialApp(
         theme: brightness == Brightness.light
@@ -406,6 +412,50 @@ void main() {
       expect(timer.taskId, 't1');
       expect(timer.targetMinutes, 50);
       expect(timer.remainingMinutes, buildAcademicTask().remainingMinutes);
+      expect(timer.sessionId, 's1'); // SF-028: logged once, as this session
+    });
+
+    testWidgets('SF-028 logs the session by hand and closes S18', (
+      tester,
+    ) async {
+      final logs = FakeStudyLogRepository();
+      addTearDown(logs.close);
+      await _pump(
+        tester,
+        _Planner(sessions: [_session('s1')]),
+        extra: [
+          studyTrackingClockProvider.overrideWithValue(FixedClock(_now)),
+          studyLogRepositoryProvider.overrideWithValue(logs),
+        ],
+      );
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionLogManually');
+      final form = tester.widget<ManualStudyLogScreen>(
+        find.byType(ManualStudyLogScreen),
+      );
+      expect(form.sessionId, 's1');
+      expect(form.initialTaskId, 't1');
+      expect(form.initialMinutes, 50);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(logs.values.single.id, StudyLog.idForSession('s1'));
+      expect(logs.values.single.actualMinutes, 50);
+      expect(find.byType(SessionDetailsScreen), findsNothing);
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.text('Study time logged for this session.'), findsOneWidget);
     });
 
     testWidgets('a missed session cannot be moved or started', (tester) async {
@@ -415,6 +465,8 @@ void main() {
       expect(find.text('Missed'), findsOneWidget);
       expect(find.byKey(const Key('sessionMove')), findsNothing);
       expect(find.byKey(const Key('sessionStartTimer')), findsNothing);
+      // SF-028: time studied without the timer can still be logged.
+      expect(find.byKey(const Key('sessionLogManually')), findsOneWidget);
     });
   });
 

@@ -7,10 +7,12 @@ import '../../../../models/academic_enums.dart';
 import '../../../../models/academic_task.dart';
 import '../../../../models/course.dart';
 import '../../../courses/providers/course_providers.dart';
+import '../../../../models/study_log.dart';
 import '../../../tasks/providers/task_providers.dart';
 import '../../data/study_log_repository_failure.dart';
 import '../../domain/manual_log_input.dart';
 import '../../providers/study_tracking_providers.dart';
+import '../widgets/exhausted_estimate.dart';
 
 /// S22 Manual Study Log (SF-022): record time studied without the timer.
 ///
@@ -23,11 +25,22 @@ class ManualStudyLogScreen extends ConsumerStatefulWidget {
     this.initialCourseId,
     this.initialTaskId,
     this.initialMinutes,
-  });
+    this.sessionId,
+  }) : assert(
+         sessionId == null ||
+             (initialCourseId != null && initialTaskId != null),
+         'a session log needs its course and task',
+       );
 
   final String? initialCourseId;
   final String? initialTaskId;
   final int? initialMinutes;
+
+  /// The planned session being logged (SF-028), from S18. The course and task
+  /// are then fixed to the session's, and the log uses
+  /// `StudyLog.idForSession`, so the session is logged at most once whether
+  /// by this form or by the focus timer.
+  final String? sessionId;
 
   @override
   ConsumerState<ManualStudyLogScreen> createState() =>
@@ -51,7 +64,10 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
   @override
   void initState() {
     super.initState();
-    _logId = ref.read(studyLogIdGeneratorProvider)();
+    final sessionId = widget.sessionId;
+    _logId = sessionId == null
+        ? ref.read(studyLogIdGeneratorProvider)()
+        : StudyLog.idForSession(sessionId);
     _courseId = widget.initialCourseId;
     _taskId = widget.initialTaskId;
     _minutesController = TextEditingController(
@@ -72,6 +88,8 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
     final courses = ref.watch(coursesProvider);
     final tasks = ref.watch(tasksProvider);
     final saving = ref.watch(studyLogControllerProvider).isLoading;
+    // Keeps the exhausted-estimate "Mark complete" save alive.
+    ref.watch(taskControllerProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Log study time')),
       body: switch ((courses, tasks)) {
@@ -140,7 +158,7 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
                 ),
               )
               .toList(),
-          onChanged: saving
+          onChanged: saving || widget.sessionId != null
               ? null
               : (value) => setState(() {
                   if (value != _courseId) _taskId = null;
@@ -175,7 +193,7 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
                   ),
                 )
                 .toList(),
-            onChanged: saving || _courseId == null
+            onChanged: saving || _courseId == null || widget.sessionId != null
                 ? null
                 : (value) => setState(() => _taskId = value),
           ),
@@ -310,6 +328,7 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
       minutesText: _minutesController.text,
       daysAgo: _daysAgo,
       notes: _notesController.text,
+      sessionId: widget.sessionId,
     );
     final errors = input.validate();
     setState(() => _errors = errors);
@@ -327,19 +346,20 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
     if (!mounted) return;
     switch (outcome) {
       case StudyLogSaveOutcome.recorded:
+        final navigator = Navigator.of(context);
+        if (exhausts) {
+          await offerToCompleteTask(context, ref, taskId: log.taskId);
+          if (!mounted) return;
+        } else {
+          _showSaved('Study log saved. Task status unchanged.');
+        }
+        navigator.pop(true);
       case StudyLogSaveOutcome.alreadyRecorded:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                exhausts
-                    ? 'Study log saved. The remaining estimate is now 0 min; '
-                          'the task is still open.'
-                    : 'Study log saved. Task status unchanged.',
-              ),
-            ),
-          );
+        _showSaved(
+          widget.sessionId == null
+              ? 'Your study time was already saved. Nothing was added twice.'
+              : 'This session was already logged. Nothing was added twice.',
+        );
         Navigator.of(context).pop(true);
       case StudyLogSaveOutcome.busy:
         break;
@@ -356,6 +376,12 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
             ),
           );
     }
+  }
+
+  void _showSaved(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

@@ -131,7 +131,19 @@ final _derived = <String, _Case>{
   ),
   'courseDetailsProvider': (
     provider: courseDetailsProvider('course-1'),
-    owner: (v) => (v! as CourseDetails).course.name.startsWith('A') ? 'A' : 'B',
+    // Course, task and study time (A 30 minutes, B 45) of one student.
+    owner: (v) {
+      final d = v! as CourseDetails;
+      return {
+        d.course.name[0],
+        d.tasks.single.id.split('-').last,
+        switch (d.progress.studiedMinutes) {
+          30 => 'A',
+          45 => 'B',
+          _ => '?',
+        },
+      }.join('+');
+    },
   ),
   'planningSetupProvider': (
     provider: planningSetupProvider,

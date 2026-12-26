@@ -125,7 +125,7 @@ class ArchivedCourseCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: isRestoring ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),
           child: Column(

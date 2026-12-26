@@ -22,7 +22,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 - `presentation/screens/course_details_screen.dart`: S07 (SFP-35), opened from
   S06 and S09. Shows the course, its progress, classes and tasks, and links to
-  S08, S11, S12 and S14. An archived course is read-only here.
+  S08, S11, S12 and S14. An archived course has no edit or add actions here; its
+  tasks still open in S11.
 - `providers/course_details_provider.dart`: `courseDetailsProvider(courseId)`
   combines the account's courses, tasks, classes and logs; retry with
   `retryCourseDetails`.
@@ -35,11 +36,11 @@ overrides or the local Firebase Emulator; widgets never use cloud data.
 The live Jira owner is M4 under D-S10 (the original backlog role may still show
 M2). Course task progress is completed eligible tasks divided by all eligible
 tasks. Eligible means every task of the course that is not deleted; a course
-without tasks has no percentage, not 0% (D-P19,
-`lib/features/statistics/domain/course_progress.dart`). Keep that completion ratio separate from estimated workload
-and from actual studied minutes, which come only from persisted
-`studyLogs.actualMinutes`; never derive actual time from
-`estimatedMinutes - remainingMinutes`.
+without tasks has no percentage, not 0% (D-050,
+`lib/features/statistics/domain/course_progress.dart`). Keep that completion
+ratio separate from estimated workload and from actual studied minutes, which
+come only from persisted `studyLogs.actualMinutes`; never derive actual time
+from `estimatedMinutes - remainingMinutes`.
 
 Run the repository integration coverage with Firebase Auth and Firestore
 emulators active:

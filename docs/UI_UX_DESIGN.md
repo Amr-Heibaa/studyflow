@@ -22,10 +22,10 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S08 | Add/Edit Course | S06, S07, S04 | Courses — M2 | SF-011 |
 | S09 | Archived Courses | S06 | Courses — M2 | SF-011 |
 | S10 | Tasks | tab | Tasks — M2 | SF-013 |
-| S11 | Task Details | S10, S05, S13 | Tasks — M2 | SF-013 |
-| S12 | Add/Edit Task | S10, S20 (prefilled) | Tasks — M2 | SF-013 |
+| S11 | Task Details | S10, S05, S07, S13 | Tasks — M2 | SF-013 |
+| S12 | Add/Edit Task | S07, S10, S20 (prefilled) | Tasks — M2 | SF-013 |
 | S13 | Calendar (daily detail + weekly) | tab | Calendar — M3 | SF-016 |
-| S14 | Add/Edit Academic Class | S13 | Calendar — M3 | SF-014 |
+| S14 | Add/Edit Academic Class | S07, S13 | Calendar — M3 | SF-014 |
 | S15 | Study Availability (weekly + overrides) | S16, S25, S04 | Calendar — M3 | SF-015 |
 | S16 | Study Planner | tab | Planner — M4 | SF-025 |
 | S17 | Proposed Plan Review (accept/reject) | S16 | Planner — M4 | SF-025 |

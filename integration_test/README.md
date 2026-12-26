@@ -18,5 +18,10 @@ with the same emulator configuration to verify the merged account-isolation app
 flows. Planner-specific account switching, loading, errors, retries and delayed
 operations are covered by `test/account_isolation/` and `test/planner/planner_providers_test.dart`.
 
+SFP-35: `flutter test integration_test/course_details_emulator_test.dart` opens the
+course details page (S07) in the real app: empty course, 0%, 50% and 100%, the
+same study log twice, task deletion, archived history, no progress field on the
+course or student, and an account switch.
+
 SFP-27: `flutter test integration_test/settings_emulator_test.dart` checks settings
 edits, the theme after a restart and an account switch, with the same emulators.

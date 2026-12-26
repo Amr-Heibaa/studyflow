@@ -221,6 +221,12 @@ void main() {
     ('Settings', SettingsScreen.new, 'Could not load your settings', '2 h/day'),
     ('Courses', CoursesScreen.new, null, 'A course'),
     ('Archived courses', ArchivedCoursesScreen.new, null, 'A course'),
+    (
+      'Course details',
+      () => const CourseDetailsScreen(courseId: 'course-1'),
+      'Could not load this course.',
+      'A course',
+    ),
   ]) {
     testWidgets('Retry reads the data again: $name', (tester) async {
       final accounts = await _open(tester);

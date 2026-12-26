@@ -80,9 +80,9 @@ int compareScores(TaskScore a, TaskScore b) {
 int usableMinutesBefore(List<DayFreeTime> days, DateTime limit) {
   var total = 0;
   for (final day in days) {
-    final dayStart = day.date.startOfDay;
+    final dayStart = day.date.midnightLike(limit);
     if (!limit.isAfter(dayStart)) break;
-    final cutoff = limit.isBefore(day.date.addDays(1).startOfDay)
+    final cutoff = limit.isBefore(day.date.addDays(1).midnightLike(limit))
         ? minuteOfDay(limit)
         : 1440;
     var free = 0;

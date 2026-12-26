@@ -13,6 +13,8 @@ import 'package:studyflow/features/calendar/providers/availability_providers.dar
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/data/course_repository.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/profile/data/student_repository.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/settings/data/settings_repository.dart';
@@ -228,6 +230,40 @@ final class _Tasks implements TaskRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+final class _Planner implements PlannerProposalRepository {
+  _Planner(this.data);
+  final AccountData data;
+  @override
+  Stream<PlannerState> watchPlannerState() => data.read(
+    () => PlannerState(
+      inputRevision: data.isA ? 1 : 2,
+      planRevision: 0,
+      generatedFromInputRevision: 0,
+    ),
+  );
+  @override
+  Stream<List<StudySession>> watchSessions({
+    required DateTime from,
+    required DateTime to,
+  }) => data.read(
+    () => [
+      StudySession(
+        id: 'session-${data.tag}',
+        taskId: data.task.id,
+        courseId: data.course.id,
+        startAt: isolationNow,
+        endAt: isolationNow.add(const Duration(minutes: 30)),
+        plannedMinutes: 30,
+        status: SessionStatus.planned,
+        isPinned: false,
+        planRevision: 1,
+      ),
+    ],
+  );
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 final class _Logs implements StudyLogRepository {
   _Logs(this.data);
   final AccountData data;
@@ -271,6 +307,9 @@ final class TwoAccounts {
     calendarClockProvider.overrideWithValue(FixedClock(isolationNow)),
     courseClockProvider.overrideWithValue(FixedClock(isolationNow)),
     taskClockProvider.overrideWithValue(FixedClock(isolationNow)),
+    plannerRepositoryProvider.overrideWith(
+      (ref) => _Planner(_of(ref.watch(currentUidProvider))),
+    ),
     studentRepositoryProvider.overrideWith(
       (ref) => _Students(_of(ref.watch(currentUidProvider))),
     ),

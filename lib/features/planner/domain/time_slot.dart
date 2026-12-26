@@ -18,6 +18,12 @@ extension PlannerLocalDate on LocalDate {
   /// Midnight at the start of this date, as a wall-clock `DateTime` in the
   /// planner's local time (see `PlanInput.now`).
   DateTime get startOfDay => DateTime(year, month, day);
+
+  /// Preserve the caller's wall-clock representation. Repositories encode
+  /// profile-zone calendar fields in UTC-shaped values (not UTC instants),
+  /// avoiding the device zone and its DST rules in the pure engine.
+  DateTime midnightLike(DateTime reference) =>
+      reference.isUtc ? DateTime.utc(year, month, day) : startOfDay;
 }
 
 /// Planner helper on the shared [MinuteRange].

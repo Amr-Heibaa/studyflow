@@ -62,7 +62,7 @@ class SchedulingEngine implements PlannerEngine {
               input,
               task: task,
               slot: TimeSlot(pin.startAt, pin.endAt),
-              otherSessions: validPins,
+              otherSessions: [...input.ongoing, ...validPins],
             );
       if (reasons.isEmpty) {
         validPins.add(pin);
@@ -93,12 +93,12 @@ class SchedulingEngine implements PlannerEngine {
       for (final t in tasks)
         t.id:
             t.remainingMinutes -
-            validPins
+            [...input.ongoing, ...validPins]
                 .where((p) => p.taskId == t.id)
                 .fold<int>(0, (sum, p) => sum + p.plannedMinutes),
     };
 
-    // 4. Free time around the valid pins only.
+    // 4. Free time around valid pins and immutable ongoing sessions.
     final days = [
       for (final day in generateFreeTime(_withPins(input, validPins)))
         (
@@ -170,7 +170,7 @@ class SchedulingEngine implements PlannerEngine {
     // 6. Work that did not fit.
     final horizonEnd = LocalDate.fromDateTime(input.now)
         .addDays(PlanInput.horizonDays)
-        .startOfDay;
+        .midnightLike(input.now);
     for (final t in tasks) {
       final missing = need[t.id]!;
       if (missing <= 0) continue;
@@ -208,6 +208,7 @@ PlanInput _withPins(PlanInput input, List<StudySession> pins) => PlanInput(
   weekly: input.weekly,
   overrides: input.overrides,
   pinned: pins,
+  ongoing: input.ongoing,
   logsToday: input.logsToday,
   prefs: input.prefs,
 );
@@ -221,10 +222,11 @@ TimeSlot? _placeEarliest(
   StudyPreferences prefs,
 ) {
   for (final day in days) {
-    final dayStart = day.date.startOfDay;
+    final dayStart = day.date.midnightLike(task.deadline);
     if (!task.deadline.isAfter(dayStart)) return null;
     if (day.cap[0] <= 0) continue;
-    final cutoff = task.deadline.isBefore(day.date.addDays(1).startOfDay)
+    final cutoff =
+        task.deadline.isBefore(day.date.addDays(1).midnightLike(task.deadline))
         ? minuteOfDay(task.deadline)
         : 1440;
     for (final slot in day.slots) {
@@ -235,9 +237,9 @@ TimeSlot? _placeEarliest(
         if (dur > limit) dur = limit;
       }
       final start = slot[0];
-      // Reserve the session plus a break; the break is dropped at slot end.
+      // Reserve through the break across same-day free intervals (D-045).
       final used = start + dur + prefs.breakMinutes;
-      slot[0] = used < slot[1] ? used : slot[1];
+      reserveUntil(day.slots, used);
       day.cap[0] -= dur;
       return TimeSlot(
         dayStart.add(Duration(minutes: start)),

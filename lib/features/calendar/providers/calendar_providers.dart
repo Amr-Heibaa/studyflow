@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/account_data.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
 import '../../../models/study_session.dart';
 import '../../auth/data/initial_account_documents.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../courses/providers/course_providers.dart';
+import '../../planner/providers/planner_providers.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import '../domain/calendar_events.dart';
@@ -76,14 +78,18 @@ CalendarSessionWindow sessionWindowFor(LocalDate weekStart) {
 
 /// Accepted study sessions shown on the calendar.
 ///
-/// **Seam until SF-024 (SFP-28):** there is no planner repository provider
-/// yet, so this returns no sessions. Tests and demos override it; SF-024
-/// replaces it with a family keyed by the planner repository and [window],
-/// read through `watchAccountData` (SFP-48), so sessions never cross accounts.
-final calendarSessionsProvider = StreamProvider.autoDispose
-    .family<List<StudySession>, CalendarSessionWindow>(
-      (ref, window) => Stream.value(const <StudySession>[]),
-    );
+/// SF-024: the UTC-window facade shares the account-keyed planner stream.
+/// Retry invalidates studySessionsOf (D-044).
+final calendarSessionsProvider = Provider.autoDispose
+    .family<AsyncValue<List<StudySession>>, CalendarSessionWindow>((
+      ref,
+      window,
+    ) {
+      if (ref.watch(currentUidProvider) == null) {
+        return const AsyncData(<StudySession>[]);
+      }
+      return ref.watch(studySessionsProvider(window));
+    });
 
 /// Date changes (and their busy periods) for the week starting [weekStart].
 final calendarOverridesProvider = Provider.autoDispose
@@ -119,16 +125,9 @@ final calendarWeekProvider = Provider.autoDispose
         overrides,
         sessions,
       ];
-      for (final source in sources) {
-        if (source.hasError) {
-          return AsyncValue.error(source.error!, source.stackTrace!);
-        }
-      }
-      if (sources.any((source) => !source.hasValue)) {
-        return const AsyncValue.loading();
-      }
-      return AsyncValue.data(
-        buildCalendarDays(
+      return combineAccountData(
+        sources,
+        () => buildCalendarDays(
           from: weekStart,
           timeZoneId: zone.requireValue,
           now: ref.watch(calendarClockProvider).now(),

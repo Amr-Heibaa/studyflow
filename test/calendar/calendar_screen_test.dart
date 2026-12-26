@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
+import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/calendar/presentation/screens/availability_override_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/class_form_screen.dart';
@@ -53,6 +56,25 @@ StudySession _session(String id, DateTime start, DateTime end) => StudySession(
   planRevision: 1,
 );
 
+class _CalendarPlanner implements PlannerProposalRepository {
+  _CalendarPlanner(this.env);
+  final _Env env;
+  @override
+  Stream<List<StudySession>> watchSessions({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    env.sessionWindows.add((from: from, to: to));
+    if (env.failFirstSessionStream && env.sessionWindows.length == 1) {
+      return Stream.error(StateError('offline'));
+    }
+    return Stream.value(env.sessions);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Env {
   _Env({
     String timeZone = 'Africa/Cairo',
@@ -61,6 +83,7 @@ class _Env {
     List<AcademicTask> tasks = const [],
     List<AvailabilityOverride> overrides = const [],
     this.sessions = const [],
+    this.failFirstSessionStream = false,
   }) : profiles = FakeStudentRepository(
          seed: buildStudentProfile().copyWith(timeZone: timeZone),
        ),
@@ -81,6 +104,7 @@ class _Env {
   final FakeTaskRepository tasks;
   final FakeAvailabilityRepository availability;
   final List<StudySession> sessions;
+  final bool failFirstSessionStream;
   final sessionWindows = <CalendarSessionWindow>[];
 
   List<Override> get overrides => [
@@ -91,20 +115,23 @@ class _Env {
     availabilityRepositoryProvider.overrideWithValue(availability),
     calendarClockProvider.overrideWithValue(FixedClock(_now)),
     taskClockProvider.overrideWithValue(FixedClock(_now)),
-    calendarSessionsProvider.overrideWith((ref, window) {
-      sessionWindows.add(window);
-      return Stream.value(sessions);
-    }),
+    currentUidProvider.overrideWithValue('calendar-student'),
+    plannerRepositoryProvider.overrideWithValue(_CalendarPlanner(this)),
   ];
 }
 
-Future<void> _pump(WidgetTester tester, _Env env) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _Env env, {
+  bool disableRetry = false,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: env.overrides,
+      retry: disableRetry ? (_, _) => null : null,
       child: MaterialApp(theme: AppTheme.light(), home: const CalendarScreen()),
     ),
   );
@@ -242,6 +269,36 @@ void main() {
       );
       expect(find.text('Nothing scheduled'), findsNothing);
     });
+  });
+
+  testWidgets('MF-02 retry reconnects failed session stream for current week', (
+    tester,
+  ) async {
+    final env = _Env(
+      failFirstSessionStream: true,
+      tasks: [_task('t1', 'Lab report', DateTime.utc(2026, 12, 14, 21, 59))],
+      sessions: [
+        _session(
+          's1',
+          DateTime.utc(2026, 12, 14, 14),
+          DateTime.utc(2026, 12, 14, 15),
+        ),
+      ],
+    );
+    // Disable automatic retries so recovery must come from the button.
+    await _pump(tester, env, disableRetry: true);
+    expect(find.text('Could not load your calendar.'), findsOneWidget);
+    expect(find.textContaining('offline'), findsNothing);
+    expect(env.sessionWindows, hasLength(1));
+    expect(_event('studySession', 's1'), findsNothing);
+    final window = env.sessionWindows.single;
+
+    await _tap(tester, find.text('Try again'));
+
+    expect(env.sessionWindows, [window, window]);
+    expect(find.text('Could not load your calendar.'), findsNothing);
+    expect(_event('studySession', 's1'), findsOneWidget);
+    expect(find.text('16:00–17:00'), findsOneWidget);
   });
 
   group('reactive updates', () {

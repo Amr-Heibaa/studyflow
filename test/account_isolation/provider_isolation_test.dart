@@ -19,6 +19,7 @@ import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
+import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/planner/presentation/planner_availability_input.dart';
 import 'package:studyflow/features/planner/presentation/planner_class_input.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
@@ -34,7 +35,7 @@ import 'account_fixtures.dart';
 /// A provider under test and how to tell whose value it holds.
 typedef _Case = ({
   ProviderListenable<AsyncValue<Object?>> provider,
-  String Function(Object? value) owner,
+  String? Function(Object? value) owner,
 });
 
 String _byText(String text) => text.contains('A') ? 'A' : 'B';
@@ -76,6 +77,18 @@ final _direct = <String, _Case>{
     owner: _courseOwner,
   ),
   'tasksProvider': (provider: tasksProvider, owner: _taskOwner),
+  'studySessionsProvider': (
+    provider: studySessionsProvider(sessionWindowFor(isolationWeek)),
+    owner: _sessionOwner,
+  ),
+  'calendarSessionsProvider': (
+    provider: calendarSessionsProvider(sessionWindowFor(isolationWeek)),
+    owner: _sessionOwner,
+  ),
+  'plannerStateProvider': (
+    provider: plannerStateProvider,
+    owner: (v) => (v! as PlannerState).inputRevision == 1 ? 'A' : 'B',
+  ),
 };
 
 final _derived = <String, _Case>{
@@ -109,6 +122,11 @@ final _derived = <String, _Case>{
         : 'B',
   ),
 };
+
+String? _sessionOwner(Object? v) {
+  final sessions = v! as List<StudySession>;
+  return sessions.isEmpty ? null : sessions.single.id.split('-').last;
+}
 
 String _overrideOwner(Object? v) =>
     (v! as List<AvailabilityOverride>).single.availableSlots!.isEmpty
@@ -167,7 +185,10 @@ void main() {
         seen = [];
         if (listened) {
           container.listen(target.provider, (_, next) {
-            if (next.hasValue) seen.add(target.owner(next.value));
+            if (next.hasValue) {
+              final owner = target.owner(next.value);
+              if (owner != null) seen.add(owner);
+            }
           });
         } else {
           // Keep it alive only while A is signed in, then let go.
@@ -250,6 +271,34 @@ void main() {
       });
     });
   }
+
+  test(
+    'retry planner state and sessions only connects the current account',
+    () async {
+      final accounts = TwoAccounts(signedIn: accountA);
+      final container = _container(accounts);
+      final sessions = studySessionsProvider(sessionWindowFor(isolationWeek));
+      container.listen(sessions, (_, _) {});
+      container.listen(plannerStateProvider, (_, _) {});
+      await _settle();
+      accounts.b.mode = ReadMode.failing;
+      await accounts.signIn(accounts.b);
+      await _settle();
+      expect(accounts.a.openReads, 0);
+      expect(container.read(sessions).hasError, isTrue);
+      expect(container.read(plannerStateProvider).hasError, isTrue);
+      accounts.b.mode = ReadMode.data;
+      container.invalidate(studySessionsOf);
+      container.invalidate(plannerStateOf);
+      await _settle();
+      expect(_sessionOwner(container.read(sessions).requireValue), 'B');
+      expect(
+        container.read(plannerStateProvider).requireValue.inputRevision,
+        2,
+      );
+      expect(accounts.a.openReads, 0);
+    },
+  );
 
   test('refreshing within one account keeps its value visible', () async {
     final accounts = TwoAccounts(signedIn: accountA);

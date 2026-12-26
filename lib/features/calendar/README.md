@@ -32,12 +32,12 @@ Weekly only (D-P15): the prototype's one-off classes are not built. The planner 
 | File | Role |
 |---|---|
 | `domain/calendar_events.dart` | Pure: `buildCalendarDays` (classes by local weekday; deadlines and sessions placed in the profile zone; archived courses, deleted tasks and cancelled sessions hidden; date-change busy periods), `CalendarEvent` / `CalendarDay`, `weekStartOf`, `todayIn`, `formatClock`, `compareCalendarEvents` |
-| `providers/calendar_providers.dart` | `calendarViewProvider` (Day/Week + selected date; watches `currentUidProvider`), `calendarTimeZoneProvider` (profile IANA zone), `calendarSessionsProvider` (**seam until SF-024**, returns no sessions; the real one must use a family keyed by the repository and `watchAccountData`, SFP-48), `calendarOverridesProvider` (week's date changes), `calendarWeekProvider` (the 7 `CalendarDay`s, reactive to every source) |
+| `providers/calendar_providers.dart` | `calendarViewProvider` (Day/Week + selected date; watches `currentUidProvider`), `calendarTimeZoneProvider` (profile IANA zone), `calendarSessionsProvider` (accepted sessions facade backed by `studySessionsOf`, keyed by repository and UTC window; D-044), `calendarOverridesProvider` (week's date changes), `calendarWeekProvider` (the 7 `CalendarDay`s, reactive to every source) |
 | `presentation/screens/calendar_screen.dart` | S13 Calendar: Day/Week switch, previous/next week, Today, day strip, date-change banner, day list, empty/loading/error states. Tapping opens S14 (class), S11 (deadline), the date change (busy), or a read-only session sheet. App bar: Timetable, Study availability, Add class, profile |
 | `presentation/widgets/calendar_event_views.dart` | Row tile, marks, legend and labels (`calendarEventTitle`, `calendarEventKindLabel`, date labels) |
 | `presentation/widgets/calendar_week_grid.dart` | Week grid (08:00–22:00, widened for earlier/later entries); a column opens that day |
 
-The planner (SF-024) connects real sessions by replacing the body of `calendarSessionsProvider` with `plannerRepository.watchSessions(from: window.from, to: window.to)`; S18 (SF-025/SF-028) can replace the session sheet.
+SF-024 connects accepted sessions through the shared planner facade. Retry invalidates `studySessionsOf` as well as the existing account-keyed calendar families. `calendarWeekProvider` combines the account data through `combineAccountData`. S18 (SF-025/SF-028) can replace the session sheet.
 
 ## Jira tasks touching this folder (key — owner — title)
 

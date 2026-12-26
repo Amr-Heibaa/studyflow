@@ -8,6 +8,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../models/local_date.dart';
 import '../../../../models/study_session.dart';
 import '../../../courses/providers/course_providers.dart';
+import '../../../planner/providers/planner_providers.dart';
 import '../../../profile/presentation/widgets/profile_button.dart';
 import '../../../profile/providers/profile_providers.dart';
 import '../../../tasks/presentation/screens/task_details_screen.dart';
@@ -173,6 +174,7 @@ class _CalendarBody extends ConsumerWidget {
                   ref.invalidate(timetableClassesOf);
                   ref.invalidate(tasksOf);
                   ref.invalidate(availabilityOverridesOf);
+                  ref.invalidate(studySessionsOf);
                 },
               ),
             ),

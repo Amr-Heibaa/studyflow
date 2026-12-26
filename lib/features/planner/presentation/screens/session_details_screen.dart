@@ -29,6 +29,7 @@ class SessionDetailsScreen extends ConsumerStatefulWidget {
 
 class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
   bool _isMoving = false;
+  bool _isSavingMove = false; // Back waits until the save has finished.
   LocalDate? _date;
   TimeOfDay? _time;
   String? _moveError;
@@ -64,6 +65,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final controller = ref.read(plannerProposalProvider.notifier);
+    setState(() => _isSavingMove = true);
     final moved = await controller.moveSession(
       sessionId: _session.id,
       newSlot: TimeSlot(
@@ -72,6 +74,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       ),
     );
     if (!mounted) return;
+    setState(() => _isSavingMove = false);
     if (!moved) {
       final error = ref.read(plannerProposalProvider).error;
       controller.reject(); // Shown here; do not leave it for S17.
@@ -93,18 +96,21 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final isSaving = ref.watch(plannerProposalProvider).isLoading;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Study session')),
-      body: ref
-          .watch(plannerViewProvider)
-          .when(
-            loading: () => const LoadingView(label: 'Loading session…'),
-            error: (_, _) => ErrorView(
-              message: 'Could not load this session.',
-              onRetry: () => retryPlannerView(ref),
+    return PopScope(
+      canPop: !_isSavingMove,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Study session')),
+        body: ref
+            .watch(plannerViewProvider)
+            .when(
+              loading: () => const LoadingView(label: 'Loading session…'),
+              error: (_, _) => ErrorView(
+                message: 'Could not load this session.',
+                onRetry: () => retryPlannerView(ref),
+              ),
+              data: (view) => _body(view, isSaving),
             ),
-            data: (view) => _body(view, isSaving),
-          ),
+      ),
     );
   }
 
@@ -124,7 +130,13 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       child: Row(
         children: [
           Expanded(child: Text(label, style: textTheme.bodySmall)),
-          Text(value, style: textTheme.bodyMedium),
+          Flexible(
+            child: Text(
+              value,
+              style: textTheme.bodyMedium,
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       ),
     );

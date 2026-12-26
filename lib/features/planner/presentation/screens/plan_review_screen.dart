@@ -23,12 +23,16 @@ class PlanReviewScreen extends ConsumerStatefulWidget {
 
 class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   _Tab _tab = _Tab.changes;
+  bool _isAccepting = false; // Back waits until the save has finished.
 
   Future<void> _accept() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    if (!await ref.read(plannerProposalProvider.notifier).accept()) return;
+    setState(() => _isAccepting = true);
+    final accepted = await ref.read(plannerProposalProvider.notifier).accept();
     if (!mounted) return;
+    setState(() => _isAccepting = false);
+    if (!accepted) return;
     navigator.pop();
     messenger.showSnackBar(
       const SnackBar(content: Text('New plan accepted. Your history is kept.')),
@@ -56,6 +60,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     final proposal = ref.watch(plannerProposalProvider);
     final view = ref.watch(plannerViewProvider);
     return PopScope(
+      canPop: !_isAccepting,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) ref.read(plannerProposalProvider.notifier).reject();
       },

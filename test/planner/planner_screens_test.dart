@@ -68,6 +68,7 @@ class _Planner implements PlannerProposalRepository {
   PlanResult result = const PlanResult();
   Exception? acceptError;
   Exception? moveError;
+  Completer<void>? saving; // Holds accept and move until completed.
   int generated = 0;
   int accepted = 0;
   TimeSlot? movedTo;
@@ -85,6 +86,7 @@ class _Planner implements PlannerProposalRepository {
 
   @override
   Future<void> acceptPlan(PlanProposal proposal) async {
+    await saving?.future;
     if (acceptError case final error?) throw error;
     accepted++;
   }
@@ -94,6 +96,7 @@ class _Planner implements PlannerProposalRepository {
     required String sessionId,
     required TimeSlot newSlot,
   }) async {
+    await saving?.future;
     if (moveError case final error?) throw error;
     movedTo = newSlot;
   }
@@ -178,6 +181,23 @@ Future<void> _pump(
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+/// Saves with [key], presses Back while saving, then lets the save finish.
+Future<void> _backWhileSaving(
+  WidgetTester tester,
+  _Planner planner,
+  String key,
+) async {
+  final saving = planner.saving = Completer<void>();
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pump();
+  await tester.binding.handlePopRoute();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+  saving.complete();
   await tester.pumpAndSettle();
 }
 
@@ -284,6 +304,21 @@ void main() {
       expect(planner.accepted, 0);
     });
 
+    testWidgets('Back while accepting waits for the save', (tester) async {
+      final planner = withChanges();
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerGenerate');
+      await _backWhileSaving(tester, planner, 'planAccept');
+
+      expect(planner.accepted, 1);
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.byType(PlanReviewScreen), findsNothing);
+      expect(
+        find.text('New plan accepted. Your history is kept.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a stale proposal is explained and can be generated again', (
       tester,
     ) async {
@@ -332,6 +367,18 @@ void main() {
       expect(planner.movedTo!.end, DateTime.utc(2026, 12, 16, 16, 50));
       expect(find.byType(PlannerScreen), findsOneWidget);
       expect(planner.generated, 0);
+    });
+
+    testWidgets('Back while moving waits for the save', (tester) async {
+      final planner = _Planner(sessions: [_session('s1')]);
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionMove');
+      await _backWhileSaving(tester, planner, 'moveSave');
+
+      expect(planner.movedTo, isNotNull);
+      expect(find.byType(PlannerScreen), findsOneWidget);
+      expect(find.byType(SessionDetailsScreen), findsNothing);
     });
 
     testWidgets('moving a pinned session opens a new proposal', (tester) async {

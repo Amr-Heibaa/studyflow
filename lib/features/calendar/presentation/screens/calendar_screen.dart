@@ -6,8 +6,8 @@ import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/utils/time_zone_converter.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../models/local_date.dart';
-import '../../../../models/study_session.dart';
 import '../../../courses/providers/course_providers.dart';
+import '../../../planner/presentation/screens/session_details_screen.dart';
 import '../../../planner/providers/planner_providers.dart';
 import '../../../profile/presentation/widgets/profile_button.dart';
 import '../../../profile/providers/profile_providers.dart';
@@ -272,11 +272,7 @@ class _CalendarBody extends ConsumerWidget {
           ),
         );
       case CalendarEventKind.studySession:
-        showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          builder: (_) => _SessionSheet(event: event),
-        );
+        _push(context, SessionDetailsScreen(session: event.session!));
     }
   }
 }
@@ -403,61 +399,6 @@ class _OverrideBanner extends StatelessWidget {
               Icon(Icons.chevron_right, color: colors.onWarningTint),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Read-only session details until the planner's S18 (SF-025/SF-028) adds
-/// moving, the focus timer and logging.
-class _SessionSheet extends StatelessWidget {
-  const _SessionSheet({required this.event});
-
-  final CalendarEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final session = event.session!;
-    final status = switch (session.status) {
-      SessionStatus.completed => 'Done',
-      SessionStatus.missed => 'Missed',
-      SessionStatus.cancelled => 'Cancelled',
-      SessionStatus.planned =>
-        event.state == CalendarEventState.missed ? 'Missed' : 'Planned',
-    };
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          StudyFlowSpacing.screenPadding,
-          0,
-          StudyFlowSpacing.screenPadding,
-          StudyFlowSpacing.xl,
-        ),
-        child: Column(
-          key: const Key('calendarSessionSheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(calendarEventTitle(event), style: textTheme.titleLarge),
-            const SizedBox(height: StudyFlowSpacing.sm),
-            Text(
-              '${fullDateLabel(event.date)} · ${calendarEventTime(event)}',
-              style: textTheme.bodyMedium,
-            ),
-            Text(
-              '${calendarEventDetail(event)} · ${session.plannedMinutes} min · '
-              '$status',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: StudyFlowSpacing.md),
-            Text(
-              'Moving a session, the focus timer and logging study time '
-              'arrive with the planner screens.',
-              style: textTheme.bodySmall,
-            ),
-          ],
         ),
       ),
     );

@@ -20,6 +20,7 @@ import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
 import 'package:studyflow/features/planner/providers/planner_providers.dart';
+import 'package:studyflow/features/planner/providers/planner_view_provider.dart';
 import 'package:studyflow/features/planner/presentation/planner_availability_input.dart';
 import 'package:studyflow/features/planner/presentation/planner_class_input.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
@@ -109,6 +110,10 @@ final _derived = <String, _Case>{
     provider: calendarWeekProvider(isolationWeek),
     // A's class is on Monday, B's on Tuesday.
     owner: (v) => (v! as List<CalendarDay>).first.events.isNotEmpty ? 'A' : 'B',
+  ),
+  'plannerViewProvider': (
+    provider: plannerViewProvider,
+    owner: (v) => (v! as PlannerView).dailyLimitMinutes == 120 ? 'A' : 'B',
   ),
   'planningSetupProvider': (
     provider: planningSetupProvider,

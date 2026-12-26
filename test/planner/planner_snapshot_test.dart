@@ -144,6 +144,14 @@ void main() {
     },
   );
 
+  test('a generated plan can still be accepted 5 minutes later', () {
+    final at = now.add(const Duration(seconds: 20));
+    final view = fixture(at: at);
+    final plan = const SchedulingEngine().generatePlan(view.inputAt(at));
+    final later = at.add(const Duration(minutes: 5));
+    expect(view.validateProposal(plan.sessions, later), isNotEmpty);
+  });
+
   test('validateProposal refuses overlap with ongoing session', () {
     final ongoing = session(
       'ongoing',

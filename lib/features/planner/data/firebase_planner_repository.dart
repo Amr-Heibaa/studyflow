@@ -155,7 +155,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       );
       final snapshot = await _readSnapshot();
       _requireProposalRevisions(snapshot.state, proposal);
-      await _db.runTransaction((transaction) async {
+      await _transaction((transaction) async {
         // Firestore client transactions cannot query collections. The server
         // reads are protected by the revision document, read INSIDE the
         // transaction; any compliant concurrent mutation changes the revision
@@ -234,7 +234,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           throw const InvalidMoveException('Invalid session.');
         }
         final snapshot = await _readSnapshot();
-        await _db.runTransaction((transaction) async {
+        await _transaction((transaction) async {
           final current = _decodeState(await transaction.get(_state));
           _requireSameRevisions(current, snapshot.state);
           await _verifySessions(transaction, snapshot.sessions);
@@ -458,6 +458,29 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           'A study session changed. Regenerate the plan.',
         );
       }
+    }
+  }
+
+  /// Runs [body] in a transaction and reports its own refusal. On Android the
+  /// Firestore plugin can replace an error thrown by [body] with an `unknown`
+  /// one, depending on timing, which would hide the reason from the student.
+  Future<void> _transaction(Future<void> Function(Transaction) body) async {
+    (Object, StackTrace)? refusal;
+    try {
+      await _db.runTransaction((transaction) async {
+        refusal = null;
+        try {
+          await body(transaction);
+        } catch (error, stack) {
+          refusal = (error, stack);
+          rethrow;
+        }
+      });
+    } on FirebaseException {
+      if (refusal case (final error, final stack)) {
+        Error.throwWithStackTrace(error, stack);
+      }
+      rethrow;
     }
   }
 

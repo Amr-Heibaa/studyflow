@@ -119,6 +119,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     final task = view.tasks[_session.taskId];
     final course = view.courses[_session.courseId];
     final slot = view.localSlot(_session);
+    final conflict = ref.watch(invalidSessionsProvider).value?[_session.id];
     final canStudy =
         _session.status == SessionStatus.planned &&
         !view.isMissed(_session) &&
@@ -175,6 +176,8 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             'This session was missed. Generate a new plan from the Planner to '
             'reschedule the work.',
           ),
+        if (conflict != null)
+          PlannerBanner('This session no longer fits your schedule. $conflict'),
         if (_isMoving)
           _moveCard(view, isSaving)
         else ...[

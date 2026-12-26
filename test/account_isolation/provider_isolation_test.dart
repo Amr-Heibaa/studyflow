@@ -123,6 +123,11 @@ final _derived = <String, _Case>{
     provider: plannerViewProvider,
     owner: (v) => (v! as PlannerView).dailyLimitMinutes == 120 ? 'A' : 'B',
   ),
+  'invalidSessionsProvider': (
+    provider: invalidSessionsProvider,
+    // Both sessions are outside their student's study time.
+    owner: (v) => (v! as Map<String, String>).keys.single.split('-').last,
+  ),
   'planningSetupProvider': (
     provider: planningSetupProvider,
     owner: (v) => (v! as PlanningSetupStatus).canGeneratePlan ? 'A' : 'B',

@@ -287,6 +287,26 @@ final class PlannerSnapshot {
     return next;
   }
 
+  /// Accepted future sessions that no longer fit, by ID, with the reason
+  /// (SF-026). Checked in time order against the earlier sessions that still
+  /// fit, so only the surplus is flagged. Nothing is written.
+  Map<String, String> invalidSessions(DateTime now) {
+    final input = inputAt(now);
+    final invalid = <String, String>{};
+    final fitting = ongoingSessions(now);
+    final future = futureSessions(now)
+      ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    for (final session in future) {
+      final reasons = _reasons(input, session, now, fitting);
+      if (reasons.isEmpty) {
+        fitting.add(session);
+      } else {
+        invalid[session.id] = reasons.first;
+      }
+    }
+    return invalid;
+  }
+
   List<String> _reasons(
     PlanInput input,
     StudySession session,

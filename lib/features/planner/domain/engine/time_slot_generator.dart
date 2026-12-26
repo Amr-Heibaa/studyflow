@@ -7,6 +7,10 @@ library;
 import '../planner_input.dart';
 import '../time_slot.dart';
 
+/// New sessions start at least this long after `input.now`, so the student
+/// can review and accept a plan before its first session starts.
+const int reviewMinutes = 5;
+
 /// Free study time on one local date of the horizon.
 class DayFreeTime {
   const DayFreeTime({
@@ -54,10 +58,14 @@ DayFreeTime _freeTimeOn(PlanInput input, LocalDate date) {
   final breakMinutes = input.prefs.breakMinutes;
   final blocked = <MinuteRange>[];
 
-  // Step 2: time already gone today.
-  if (date == LocalDate.fromDateTime(input.now)) {
-    final nowMinute = minuteOfDayRoundedUp(input.now);
-    if (nowMinute > 0) blocked.add(MinuteRange(0, nowMinute));
+  // Step 2: time already gone, plus the review time (it may pass midnight).
+  final earliest = input.now.add(const Duration(minutes: reviewMinutes));
+  final earliestDate = LocalDate.fromDateTime(earliest);
+  if (date == earliestDate) {
+    final minute = minuteOfDayRoundedUp(earliest);
+    if (minute > 0) blocked.add(MinuteRange(0, minute));
+  } else if (date.daysUntil(earliestDate) > 0) {
+    blocked.add(MinuteRange(0, 1440));
   }
 
   // Step 3: pinned sessions plus a break before and after each one.

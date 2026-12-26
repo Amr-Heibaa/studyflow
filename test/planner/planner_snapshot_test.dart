@@ -144,6 +144,67 @@ void main() {
     },
   );
 
+  test('a generated plan can still be accepted 5 minutes later', () {
+    final at = now.add(const Duration(seconds: 20));
+    final view = fixture(at: at);
+    final plan = const SchedulingEngine().generatePlan(view.inputAt(at));
+    final later = at.add(const Duration(minutes: 5));
+    expect(view.validateProposal(plan.sessions, later), isNotEmpty);
+  });
+
+  test(
+    'accepting after the first session started is refused with a reason',
+    () {
+      final at = now.add(const Duration(seconds: 20));
+      final view = fixture(at: at);
+      final plan = const SchedulingEngine().generatePlan(view.inputAt(at));
+      final later = at.add(const Duration(minutes: 6));
+      expect(
+        () => view.validateProposal(plan.sessions, later),
+        throwsA(
+          isA<StaleProposalException>().having(
+            (e) => e.message,
+            'message',
+            contains('already passed'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'a session that starts during the review makes the proposal invalid',
+    () {
+      final at = now.add(const Duration(seconds: 20));
+      final view = fixture(
+        at: at,
+        sessions: [session('existing', now.add(const Duration(minutes: 2)))],
+      );
+      final plan = const SchedulingEngine().generatePlan(view.inputAt(at));
+      expect(
+        view.validateProposal(
+          plan.sessions,
+          at.add(const Duration(minutes: 1)),
+        ),
+        isNotEmpty,
+      );
+
+      final later = at.add(const Duration(minutes: 3)); // It has started.
+      expect(
+        () => view.validateProposal(plan.sessions, later),
+        throwsA(
+          isA<StaleProposalException>().having(
+            (e) => e.message,
+            'message',
+            contains('session in your current plan has already started'),
+          ),
+        ),
+      );
+      final again = const SchedulingEngine().generatePlan(view.inputAt(later));
+      expect(view.validateProposal(again.sessions, later), isNotEmpty);
+    },
+  );
+
   test('validateProposal refuses overlap with ongoing session', () {
     final ongoing = session(
       'ongoing',

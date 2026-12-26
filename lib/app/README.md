@@ -17,7 +17,7 @@ In the PR that delivers your tab's root screen, change **only** your entry's `bu
 | Courses | SF-011 (M2) | courses screen |
 | Tasks | SF-013 (M2) | **done:** `TasksScreen` (S10); its `onScanTask` opens S19 (`AcademicScannerScreen`, SF-020) |
 | Calendar | SF-016 (M3) | **done:** `CalendarScreen` (S13, `lib/features/calendar/presentation/screens/calendar_screen.dart`) |
-| Planner | SF-025 (M4) | planner screen |
+| Planner | SF-025 (M4) | **done:** `PlannerScreen` (S16, `lib/features/planner/presentation/screens/planner_screen.dart`) |
 
 - Your root screen has its own `Scaffold` (app bar, FAB) but no bottom bar.
 - Secondary screens (details, forms) are pushed with `Navigator.of(context).push(...)`. Do not add routes or a routing package.

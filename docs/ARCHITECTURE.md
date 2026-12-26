@@ -50,7 +50,7 @@ Watching `currentUidProvider` alone does **not** isolate accounts. The public na
 | `coursesProvider` | `coursesOf` |
 | `archivedCoursesProvider`, `taskCoursesProvider` | `allCoursesOf` |
 | `tasksProvider` | `tasksOf` |
-| `planningSetupProvider`, `plannerAvailabilityInputProvider`, `plannerViewProvider` (retry with `retryPlannerView`) | derived: retry the sources |
+| `planningSetupProvider`, `plannerAvailabilityInputProvider`, `plannerViewProvider` (retry with `retryPlannerView`), `courseDetailsProvider(courseId)` (retry with `retryCourseDetails`) | derived: retry the sources |
 
 What the next tasks need:
 
@@ -62,7 +62,7 @@ What the next tasks need:
 | SFP-30 (SF-026) replanning | A replan started for A must read and write through A's repositories only and drop its result after a switch |
 | SFP-31 (SF-027) study logs | Key log streams by repository. `StudyLogController` and `FocusTimerController` already bind a save to one account; keep that when the transaction repository replaces the in-memory one. Implemented by SF-027: `studyLogsOf(repository)` backs `studyLogsProvider` (in `test/account_isolation/`); both controllers read `studyLogRepositoryProvider` before their first `await` and drop late results |
 | SFP-33 (SF-029) notifications | Scheduled reminders live outside Riverpod: cancel them at sign-out |
-| SFP-36, SFP-37 (SF-032, SF-033) statistics, dashboard | Derive with `combineAccountData` |
+| SFP-36, SFP-37 (SF-032, SF-033) statistics, dashboard | Derive with `combineAccountData`. Course progress and study time come from `CourseProgress.of` (D-050, `lib/features/statistics/README.md`) |
 | SFP-38 (SF-034) route integration | Keep routes inside the keyed `MaterialApp`. No `GlobalKey<NavigatorState>`, overlay or router that outlives it; one that does must be reset per uid |
 
 ## Folder tree

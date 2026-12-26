@@ -71,8 +71,8 @@ class CourseDetailsScreen extends ConsumerWidget {
       children: [
         if (!isActive) ...[
           Text(
-            'This course is archived. Its history is kept; restore it to make '
-            'changes.',
+            'This course is archived. Its history is kept; restore it to edit '
+            'it or add to it.',
             style: textTheme.bodySmall,
           ),
           const SizedBox(height: StudyFlowSpacing.md),
@@ -236,7 +236,7 @@ class _ProgressCard extends StatelessWidget {
             ],
             Text(
               completion == null
-                  ? 'No tasks to measure yet.'
+                  ? 'No tasks yet'
                   : '${progress.completedTasks} of ${progress.totalTasks} '
                         'tasks completed',
               style: textTheme.bodySmall,

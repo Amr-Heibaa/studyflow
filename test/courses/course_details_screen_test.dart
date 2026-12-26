@@ -9,6 +9,7 @@ import 'package:studyflow/features/calendar/presentation/screens/class_form_scre
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/presentation/screens/course_details_screen.dart';
 import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
+import 'package:studyflow/features/courses/presentation/widgets/course_card.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
 import 'package:studyflow/features/study_tracking/data/in_memory_study_log_repository.dart';
@@ -170,6 +171,7 @@ void main() {
     await _pump(tester);
     expect(find.textContaining('%'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('No tasks yet'), findsOneWidget);
     expect(find.text('No tasks for this course yet.'), findsOneWidget);
     expect(find.text('No weekly classes yet.'), findsOneWidget);
     expect(find.text('0 min'), findsOneWidget);
@@ -183,6 +185,35 @@ void main() {
     await fakes.logs.recordStudySession(_log('a', 25));
     await tester.pumpAndSettle();
     expect(find.text('100%'), findsOneWidget);
+    expect(find.text('25 min'), findsOneWidget);
+
+    // The same log saved again is not counted twice.
+    await fakes.logs.recordStudySession(_log('a', 25));
+    await tester.pumpAndSettle();
+    expect(find.text('25 min'), findsOneWidget);
+  });
+
+  testWidgets('deleting tasks updates progress and keeps their study time', (
+    tester,
+  ) async {
+    final logs = InMemoryStudyLogRepository();
+    await logs.recordStudySession(_log('a', 25));
+    final fakes = await _pump(
+      tester,
+      tasks: [buildAcademicTask(), completed],
+      logs: logs,
+    );
+    expect(find.text('50%'), findsOneWidget);
+
+    await fakes.tasks.delete('task-1');
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1 tasks completed'), findsOneWidget);
+    expect(find.text('25 min'), findsOneWidget);
+
+    await fakes.tasks.delete('task-2');
+    await tester.pumpAndSettle();
+    expect(find.text('No tasks yet'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
     expect(find.text('25 min'), findsOneWidget);
   });
 
@@ -213,8 +244,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tap(tester, find.byKey(const Key('courseAddClass')));
-    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
-    expect(chips.where((chip) => chip.selected), isNotEmpty);
+    final chip = find.byKey(const Key('classCourse-course-1'));
+    expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
     // Nothing was typed, so leaving asks nothing.
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -246,14 +277,36 @@ void main() {
   });
 
   testWidgets('opens from the active and the archived list', (tester) async {
+    String openedCourse() => tester
+        .widget<CourseDetailsScreen>(find.byType(CourseDetailsScreen))
+        .courseId;
     await _pump(tester, archived: true, home: const CoursesScreen());
     await _tap(tester, find.text('Databases'));
-    expect(find.byType(CourseDetailsScreen), findsOneWidget);
+    expect(openedCourse(), 'course-2');
     await tester.pageBack();
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Archived courses'));
     await _tap(tester, find.text('Mobile Application Development'));
-    expect(find.byType(CourseDetailsScreen), findsOneWidget);
+    expect(openedCourse(), 'course-1');
+  });
+
+  testWidgets('a course being restored does not open', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: ArchivedCourseCard(
+            course: buildCourse(isArchived: true, archivedAt: _now),
+            onTap: () => opened++,
+            onRestore: () {},
+            isRestoring: true,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(ArchivedCourseCard));
+    expect(opened, 0);
   });
 
   testWidgets('a failed read offers a retry; a missing course is explained', (

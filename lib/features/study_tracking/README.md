@@ -17,6 +17,28 @@ the task or restore schedulable workload. Workload fields are not an actual-time
 source, and `estimatedMinutes - remainingMinutes` must never be reported as
 studied time.
 
+## SF-027 (SFP-31) — Record study transaction
+
+`data/firebase_study_log_repository.dart` is behind `studyLogRepositoryProvider`.
+One transaction per `recordStudySession`, reads first:
+
+| Case | Result |
+|---|---|
+| log ID already stored | `alreadyRecorded`, **no writes** (one log, one decrement) |
+| task missing / deleted | `StudyLogRepositoryFailure(taskNotFound / deletedTask)`, no writes |
+| log course ≠ task course, or session of another task | `mismatchedLog`, no writes |
+| `sessionId` set but session missing | `sessionNotFound`, no writes |
+| no `plannerState/current` | `accountSetupIncomplete`, no writes |
+| otherwise | write log; `remainingMinutes = max(0, remaining − actual)`; linked `planned` session → `completed`; `inputRevision + 1`; task `status`/`completedAt` untouched |
+
+Streams follow D-044: `studyLogsOf(repository)` (family, retry by invalidating
+it) and the `studyLogsProvider` facade built with `watchAccountData`; it is in
+`test/account_isolation/`. Controllers read the repository before their first
+`await` and drop late results. S22 warns before a log uses up the remaining
+estimate; `FocusTimerScreen(remainingMinutes:)` does the same in its finish
+dialog. Failures show `studyLogErrorMessage`. Emulator tests:
+`integration_test/study_log_repository_emulator_test.dart`.
+
 ## SF-022 (SFP-26) — what exists now
 
 | Piece | File | Notes |
@@ -24,7 +46,7 @@ studied time.
 | Pure timer | `domain/focus_timer.dart` | Elapsed time is read from the injected clock, never counted from ticks, so backgrounding or rebuilds lose nothing; a backwards clock never gives negative time |
 | Manual form rules | `domain/manual_log_input.dart` | Course and task required; whole minutes 1–600; dated today … 6 days ago (`studiedAt = now − days`, never in the future) |
 | Providers | `providers/study_tracking_providers.dart` | `studyTrackingClockProvider`, `studyLogIdGeneratorProvider`, `studyLogRepositoryProvider`, `studyLogControllerProvider` (S22), `focusTimerControllerProvider(FocusTimerTarget)` (S21) |
-| Temporary repository | `data/in_memory_study_log_repository.dart` | "Mock log repository initially": logs live in memory and change no task. **SF-027 replaces the body of `studyLogRepositoryProvider`**; log streams it adds must follow the account rule in `docs/ARCHITECTURE.md` (SFP-48); screens and controllers stay the same |
+| In-memory repository | `data/in_memory_study_log_repository.dart` | Was the SF-022 mock; since SF-027 only tests use it |
 | S21 Focus Timer | `presentation/screens/focus_timer_screen.dart` | `FocusTimerScreen(taskId, courseId, taskTitle, courseName?, targetMinutes)`; Start / Pause / Resume / Finish; Finish asks to confirm; leaving with unsaved time asks to discard |
 | S22 Manual Study Log | `presentation/screens/manual_study_log_screen.dart` | `ManualStudyLogScreen(initialCourseId?, initialTaskId?, initialMinutes?)`; pops `true` after a save |
 

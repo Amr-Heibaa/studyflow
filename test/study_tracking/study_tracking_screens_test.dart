@@ -6,6 +6,7 @@ import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/study_tracking/data/study_log_repository.dart';
+import 'package:studyflow/features/study_tracking/data/study_log_repository_failure.dart';
 import 'package:studyflow/features/study_tracking/presentation/screens/focus_timer_screen.dart';
 import 'package:studyflow/features/study_tracking/presentation/screens/manual_study_log_screen.dart';
 import 'package:studyflow/features/study_tracking/providers/study_tracking_providers.dart';
@@ -196,7 +197,16 @@ void main() {
     }
 
     Future<void> tapSave(WidgetTester tester) async {
-      await tester.ensureVisible(find.byKey(const Key('manualLogSaveButton')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('manualLogSaveButton')));
     }
@@ -339,6 +349,189 @@ void main() {
 
       expect(find.text('Build the shared models'), findsWidgets);
       expect(find.text('Finished task'), findsNothing);
+    });
+  });
+
+  group('SF-027 failures and remaining-estimate warnings', () {
+    late FakeCourseRepository courses;
+    late FakeTaskRepository tasks;
+
+    setUp(() {
+      courses = FakeCourseRepository(now: clock.now, seed: [buildCourse()]);
+      tasks = FakeTaskRepository(
+        now: clock.now,
+        seed: [buildAcademicTask().copyWith(remainingMinutes: 40)],
+      );
+    });
+    tearDown(() async {
+      await courses.close();
+      await tasks.close();
+    });
+
+    List<Override> overridesFor(StudyLogRepository logs) => [
+      currentUidProvider.overrideWithValue('student-1'),
+      courseRepositoryProvider.overrideWithValue(courses),
+      taskRepositoryProvider.overrideWithValue(tasks),
+      studyTrackingClockProvider.overrideWithValue(clock),
+      studyLogIdGeneratorProvider.overrideWithValue(() => 'log-1'),
+      studyLogRepositoryProvider.overrideWithValue(logs),
+    ];
+
+    Future<void> fillForm(WidgetTester tester, String minutes) async {
+      await tester.tap(find.byKey(const Key('manualLogCourseField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mobile Application Development').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogTaskField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Build the shared models').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('manualLogMinutesField')),
+        minutes,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('warns when a manual log uses up the remaining estimate', (
+      tester,
+    ) async {
+      final logs = FakeStudyLogRepository();
+      addTearDown(logs.close);
+      final results = await _openScreen(
+        tester,
+        overrides: overridesFor(logs),
+        screen: const ManualStudyLogScreen(),
+      );
+
+      await fillForm(tester, '30');
+      expect(
+        find.byKey(const Key('manualLogZeroRemainingWarning')),
+        findsNothing,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('manualLogMinutesField')),
+        '45',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('manualLogZeroRemainingWarning')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('40 min left'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(results, [true]);
+      expect(logs.recordCalls, 1);
+      expect(
+        find.textContaining('remaining estimate is now 0 min'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failed manual save shows why and keeps the form', (
+      tester,
+    ) async {
+      final logs = GatedStudyLogRepository();
+      final results = await _openScreen(
+        tester,
+        overrides: overridesFor(logs),
+        screen: const ManualStudyLogScreen(),
+      );
+      await fillForm(tester, '20');
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manualLogSaveButton')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ManualStudyLogScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pump();
+      logs.fail(
+        const StudyLogRepositoryFailure(StudyLogRepositoryError.unavailable),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          const StudyLogRepositoryFailure(StudyLogRepositoryError.unavailable)
+              .message,
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ManualStudyLogScreen), findsOneWidget);
+      expect(results, isEmpty);
+      expect(logs.stored, isEmpty);
+
+      // Retrying reuses the same log ID, so it can never store two logs.
+      ScaffoldMessenger.of(tester.element(find.byType(ManualStudyLogScreen)))
+          .hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('manualLogSaveButton')));
+      await tester.pump();
+      logs.release();
+      await tester.pumpAndSettle();
+      expect(logs.stored.single.id, 'log-1');
+      expect(results, [true]);
+    });
+
+    testWidgets('a failed timer finish shows why and keeps the time', (
+      tester,
+    ) async {
+      final logs = GatedStudyLogRepository();
+      await _openScreen(
+        tester,
+        overrides: overridesFor(logs),
+        screen: const FocusTimerScreen(
+          taskId: 'task-1',
+          courseId: 'course-1',
+          taskTitle: 'Build the shared models',
+          targetMinutes: 50,
+          remainingMinutes: 40,
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('focusTimerStartButton')));
+      await tester.pump();
+      clock.advance(const Duration(minutes: 45));
+      await tester.tap(find.byKey(const Key('focusTimerFinishButton')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('uses up its remaining estimate'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('End & log'));
+      await tester.pump();
+      logs.fail(
+        const StudyLogRepositoryFailure(StudyLogRepositoryError.deletedTask),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('This task was deleted'), findsOneWidget);
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('05:00'), findsOneWidget);
+      expect(logs.stored, isEmpty);
     });
   });
 }

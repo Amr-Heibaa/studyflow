@@ -121,10 +121,13 @@ void main() {
       container.listen(plannerAvailabilityInputProvider, (_, _) {});
     });
 
+    Future<PlannerAvailabilityInput> load() async {
+      await pumpEventQueue();
+      return container.read(plannerAvailabilityInputProvider).requireValue;
+    }
+
     test('passes the saved data through unchanged', () async {
-      final input = await container.read(
-        plannerAvailabilityInputProvider.future,
-      );
+      final input = await load();
 
       final stored = _weekly();
       for (var day = 1; day <= 7; day++) {
@@ -136,9 +139,7 @@ void main() {
     });
 
     test('includes only overrides inside the seven-day horizon', () async {
-      final input = await container.read(
-        plannerAvailabilityInputProvider.future,
-      );
+      final input = await load();
 
       expect(input.overrides.keys, {
         _today,
@@ -155,7 +156,7 @@ void main() {
     });
 
     test('updates when the student saves new availability', () async {
-      await container.read(plannerAvailabilityInputProvider.future);
+      await load();
 
       await availability.updateWeekly(
         StudyAvailability(
@@ -170,9 +171,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      final input = await container.read(
-        plannerAvailabilityInputProvider.future,
-      );
+      final input = await load();
       expect(input.weekly.days[1], isEmpty);
       expect(input.weekly.days[2], [MinuteRange(480, 540)]);
       expect(input.prefs.dailyLimitMinutes, 120);

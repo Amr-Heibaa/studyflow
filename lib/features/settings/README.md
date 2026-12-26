@@ -8,7 +8,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 ## Settings repository (SF-015, SFP-19)
 - `data/firebase_settings_repository.dart`: `SettingsRepository` on Firestore (`settings/main`). One transaction per update; `inputRevision` is bumped only when session, break or daily-limit minutes change (D-029 f), not for theme or notifications. `watchSettings` emits defaults while the document is missing.
-- `providers/settings_providers.dart`: `settingsRepositoryProvider` (watches `currentUidProvider`) and `userSettingsProvider`. The settings screen (S25) is SF-023 and uses these.
+- `providers/settings_providers.dart`: `settingsRepositoryProvider` (watches `currentUidProvider`) and `userSettingsProvider` (SFP-48: one account's stream is `userSettingsOf`; invalidate that to retry). The settings controller of SF-023 must bind each save to one repository, and a stored theme must follow the same rule (`docs/ARCHITECTURE.md`). The settings screen (S25) is SF-023 and uses these.
 
 ## Jira tasks touching this folder (key — owner — title)
 

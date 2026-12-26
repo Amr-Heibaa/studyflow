@@ -15,6 +15,7 @@ import 'package:studyflow/features/tasks/data/task_repository_failure.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
+import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
 
 const _complete =
@@ -125,12 +126,15 @@ void main() {
       ProviderScope(
         overrides: [
           currentUidProvider.overrideWith((ref) => ref.watch(_uid)),
-          coursesProvider.overrideWith(
-            (ref) => courseStream ?? Stream.value(courses),
+          courseRepositoryProvider.overrideWithValue(
+            FakeCourseRepository(now: () => _now),
           ),
-          studentProfileProvider.overrideWith(
-            (ref) => Stream.value(
-              buildStudentProfile().copyWith(timeZone: timeZone),
+          coursesOf.overrideWith(
+            (ref, _) => courseStream ?? Stream.value(courses),
+          ),
+          studentRepositoryProvider.overrideWithValue(
+            FakeStudentRepository(
+              seed: buildStudentProfile().copyWith(timeZone: timeZone),
             ),
           ),
           taskRepositoryProvider.overrideWithValue(tasks),

@@ -7,3 +7,8 @@ with the local Auth/Firestore emulators started as documented in
 `docs/GETTING_STARTED.md` (JDK 21). The suite creates isolated synthetic accounts,
 asserts emulator mode, and verifies atomic acceptance, stale rejection, history,
 workload preservation and session movement. Never point it at cloud data.
+
+SFP-28 v6 / SFP-48 (D-044): also run `flutter test integration_test/account_switch_emulator_test.dart`
+with the same emulator configuration to verify the merged account-isolation app
+flows. Planner-specific account switching, loading, errors, retries and delayed
+operations are covered by `test/account_isolation/` and `test/planner/planner_providers_test.dart`.

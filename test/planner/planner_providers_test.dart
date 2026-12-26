@@ -30,6 +30,7 @@ class _FakePlanner implements PlannerProposalRepository {
   final String sessionId;
   Completer<void>? generationGate;
   Completer<void>? acceptanceGate;
+  Completer<void>? moveGate;
   StreamController<List<StudySession>>? sessionStream;
   int acceptanceCalls = 0;
   var revision = 1;
@@ -76,6 +77,7 @@ class _FakePlanner implements PlannerProposalRepository {
     required String sessionId,
     required TimeSlot newSlot,
   }) async {
+    await moveGate?.future;
     if (refuseMove) throw const InvalidMoveException('Conflict');
     moves++;
     revision++;
@@ -134,7 +136,7 @@ void main() {
       );
       final listener = signedOut.listen(provider, (_, _) {});
       addTearDown(listener.close);
-      expect(await signedOut.read(provider.future), isEmpty);
+      expect(listener.read().requireValue, isEmpty);
     },
   );
 
@@ -160,12 +162,10 @@ void main() {
         calendarTimeZoneProvider.overrideWithValue(
           const AsyncData('Africa/Cairo'),
         ),
-        coursesProvider.overrideWith(
-          (ref) => Stream.value([buildCourse(id: 'c')]),
-        ),
+        coursesProvider.overrideWithValue(AsyncData([buildCourse(id: 'c')])),
         visibleClassesProvider.overrideWithValue(const AsyncData([])),
-        tasksProvider.overrideWith((ref) => Stream.value([])),
-        calendarOverridesProvider.overrideWith((ref, _) => Stream.value([])),
+        tasksProvider.overrideWithValue(const AsyncData([])),
+        calendarOverridesProvider.overrideWith((ref, _) => const AsyncData([])),
       ],
     );
     scoped.listen(plannerProposalProvider, (_, _) {});
@@ -186,7 +186,7 @@ void main() {
     final current = scoped.read(plannerProposalProvider).requireValue;
     expect(current?.basedOnInputRevision, 8);
     a.generationGate!.complete();
-    await old;
+    expect(await old, isFalse);
     expect(scoped.read(plannerProposalProvider).requireValue, same(current));
   });
 
@@ -205,7 +205,7 @@ void main() {
     final current = scoped.read(plannerProposalProvider).requireValue;
     expect(current?.basedOnInputRevision, 8);
     a.acceptanceGate!.complete();
-    await old;
+    expect(await old, isFalse);
     expect(scoped.read(plannerProposalProvider).requireValue, same(current));
     expect(a.accepted, 1);
     expect(b.accepted, 0);
@@ -228,9 +228,9 @@ void main() {
       final calendar = calendarWeekProvider(week);
       final sessionProvider = calendarSessionsProvider(sessionWindowFor(week));
       scoped.listen(calendar, (_, _) {});
-      final first = scoped.read(sessionProvider.future);
+      scoped.listen(sessionProvider, (_, _) {});
       a.sessionStream!.add([a.session]);
-      await first;
+      await pumpEventQueue();
       await scoped.pump();
       expect(
         scoped
@@ -245,9 +245,8 @@ void main() {
       expect(scoped.read(calendar).isLoading, isTrue);
       expect(scoped.read(calendar).value, isNull);
       expect(a.sessionStream!.hasListener, isFalse);
-      final next = scoped.read(sessionProvider.future);
       b.sessionStream!.add([b.session]);
-      await next;
+      await pumpEventQueue();
       await scoped.pump();
       final ids = scoped
           .read(calendar)
@@ -258,6 +257,37 @@ void main() {
       expect(ids, isNot(contains('old-account')));
     },
   );
+
+  for (final fail in [false, true]) {
+    test('late move after A to B to A is dropped (failure: $fail)', () async {
+      final a = _FakePlanner()..moveGate = Completer<void>();
+      final b = _FakePlanner()..revision = 8;
+      final scoped = switching(a, b);
+      final pending = scoped
+          .read(plannerProposalProvider.notifier)
+          .moveSession(
+            sessionId: 's',
+            newSlot: TimeSlot(
+              DateTime.utc(2026, 12, 14, 15),
+              DateTime.utc(2026, 12, 14, 15, 30),
+            ),
+          );
+      scoped.read(_accountProvider.notifier).switchTo('student-b');
+      await scoped.pump();
+      await scoped.read(plannerProposalProvider.notifier).generate();
+      scoped.read(_accountProvider.notifier).switchTo('student-a');
+      await scoped.pump();
+      await scoped.read(plannerProposalProvider.notifier).generate();
+      final current = scoped.read(plannerProposalProvider).requireValue;
+      fail
+          ? a.moveGate!.completeError(StateError('late'))
+          : a.moveGate!.complete();
+      expect(await pending, isFalse);
+      expect(scoped.read(plannerProposalProvider).requireValue, same(current));
+      expect(a.moves, fail ? 0 : 1);
+      expect(b.moves, 0);
+    });
+  }
 
   test('TC-12 reject clears transient proposal only', () async {
     final controller = container.read(plannerProposalProvider.notifier);
@@ -319,14 +349,16 @@ void main() {
         (_, _) {},
       );
       addTearDown(listener.close);
-      expect(await container.read(calendarSessionsProvider(window).future), [
+      await pumpEventQueue();
+      expect(container.read(calendarSessionsProvider(window)).requireValue, [
         fake.session,
       ]);
       expect(fake.lastWindow, window);
       final stateListener = container.listen(plannerStateProvider, (_, _) {});
       addTearDown(stateListener.close);
+      await pumpEventQueue();
       expect(
-        (await container.read(plannerStateProvider.future)).inputRevision,
+        container.read(plannerStateProvider).requireValue.inputRevision,
         1,
       );
     },

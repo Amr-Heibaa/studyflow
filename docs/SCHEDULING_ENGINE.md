@@ -75,13 +75,13 @@ loop:
   slot = earliest free slot usable by pick (before its deadline)
   dur  = min(prefs.sessionMinutes, need[pick], slot.length, dayCapacityLeft, minutesUntilDeadline)
   if dur <= 0: mark slot/task unusable; continue      // guarantees progress, no infinite loop
-  emit session; need[pick] -= dur; reserve through session end + breakMinutes across all same-day free slots (existing gaps count; D-044)
+  emit session; need[pick] -= dur; reserve through session end + breakMinutes across all same-day free slots (existing gaps count; D-045)
 after loop:
   for t with need > 0:
     deadline within horizon -> SHORTAGE warning (partial allocation shown)
     deadline after horizon  -> BACKLOG note (not a missed deadline)
 ```
-Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends after its task deadline. The configured minimum break applies between consecutive same-profile-local-day sessions, even across separate availability slots; gaps count toward it. No padding past the day boundary or forced extra study minutes; insufficient capacity follows the existing shortage/backlog behavior (D-044). The deadline-protection simulation uses the identical reservation rule.
+Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends after its task deadline. The configured minimum break applies between consecutive same-profile-local-day sessions, even across separate availability slots; gaps count toward it. No padding past the day boundary or forced extra study minutes; insufficient capacity follows the existing shortage/backlog behavior (D-045). The deadline-protection simulation uses the identical reservation rule.
 
 ## Proposals, acceptance and manual moves
 - Engine output is a **proposal** with reasons, diffs vs the accepted plan and warnings. Accepted plan is never replaced automatically.
@@ -110,6 +110,6 @@ Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends afte
 | TC-15 | Estimate exhausted (remaining 0) but incomplete | Prompt; not scheduled |
 | TC-16 | Stale proposal | Acceptance rejected |
 | TC-17 | Deadline beyond 7 days | Backlog note, not false overdue/missed |
-| TC-18 | Breaks incl. adjacency to pinned sessions and split availability (D-044) | Break buffers respected; generated plan passes repository validation |
+| TC-18 | Breaks incl. adjacency to pinned sessions and split availability (D-045) | Break buffers respected; generated plan passes repository validation |
 
 Extra edge cases: deadline inside a short slot, overlapping availability normalisation, day rollover at midnight, DST transitions, duplicate log, cross-account isolation (repository level).

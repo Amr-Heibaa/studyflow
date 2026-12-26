@@ -19,7 +19,15 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - `providers/planner_providers.dart`: `plannerRepositoryProvider`,
   `plannerStateProvider`, `studySessionsProvider` (UTC window), and transient
   `plannerProposalProvider` (`generate`, explicit `accept`, `reject`, `moveSession`).
-  `calendarSessionsProvider` delegates through the unchanged UTC-window seam.
+  D-044 (SFP-48): the public plan/state/calendar providers are plain
+  `Provider<AsyncValue<T>>` facades with no public `.future`. The UTC window
+  and repository identify `studySessionsOf`; `plannerStateOf` is keyed by
+  repository. Calendar shares the same sessions stream. Invalidate these
+  families to retry, not the facades. Signed-out calendar sessions are empty;
+  planner streams have an account error without old data. Operations capture
+  one repository before the first await and discard late results on account
+  changes. Generation uses repository snapshots, not asynchronous provider
+  reads, so `readAccountData` is not applicable here.
 - `generateProposal()` is a feature-local `PlannerProposalRepository` operation;
   `PlannerRepository`'s existing interface is unchanged. Proposal slots use
   profile-local calendar fields (UTC-shaped carrier values); persisted sessions
@@ -32,7 +40,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   emitting or modifying them; reserve their time, break and planned workload/
   budget in the engine. Manual moves leave `generatedFromInputRevision`
   unchanged; profile time-zone changes invalidate pending proposals.
-- D-044 (M1 and M4 confirmed): the configured break spans separate same-day
+- D-045 (M1 and M4 confirmed): the configured break spans separate same-day
   availability intervals; existing gaps count. Engine placement and deadline
   protection share the reservation rule, while repository validation is unchanged.
 - Snapshot mapping stays in the data layer rather than importing provider-bearing

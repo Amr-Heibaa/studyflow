@@ -9,6 +9,7 @@ import '../../../../models/academic_task.dart';
 import '../../../../models/course.dart';
 import '../../data/task_repository_failure.dart';
 import '../../domain/task_form_input.dart';
+import '../../../courses/providers/course_providers.dart';
 import '../../providers/task_providers.dart';
 import '../widgets/task_labels.dart';
 
@@ -88,7 +89,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
         loading: () => const LoadingView(label: 'Loading courses…'),
         error: (_, _) => ErrorView(
           message: 'Could not load courses. Please try again.',
-          onRetry: () => ref.invalidate(taskCoursesProvider),
+          onRetry: () => ref.invalidate(allCoursesOf),
         ),
         data: (allCourses) => _form(
           context,

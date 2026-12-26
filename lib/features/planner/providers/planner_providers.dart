@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../models/planner_state.dart';
 import '../../../models/study_session.dart';
 import '../../auth/providers/auth_providers.dart';
@@ -37,17 +38,40 @@ final plannerRepositoryProvider = Provider<PlannerProposalRepository>((ref) {
   return ref.watch(plannerRepositoryFactoryProvider)(uid);
 });
 
-final studySessionsProvider = StreamProvider.autoDispose
-    .family<List<StudySession>, PlannerSessionWindow>(
-      (ref, window) => ref
-          .watch(plannerRepositoryProvider)
-          .watchSessions(from: window.from, to: window.to),
+/// Account and UTC window together form the stream identity (D-044).
+typedef PlannerSessionsQuery = ({
+  PlannerProposalRepository repository,
+  PlannerSessionWindow window,
+});
+
+final studySessionsOf = StreamProvider.autoDispose
+    .family<List<StudySession>, PlannerSessionsQuery>(
+      (ref, query) => query.repository.watchSessions(
+        from: query.window.from,
+        to: query.window.to,
+      ),
       retry: _noRetry,
     );
 
-final plannerStateProvider = StreamProvider.autoDispose<PlannerState>(
-  (ref) => ref.watch(plannerRepositoryProvider).watchPlannerState(),
-  retry: _noRetry,
+final studySessionsProvider = Provider.autoDispose
+    .family<AsyncValue<List<StudySession>>, PlannerSessionWindow>(
+      (ref, window) => watchAccountData(
+        ref,
+        plannerRepositoryProvider,
+        (repository) =>
+            studySessionsOf((repository: repository, window: window)),
+      ),
+    );
+
+final plannerStateOf = StreamProvider.autoDispose
+    .family<PlannerState, PlannerProposalRepository>(
+      (ref, repository) => repository.watchPlannerState(),
+      retry: _noRetry,
+    );
+
+final plannerStateProvider = Provider.autoDispose<AsyncValue<PlannerState>>(
+  (ref) =>
+      watchAccountData(ref, plannerRepositoryProvider, plannerStateOf.call),
 );
 
 /// The proposal is transient; the accepted plan streams are separate.
@@ -97,11 +121,14 @@ class PlannerProposalController extends Notifier<AsyncValue<PlanProposal?>> {
     Future<PlanProposal?> Function(PlannerProposalRepository) action,
   ) async {
     if (state.isLoading) return false;
+    final ref = this.ref;
     final generation = _generation;
     state = const AsyncLoading();
     try {
-      final value = await action(ref.read(plannerRepositoryProvider));
-      if (ref.mounted && generation == _generation) state = AsyncData(value);
+      final repository = ref.read(plannerRepositoryProvider);
+      final value = await action(repository);
+      if (!ref.mounted || generation != _generation) return false;
+      state = AsyncData(value);
       return true;
     } catch (error, stack) {
       if (ref.mounted && generation == _generation) {

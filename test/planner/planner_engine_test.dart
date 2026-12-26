@@ -508,7 +508,7 @@ void main() {
     });
   });
 
-  group('D-044 minimum break across availability intervals', () {
+  group('D-045 minimum break across availability intervals', () {
     PlanInput split(
       List<MinuteRange> today, {
       int breakMinutes = 10,

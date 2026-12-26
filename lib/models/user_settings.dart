@@ -79,7 +79,7 @@ final class UserSettings {
   /// Length of one planned study session, in minutes.
   final int sessionMinutes;
 
-  /// Minimum break between consecutive sessions on the same local day (D-044).
+  /// Minimum break between consecutive sessions on the same local day (D-045).
   final int breakMinutes;
 
   /// Most study minutes (logged + planned) per local day.

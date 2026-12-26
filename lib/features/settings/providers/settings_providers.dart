@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
+import '../../../core/utils/account_data.dart';
 import '../../../models/user_settings.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/firebase_settings_repository.dart';
@@ -20,7 +21,14 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   );
 });
 
+/// One account's settings stream (SFP-48). Invalidate it to retry a read.
+final userSettingsOf = StreamProvider.autoDispose
+    .family<UserSettings, SettingsRepository>(
+      (ref, repository) => repository.watchSettings(),
+    );
+
 /// The student's settings; defaults while the document does not exist.
-final userSettingsProvider = StreamProvider<UserSettings>(
-  (ref) => ref.watch(settingsRepositoryProvider).watchSettings(),
+final userSettingsProvider = Provider.autoDispose<AsyncValue<UserSettings>>(
+  (ref) =>
+      watchAccountData(ref, settingsRepositoryProvider, userSettingsOf.call),
 );

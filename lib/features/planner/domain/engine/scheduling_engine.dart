@@ -237,7 +237,7 @@ TimeSlot? _placeEarliest(
         if (dur > limit) dur = limit;
       }
       final start = slot[0];
-      // Reserve through the break across same-day free intervals (D-044).
+      // Reserve through the break across same-day free intervals (D-045).
       final used = start + dur + prefs.breakMinutes;
       reserveUntil(day.slots, used);
       day.cap[0] -= dur;

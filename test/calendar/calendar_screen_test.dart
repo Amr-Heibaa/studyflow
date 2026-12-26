@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
+import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/calendar/presentation/screens/availability_override_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/class_form_screen.dart';
@@ -53,6 +56,25 @@ StudySession _session(String id, DateTime start, DateTime end) => StudySession(
   planRevision: 1,
 );
 
+class _CalendarPlanner implements PlannerProposalRepository {
+  _CalendarPlanner(this.env);
+  final _Env env;
+  @override
+  Stream<List<StudySession>> watchSessions({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    env.sessionWindows.add((from: from, to: to));
+    if (env.failFirstSessionStream && env.sessionWindows.length == 1) {
+      return Stream.error(StateError('offline'));
+    }
+    return Stream.value(env.sessions);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Env {
   _Env({
     String timeZone = 'Africa/Cairo',
@@ -93,13 +115,8 @@ class _Env {
     availabilityRepositoryProvider.overrideWithValue(availability),
     calendarClockProvider.overrideWithValue(FixedClock(_now)),
     taskClockProvider.overrideWithValue(FixedClock(_now)),
-    calendarSessionsProvider.overrideWith((ref, window) {
-      sessionWindows.add(window);
-      if (failFirstSessionStream && sessionWindows.length == 1) {
-        return Stream<List<StudySession>>.error(StateError('offline'));
-      }
-      return Stream.value(sessions);
-    }),
+    currentUidProvider.overrideWithValue('calendar-student'),
+    plannerRepositoryProvider.overrideWithValue(_CalendarPlanner(this)),
   ];
 }
 
@@ -429,8 +446,8 @@ void main() {
       ProviderScope(
         overrides: [
           ...env.overrides,
-          studentProfileProvider.overrideWith(
-            (ref) => Stream<StudentProfile?>.error(StateError('offline')),
+          studentProfileOf.overrideWith(
+            (ref, _) => Stream<StudentProfile?>.error(StateError('offline')),
           ),
         ],
         child: MaterialApp(

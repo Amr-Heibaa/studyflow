@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/account_data.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
 import '../../../models/study_session.dart';
@@ -77,24 +78,27 @@ CalendarSessionWindow sessionWindowFor(LocalDate weekStart) {
 
 /// Accepted study sessions shown on the calendar.
 ///
-/// SF-024 connects the existing UTC-window seam to the user-scoped repository.
-/// Tests can continue to override this provider under its existing contract.
-final calendarSessionsProvider = StreamProvider.autoDispose
-    .family<List<StudySession>, CalendarSessionWindow>((ref, window) {
+/// SF-024: the UTC-window facade shares the account-keyed planner stream.
+/// Retry invalidates studySessionsOf (D-044).
+final calendarSessionsProvider = Provider.autoDispose
+    .family<AsyncValue<List<StudySession>>, CalendarSessionWindow>((
+      ref,
+      window,
+    ) {
       if (ref.watch(currentUidProvider) == null) {
-        return Stream.value(const <StudySession>[]);
+        return const AsyncData(<StudySession>[]);
       }
-      return ref
-          .watch(plannerRepositoryProvider)
-          .watchSessions(from: window.from, to: window.to);
+      return ref.watch(studySessionsProvider(window));
     });
 
 /// Date changes (and their busy periods) for the week starting [weekStart].
-final calendarOverridesProvider = StreamProvider.autoDispose
-    .family<List<AvailabilityOverride>, LocalDate>(
-      (ref, weekStart) => ref
-          .watch(availabilityRepositoryProvider)
-          .watchOverrides(from: weekStart, until: weekStart.addDays(7)),
+final calendarOverridesProvider = Provider.autoDispose
+    .family<AsyncValue<List<AvailabilityOverride>>, LocalDate>(
+      (ref, weekStart) => watchAccountOverrides(
+        ref,
+        from: weekStart,
+        until: weekStart.addDays(7),
+      ),
     );
 
 /// The seven [CalendarDay]s of the week starting on Monday [weekStart].
@@ -121,19 +125,9 @@ final calendarWeekProvider = Provider.autoDispose
         overrides,
         sessions,
       ];
-      for (final source in sources) {
-        if (source.hasError) {
-          return AsyncValue.error(source.error!, source.stackTrace!);
-        }
-      }
-      // Riverpod can retain the previous account's value during reload.
-      // Do not combine stale streams (including accepted study sessions)
-      // while the current account's dependencies are loading.
-      if (sources.any((source) => source.isLoading || !source.hasValue)) {
-        return const AsyncValue.loading();
-      }
-      return AsyncValue.data(
-        buildCalendarDays(
+      return combineAccountData(
+        sources,
+        () => buildCalendarDays(
           from: weekStart,
           timeZoneId: zone.requireValue,
           now: ref.watch(calendarClockProvider).now(),

@@ -1,0 +1,334 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:studyflow/core/utils/time_zone_converter.dart';
+import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
+import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/tasks/providers/task_providers.dart';
+import 'package:studyflow/features/calendar/providers/calendar_providers.dart';
+import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/domain/plan_result.dart';
+import 'package:studyflow/features/planner/domain/planner_repository.dart';
+import 'package:studyflow/features/planner/domain/time_slot.dart';
+import 'package:studyflow/features/planner/providers/planner_providers.dart';
+import 'package:studyflow/models/models.dart';
+
+import '../models/model_fixtures.dart';
+
+class _Account extends Notifier<String?> {
+  @override
+  String? build() => 'student-a';
+  void switchTo(String? uid) => state = uid;
+}
+
+final _accountProvider = NotifierProvider<_Account, String?>(_Account.new);
+
+class _FakePlanner implements PlannerProposalRepository {
+  _FakePlanner({this.sessionId = 's'});
+  final String sessionId;
+  Completer<void>? generationGate;
+  Completer<void>? acceptanceGate;
+  StreamController<List<StudySession>>? sessionStream;
+  int acceptanceCalls = 0;
+  var revision = 1;
+  var accepted = 0;
+  var moves = 0;
+  bool refuseMove = false;
+  PlannerSessionWindow? lastWindow;
+  late final session = StudySession(
+    id: sessionId,
+    taskId: 't',
+    courseId: 'c',
+    startAt: DateTime.utc(2026, 12, 14, 11),
+    endAt: DateTime.utc(2026, 12, 14, 11, 30),
+    plannedMinutes: 30,
+    status: SessionStatus.planned,
+    isPinned: false,
+    planRevision: 1,
+  );
+
+  @override
+  Future<PlanProposal> generateProposal() async {
+    await generationGate?.future;
+    return PlanProposal(
+      result: const PlanResult(),
+      basedOnInputRevision: revision,
+      basedOnPlanRevision: accepted,
+      generatedAt: DateTime.utc(2026, 12, 14),
+    );
+  }
+
+  @override
+  Future<void> acceptPlan(PlanProposal proposal) async {
+    acceptanceCalls++;
+    await acceptanceGate?.future;
+    if (proposal.basedOnInputRevision != revision ||
+        proposal.basedOnPlanRevision != accepted) {
+      throw const StaleProposalException('Stale');
+    }
+    accepted++;
+  }
+
+  @override
+  Future<void> moveSession({
+    required String sessionId,
+    required TimeSlot newSlot,
+  }) async {
+    if (refuseMove) throw const InvalidMoveException('Conflict');
+    moves++;
+    revision++;
+  }
+
+  @override
+  Stream<PlannerState> watchPlannerState() => Stream.value(
+    PlannerState(
+      planRevision: accepted,
+      inputRevision: revision,
+      generatedFromInputRevision: 0,
+    ),
+  );
+  @override
+  Stream<List<StudySession>> watchSessions({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    lastWindow = (from: from, to: to);
+    return sessionStream?.stream ?? Stream.value([session]);
+  }
+}
+
+void main() {
+  late _FakePlanner fake;
+  late ProviderContainer container;
+  setUp(() {
+    fake = _FakePlanner();
+    container = ProviderContainer(
+      overrides: [
+        currentUidProvider.overrideWithValue('student-a'),
+        plannerRepositoryFactoryProvider.overrideWithValue((uid) {
+          expect(uid, 'student-a');
+          return fake;
+        }),
+      ],
+    );
+    container.listen(plannerProposalProvider, (_, _) {});
+  });
+  tearDown(() => container.dispose());
+
+  test(
+    'signed-out calendar returns no sessions without opening a repository',
+    () async {
+      final signedOut = ProviderContainer(
+        overrides: [
+          currentUidProvider.overrideWithValue(null),
+          plannerRepositoryFactoryProvider.overrideWithValue(
+            (_) => throw StateError('Unexpected repository access'),
+          ),
+        ],
+      );
+      addTearDown(signedOut.dispose);
+      final provider = calendarSessionsProvider(
+        sessionWindowFor(LocalDate(2026, 12, 14)),
+      );
+      final listener = signedOut.listen(provider, (_, _) {});
+      addTearDown(listener.close);
+      expect(await signedOut.read(provider.future), isEmpty);
+    },
+  );
+
+  test('rapid double accept invokes repository only once', () async {
+    final controller = container.read(plannerProposalProvider.notifier);
+    await controller.generate();
+    fake.acceptanceGate = Completer<void>();
+    final first = controller.accept();
+    expect(await controller.accept(), isFalse);
+    expect(fake.acceptanceCalls, 1);
+    fake.acceptanceGate!.complete();
+    expect(await first, isTrue);
+    expect(fake.accepted, 1);
+  });
+
+  ProviderContainer switching(_FakePlanner a, _FakePlanner b) {
+    final scoped = ProviderContainer(
+      overrides: [
+        currentUidProvider.overrideWith((ref) => ref.watch(_accountProvider)),
+        plannerRepositoryFactoryProvider.overrideWithValue(
+          (uid) => uid == 'student-a' ? a : b,
+        ),
+        calendarTimeZoneProvider.overrideWithValue(
+          const AsyncData('Africa/Cairo'),
+        ),
+        coursesProvider.overrideWith(
+          (ref) => Stream.value([buildCourse(id: 'c')]),
+        ),
+        visibleClassesProvider.overrideWithValue(const AsyncData([])),
+        tasksProvider.overrideWith((ref) => Stream.value([])),
+        calendarOverridesProvider.overrideWith((ref, _) => Stream.value([])),
+      ],
+    );
+    scoped.listen(plannerProposalProvider, (_, _) {});
+    addTearDown(scoped.dispose);
+    return scoped;
+  }
+
+  test('account switch during generation ignores old result', () async {
+    final a = _FakePlanner()..generationGate = Completer<void>();
+    final b = _FakePlanner()..revision = 8;
+    final scoped = switching(a, b);
+    final old = scoped.read(plannerProposalProvider.notifier).generate();
+    scoped.read(_accountProvider.notifier).switchTo('student-b');
+    await scoped.pump();
+    expect(scoped.read(plannerProposalProvider).requireValue, isNull);
+    final controller = scoped.read(plannerProposalProvider.notifier);
+    expect(await controller.generate(), isTrue);
+    final current = scoped.read(plannerProposalProvider).requireValue;
+    expect(current?.basedOnInputRevision, 8);
+    a.generationGate!.complete();
+    await old;
+    expect(scoped.read(plannerProposalProvider).requireValue, same(current));
+  });
+
+  test('account switch during acceptance cannot clear new proposal', () async {
+    final a = _FakePlanner()..acceptanceGate = Completer<void>();
+    final b = _FakePlanner()..revision = 8;
+    final scoped = switching(a, b);
+    final controller = scoped.read(plannerProposalProvider.notifier);
+    await controller.generate();
+    final old = controller.accept();
+    expect(a.acceptanceCalls, 1);
+    scoped.read(_accountProvider.notifier).switchTo('student-b');
+    await scoped.pump();
+    final newController = scoped.read(plannerProposalProvider.notifier);
+    await newController.generate();
+    final current = scoped.read(plannerProposalProvider).requireValue;
+    expect(current?.basedOnInputRevision, 8);
+    a.acceptanceGate!.complete();
+    await old;
+    expect(scoped.read(plannerProposalProvider).requireValue, same(current));
+    expect(a.accepted, 1);
+    expect(b.accepted, 0);
+  });
+
+  test(
+    'old account calendar sessions never render in new account while loading',
+    () async {
+      TimeZoneBootstrap.initialize();
+      final a = _FakePlanner(sessionId: 'old-account')
+        ..sessionStream = StreamController<List<StudySession>>();
+      final b = _FakePlanner(sessionId: 'new-account')
+        ..sessionStream = StreamController<List<StudySession>>();
+      addTearDown(() async {
+        await a.sessionStream!.close();
+        await b.sessionStream!.close();
+      });
+      final scoped = switching(a, b);
+      final week = LocalDate(2026, 12, 14);
+      final calendar = calendarWeekProvider(week);
+      final sessionProvider = calendarSessionsProvider(sessionWindowFor(week));
+      scoped.listen(calendar, (_, _) {});
+      final first = scoped.read(sessionProvider.future);
+      a.sessionStream!.add([a.session]);
+      await first;
+      await scoped.pump();
+      expect(
+        scoped
+            .read(calendar)
+            .requireValue
+            .expand((d) => d.events)
+            .map((e) => e.sourceId),
+        contains('old-account'),
+      );
+      scoped.read(_accountProvider.notifier).switchTo('student-b');
+      await scoped.pump();
+      expect(scoped.read(calendar).isLoading, isTrue);
+      expect(scoped.read(calendar).value, isNull);
+      expect(a.sessionStream!.hasListener, isFalse);
+      final next = scoped.read(sessionProvider.future);
+      b.sessionStream!.add([b.session]);
+      await next;
+      await scoped.pump();
+      final ids = scoped
+          .read(calendar)
+          .requireValue
+          .expand((d) => d.events)
+          .map((e) => e.sourceId);
+      expect(ids, contains('new-account'));
+      expect(ids, isNot(contains('old-account')));
+    },
+  );
+
+  test('TC-12 reject clears transient proposal only', () async {
+    final controller = container.read(plannerProposalProvider.notifier);
+    expect(await controller.generate(), isTrue);
+    expect(container.read(plannerProposalProvider).requireValue, isNotNull);
+    controller.reject();
+    expect(container.read(plannerProposalProvider).requireValue, isNull);
+    expect(fake.accepted, 0);
+    expect(fake.revision, 1);
+  });
+
+  test('TC-16 provider surfaces stale failure without accepting', () async {
+    final controller = container.read(plannerProposalProvider.notifier);
+    await controller.generate();
+    fake.revision++;
+    expect(await controller.accept(), isFalse);
+    expect(
+      container.read(plannerProposalProvider).error,
+      isA<StaleProposalException>(),
+    );
+    expect(fake.accepted, 0);
+  });
+
+  test(
+    'explicit accept, move success and rejected move surface correctly',
+    () async {
+      final controller = container.read(plannerProposalProvider.notifier);
+      await controller.generate();
+      expect(await controller.accept(), isTrue);
+      expect(fake.accepted, 1);
+      final slot = TimeSlot(
+        DateTime.utc(2026, 12, 14, 15),
+        DateTime.utc(2026, 12, 14, 15, 30),
+      );
+      expect(
+        await controller.moveSession(sessionId: 's', newSlot: slot),
+        isTrue,
+      );
+      expect(fake.moves, 1);
+      fake.refuseMove = true;
+      expect(
+        await controller.moveSession(sessionId: 's', newSlot: slot),
+        isFalse,
+      );
+      expect(
+        container.read(plannerProposalProvider).error,
+        isA<InvalidMoveException>(),
+      );
+      expect(fake.revision, 2);
+    },
+  );
+
+  test(
+    'calendar existing UTC window delegates to scoped planner repository',
+    () async {
+      final window = sessionWindowFor(LocalDate(2026, 12, 14));
+      final listener = container.listen(
+        calendarSessionsProvider(window),
+        (_, _) {},
+      );
+      addTearDown(listener.close);
+      expect(await container.read(calendarSessionsProvider(window).future), [
+        fake.session,
+      ]);
+      expect(fake.lastWindow, window);
+      final stateListener = container.listen(plannerStateProvider, (_, _) {});
+      addTearDown(stateListener.close);
+      expect(
+        (await container.read(plannerStateProvider.future)).inputRevision,
+        1,
+      );
+    },
+  );
+}

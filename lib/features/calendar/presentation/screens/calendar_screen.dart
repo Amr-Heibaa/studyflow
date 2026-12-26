@@ -173,6 +173,9 @@ class _CalendarBody extends ConsumerWidget {
                   ref.invalidate(timetableClassesProvider);
                   ref.invalidate(tasksProvider);
                   ref.invalidate(calendarOverridesProvider(weekStart));
+                  ref.invalidate(
+                    calendarSessionsProvider(sessionWindowFor(weekStart)),
+                  );
                 },
               ),
             ),

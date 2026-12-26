@@ -11,6 +11,42 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 `presentation/planner_class_input.dart` (SF-014): `plannerClassSlotsProvider` gives the stored weekly classes as `ClassSlot`s (ISO weekday + local minutes), leaving out classes of archived courses; it updates on every class change. Pure mapper: `toClassSlots`.
 
+## Atomic planner access (SF-024 / SFP-28)
+
+- `data/firebase_planner_repository.dart`: owner-scoped Firestore streams and
+  revision-fenced server snapshot, proposal generation, atomic acceptance and
+  `moveSession`. No planning operation writes task remaining work or study logs.
+- `providers/planner_providers.dart`: `plannerRepositoryProvider`,
+  `plannerStateProvider`, `studySessionsProvider` (UTC window), and transient
+  `plannerProposalProvider` (`generate`, explicit `accept`, `reject`, `moveSession`).
+  `calendarSessionsProvider` delegates through the unchanged UTC-window seam.
+- `generateProposal()` is a feature-local `PlannerProposalRepository` operation;
+  `PlannerRepository`'s existing interface is unchanged. Proposal slots use
+  profile-local calendar fields (UTC-shaped carrier values); persisted sessions
+  and `generatedAt` are actual UTC instants. The repository converts via D-037.
+- A move preserves identity, pin, duration and original session plan revision;
+  a successful move increments `inputRevision` once. Rejection is read-only.
+- SFP-29 owns screens, widgets and presentation feedback; SFP-30 owns automatic
+  replanning triggers. See D-041/D-042 for the approved boundary and TZ handling.
+- D-043 (M1 confirmed): replan around ongoing accepted sessions without
+  emitting or modifying them; reserve their time, break and planned workload/
+  budget in the engine. Manual moves leave `generatedFromInputRevision`
+  unchanged; profile time-zone changes invalidate pending proposals.
+- D-044 (M1 and M4 confirmed): the configured break spans separate same-day
+  availability intervals; existing gaps count. Engine placement and deadline
+  protection share the reservation rule, while repository validation is unchanged.
+- Snapshot mapping stays in the data layer rather than importing provider-bearing
+  presentation files. `planner_snapshot_test.dart` checks parity with the
+  existing SF-014/SF-015 mappers, including archived courses and null/empty
+  override semantics.
+- SFP-29: if acceptance loses its response after the transaction committed, a
+  retry of the old proposal may be stale. Refresh the accepted-plan/state streams
+  before offering a new proposal; do not assume a network error means no commit.
+
+Regression commands: `flutter test test/planner` and, with the Auth/Firestore
+emulators running and an Android emulator connected,
+`flutter test integration_test/planner_repository_emulator_test.dart`.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-9 (SF-005) — M4 Sayed Abdo — Define planner domain interfaces and test fixtures

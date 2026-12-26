@@ -1,0 +1,74 @@
+import '../../../core/utils/time_zone_converter.dart';
+import '../domain/time_slot.dart';
+
+/// A UTC-shaped DateTime carrying wall-clock fields, NOT a UTC instant.
+/// Keeping all engine arithmetic on this representation avoids depending on
+/// the device's selected zone (including its DST transitions).
+DateTime wallFields(DateTime value) => DateTime.utc(
+  value.year,
+  value.month,
+  value.day,
+  value.hour,
+  value.minute,
+  value.second,
+  value.millisecond,
+  value.microsecond,
+);
+
+DateTime profileWallTime(DateTime instant, String zone) =>
+    wallFields(TimeZoneConverter.utcToLocal(instant, zone));
+
+DateTime profileInstant(DateTime wall, String zone) =>
+    TimeZoneConverter.localToUtc(
+      timeZoneId: zone,
+      year: wall.year,
+      month: wall.month,
+      day: wall.day,
+      hour: wall.hour,
+      minute: wall.minute,
+      second: wall.second,
+      millisecond: wall.millisecond,
+      microsecond: wall.microsecond,
+    );
+
+/// Start of the local calendar day, even if midnight falls in a DST gap.
+/// A repeated midnight uses the first instant. This is a calendar boundary,
+/// not a student-entered/session time (which is always strict).
+DateTime profileDayBoundary(LocalDate date, String zone) {
+  final midnight = DateTime.utc(date.year, date.month, date.day);
+  for (var minute = 0; minute <= 1440; minute++) {
+    try {
+      return profileInstant(midnight.add(Duration(minutes: minute)), zone);
+    } on NonexistentLocalTimeException {
+      continue;
+    } on AmbiguousLocalTimeException catch (error) {
+      return error.candidateInstants.first;
+    }
+  }
+  throw StateError('Unable to resolve calendar day boundary.');
+}
+
+/// A session's wall-clock interval must map to unambiguous actual instants
+/// with the SAME elapsed minutes. Do not silently move it over a DST jump.
+TimeSlot resolveProfileSlot(TimeSlot slot, String zone) {
+  final startWall = wallFields(slot.start);
+  final endWall = wallFields(slot.end);
+  if (startWall.second != 0 ||
+      startWall.millisecond != 0 ||
+      startWall.microsecond != 0 ||
+      endWall.second != 0 ||
+      endWall.millisecond != 0 ||
+      endWall.microsecond != 0 ||
+      !endWall.isAfter(startWall)) {
+    throw const FormatException(
+      'Session times must be positive whole minutes.',
+    );
+  }
+  final start = profileInstant(startWall, zone);
+  final end = profileInstant(endWall, zone);
+  if (!end.isAfter(start) ||
+      end.difference(start) != endWall.difference(startWall)) {
+    throw const FormatException('Session crosses a clock change.');
+  }
+  return TimeSlot(start, end);
+}

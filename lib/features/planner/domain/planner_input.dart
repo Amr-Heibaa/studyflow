@@ -139,6 +139,7 @@ class PlanInput {
     this.weekly = const WeeklyAvailability.none(),
     this.overrides = const {},
     this.pinned = const [],
+    this.ongoing = const [],
     this.logsToday = const [],
     this.prefs = const StudyPreferences(),
   });
@@ -158,6 +159,11 @@ class PlanInput {
 
   /// Pinned sessions to keep (if still valid) or report.
   final List<StudySession> pinned;
+
+  /// Already-started, not-ended accepted sessions. Reserve their time and
+  /// workload, but never emit them as new proposals or revalidate their past
+  /// start. Optional for existing engine callers (D-043).
+  final List<StudySession> ongoing;
 
   /// Study already logged today, counted against the daily limit.
   final List<LoggedStudy> logsToday;

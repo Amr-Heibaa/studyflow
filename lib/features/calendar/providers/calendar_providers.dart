@@ -6,6 +6,7 @@ import '../../../models/study_session.dart';
 import '../../auth/data/initial_account_documents.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../courses/providers/course_providers.dart';
+import '../../planner/providers/planner_providers.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import '../domain/calendar_events.dart';
@@ -76,14 +77,17 @@ CalendarSessionWindow sessionWindowFor(LocalDate weekStart) {
 
 /// Accepted study sessions shown on the calendar.
 ///
-/// **Seam until SF-024 (SFP-28):** there is no planner repository provider
-/// yet, so this returns no sessions. Tests and demos override it; SF-024
-/// replaces the body with
-/// `ref.watch(plannerRepositoryProvider).watchSessions(from: window.from, to: window.to)`.
+/// SF-024 connects the existing UTC-window seam to the user-scoped repository.
+/// Tests can continue to override this provider under its existing contract.
 final calendarSessionsProvider = StreamProvider.autoDispose
-    .family<List<StudySession>, CalendarSessionWindow>(
-      (ref, window) => Stream.value(const <StudySession>[]),
-    );
+    .family<List<StudySession>, CalendarSessionWindow>((ref, window) {
+      if (ref.watch(currentUidProvider) == null) {
+        return Stream.value(const <StudySession>[]);
+      }
+      return ref
+          .watch(plannerRepositoryProvider)
+          .watchSessions(from: window.from, to: window.to);
+    });
 
 /// Date changes (and their busy periods) for the week starting [weekStart].
 final calendarOverridesProvider = StreamProvider.autoDispose
@@ -122,7 +126,10 @@ final calendarWeekProvider = Provider.autoDispose
           return AsyncValue.error(source.error!, source.stackTrace!);
         }
       }
-      if (sources.any((source) => !source.hasValue)) {
+      // Riverpod can retain the previous account's value during reload.
+      // Do not combine stale streams (including accepted study sessions)
+      // while the current account's dependencies are loading.
+      if (sources.any((source) => source.isLoading || !source.hasValue)) {
         return const AsyncValue.loading();
       }
       return AsyncValue.data(

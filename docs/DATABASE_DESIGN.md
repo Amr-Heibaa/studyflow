@@ -100,11 +100,23 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 `planRevision:int`, `inputRevision:int`, `generatedFromInputRevision:int`, `horizonStart: timestamp?`, `horizonEnd: timestamp?`, `lastAcceptedAt: timestamp?`. Initialised at account creation (revisions = 0).
 
 ## Revisions and transactions
-- **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, session move/miss, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**.
+- **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, profile time-zone change, session move/miss, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**. The existing SF-010 profile repository already performs the time-zone update and revision increment together; a name-only edit does not invalidate a proposal.
 - Proposals live only in Riverpod state with the `inputRevision` and `planRevision` they were generated from.
 - **Accept plan** (transaction): re-read `plannerState`; if `inputRevision` or `planRevision` differ from the proposal ⇒ reject as stale. Re-validate against current clock. Replace only active/future `planned` sessions; keep completed/missed/cancelled history; increment `planRevision`; set `lastAcceptedAt`.
 - **Record study** (transaction): if the log ID already exists ⇒ no-op (idempotent). Otherwise write log, set `remainingMinutes = max(0, remaining - actual)`, mark the linked session `completed` when applicable, bump `inputRevision` once. Task status is **not** changed to completed. This is the only workload decrement caused by studying; the separate explicit task-completion transaction sets `remainingMinutes = 0` under D-039 without creating or changing study logs.
 - Allocating sessions never changes `remainingMinutes`.
+- SF-024 (D-041/D-042): pending proposals exist only in Riverpod; capture both
+  revisions around server-only query reads and re-check them inside the
+  transaction, including on retries. Replace future planned sessions only;
+  retain a valid pinned session's ID and all prior/ongoing session history.
+  Revalidate the current clock and profile-zone constraints without changing
+  persisted workload. Manual moves preserve identity, pin and duration and
+  update the session times and `inputRevision` in the same transaction. A
+  rejected move/proposal has no writes. No schema changes.
+- D-043: preserve an ongoing session unchanged when accepting a new plan;
+  reserve its interval, break and applicable workload/budget during generation.
+  A move leaves `generatedFromInputRevision` unchanged (the plan is out of
+  date); changing the profile time zone invalidates any pending proposal.
 - Offline/cross-device conflicts surface as errors; UI never reports success before the write commits.
 
 ## Query and index plan (to verify on the emulator)

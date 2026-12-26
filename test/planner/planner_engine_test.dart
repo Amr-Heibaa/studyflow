@@ -288,11 +288,8 @@ void main() {
       expect(oversized.warnings.single.sessionId, 'pin-2');
       expect(plannedMinutes(oversized, 'essay'), 120);
     });
-    test(
-      'TC-12 rejecting a proposal keeps the current plan',
-      () {},
-      skip: _notYet('SF-025'),
-    );
+    // TC-12: planner_providers_test.dart and the emulator repository suite.
+    // The UI regression remains reserved for SF-025 (SFP-29).
     test(
       'TC-13 timer finish recorded twice ⇒ one log',
       () {},
@@ -319,11 +316,7 @@ void main() {
       expect(r.sessions, isEmpty);
       expect(warningTypes(r, 'essay'), [PlanWarningType.zeroRemaining]);
     });
-    test(
-      'TC-16 stale proposal ⇒ acceptance rejected',
-      () {},
-      skip: _notYet('SF-024'),
-    );
+    // TC-16: planner_providers_test.dart and the emulator repository suite.
     test('TC-17 deadline beyond 7 days ⇒ backlog note, not a miss', () {
       final r = engine.generatePlan(
         oneTask(
@@ -513,6 +506,235 @@ void main() {
         'Due in 25 h, low priority, medium course, needs 90% of your free time',
       );
     });
+  });
+
+  group('D-044 minimum break across availability intervals', () {
+    PlanInput split(
+      List<MinuteRange> today, {
+      int breakMinutes = 10,
+      int remaining = 120,
+      List<MinuteRange> tomorrow = const [],
+      List<StudySession> pinned = const [],
+      List<StudySession> ongoing = const [],
+    }) => PlanInput(
+      now: DateTime.utc(2026, 12, 7, 10),
+      timeZone: 'Africa/Cairo',
+      tasks: [
+        task(
+          'essay',
+          deadline: DateTime.utc(2026, 12, 8, 23),
+          remainingMinutes: remaining,
+        ),
+      ],
+      weekly: WeeklyAvailability({1: today, 2: tomorrow}),
+      prefs: StudyPreferences(sessionMinutes: 30, breakMinutes: breakMinutes),
+      pinned: pinned,
+      ongoing: ongoing,
+    );
+
+    List<List<int>> minutes(PlanResult result) => [
+      for (final s in result.sessions)
+        [
+          minuteOfDay(s.slot.start),
+          exclusiveEndMinute(LocalDate.fromDateTime(s.slot.start), s.slot.end)!,
+        ],
+    ];
+
+    test('MF-01 five-minute gap counts toward the ten-minute break', () {
+      final result = engine.generatePlan(
+        split([MinuteRange(600, 630), MinuteRange(635, 665)]),
+      );
+      expect(minutes(result), [
+        [600, 630],
+        [640, 665],
+      ]);
+      expect(result.warnings.single.missingMinutes, 65);
+    });
+    test('gap equal to required break is not extended', () {
+      expect(
+        minutes(
+          engine.generatePlan(
+            split([MinuteRange(600, 630), MinuteRange(640, 670)]),
+          ),
+        ),
+        [
+          [600, 630],
+          [640, 670],
+        ],
+      );
+    });
+    test('gap greater than required break is not extended', () {
+      expect(
+        minutes(
+          engine.generatePlan(
+            split([MinuteRange(600, 630), MinuteRange(645, 675)]),
+          ),
+        ),
+        [
+          [600, 630],
+          [645, 675],
+        ],
+      );
+    });
+    test(
+      'break spans multiple tiny intervals then preserves later capacity',
+      () {
+        expect(
+          minutes(
+            engine.generatePlan(
+              split([
+                MinuteRange(600, 630),
+                MinuteRange(633, 636),
+                MinuteRange(638, 665),
+                MinuteRange(669, 700),
+              ]),
+            ),
+          ),
+          [
+            [600, 630],
+            [640, 665],
+            [675, 700],
+          ],
+        );
+      },
+    );
+    test('zero break preserves full split availability', () {
+      expect(
+        minutes(
+          engine.generatePlan(
+            split([
+              MinuteRange(600, 630),
+              MinuteRange(635, 665),
+            ], breakMinutes: 0),
+          ),
+        ),
+        [
+          [600, 630],
+          [635, 665],
+        ],
+      );
+    });
+    test(
+      'fully consumed later interval reports shortage, no invalid session',
+      () {
+        final result = engine.generatePlan(
+          split([MinuteRange(600, 630), MinuteRange(635, 639)], remaining: 60),
+        );
+        expect(minutes(result), [
+          [600, 630],
+        ]);
+        expect(result.warnings.single.type, PlanWarningType.shortage);
+        expect(result.warnings.single.missingMinutes, 30);
+      },
+    );
+    test('same interval still reserves the ten-minute break', () {
+      expect(
+        minutes(
+          engine.generatePlan(split([MinuteRange(600, 700)], remaining: 70)),
+        ),
+        [
+          [600, 630],
+          [640, 670],
+          [680, 690],
+        ],
+      );
+    });
+    test('exclusive midnight endpoint does not reserve next day capacity', () {
+      final result = engine.generatePlan(
+        split(
+          [MinuteRange(1410, 1440)],
+          tomorrow: [MinuteRange(0, 30)],
+          remaining: 60,
+        ),
+      );
+      expect(minutes(result), [
+        [1410, 1440],
+        [0, 30],
+      ]);
+      expect(result.sessions.first.slot.end, DateTime.utc(2026, 12, 8));
+      expect(result.sessions.last.slot.start, DateTime.utc(2026, 12, 8));
+      expect(result.warnings, isEmpty);
+    });
+    test('valid fixed pin reserves its break across split availability', () {
+      final pin = pinnedSession(
+        'split-pin',
+        startAt: DateTime.utc(2026, 12, 7, 10),
+        minutes: 30,
+      );
+      final result = engine.generatePlan(
+        split(
+          [MinuteRange(600, 630), MinuteRange(635, 665)],
+          remaining: 55,
+          pinned: [pin],
+        ),
+      );
+      expect(minutes(result), [
+        [600, 630],
+        [640, 665],
+      ]);
+      expect(result.sessions.first.isPinned, isTrue);
+      expect(result.warnings, isEmpty);
+    });
+    test(
+      'ongoing fixed session still reserves break on later availability',
+      () {
+        final running = StudySession(
+          id: 'running',
+          taskId: 'essay',
+          courseId: 'course-a',
+          startAt: DateTime.utc(2026, 12, 7, 9, 50),
+          endAt: DateTime.utc(2026, 12, 7, 10, 20),
+          plannedMinutes: 30,
+          status: SessionStatus.planned,
+          isPinned: false,
+          planRevision: 1,
+        );
+        final result = engine.generatePlan(
+          split(
+            [MinuteRange(600, 625), MinuteRange(627, 660)],
+            remaining: 60,
+            ongoing: [running],
+          ),
+        );
+        expect(minutes(result), [
+          [630, 660],
+        ]);
+        expect(result.warnings, isEmpty);
+      },
+    );
+    test(
+      'deadline protection simulation accounts for split-interval breaks',
+      () {
+        final early = task(
+          'early',
+          deadline: DateTime.utc(2026, 12, 7, 11, 5),
+          remainingMinutes: 30,
+        );
+        final later = task(
+          'later',
+          deadline: DateTime.utc(2026, 12, 7, 12),
+          remainingMinutes: 30,
+        );
+        const prefs = StudyPreferences(sessionMinutes: 30, breakMinutes: 10);
+        final free = [
+          DayFreeTime(
+            date: LocalDate(2026, 12, 7),
+            slots: [MinuteRange(600, 630), MinuteRange(635, 665)],
+            capacityMinutes: 60,
+          ),
+        ];
+        expect(
+          protectDeadlines(
+            pick: later,
+            candidates: [early, later],
+            need: {'early': 30, 'later': 30},
+            freeTime: free,
+            prefs: prefs,
+          ).id,
+          'early',
+        );
+      },
+    );
   });
 
   group('Plan generator (SF-019)', () {

@@ -61,6 +61,7 @@ class _Env {
     List<AcademicTask> tasks = const [],
     List<AvailabilityOverride> overrides = const [],
     this.sessions = const [],
+    this.failFirstSessionStream = false,
   }) : profiles = FakeStudentRepository(
          seed: buildStudentProfile().copyWith(timeZone: timeZone),
        ),
@@ -81,6 +82,7 @@ class _Env {
   final FakeTaskRepository tasks;
   final FakeAvailabilityRepository availability;
   final List<StudySession> sessions;
+  final bool failFirstSessionStream;
   final sessionWindows = <CalendarSessionWindow>[];
 
   List<Override> get overrides => [
@@ -93,18 +95,26 @@ class _Env {
     taskClockProvider.overrideWithValue(FixedClock(_now)),
     calendarSessionsProvider.overrideWith((ref, window) {
       sessionWindows.add(window);
+      if (failFirstSessionStream && sessionWindows.length == 1) {
+        return Stream<List<StudySession>>.error(StateError('offline'));
+      }
       return Stream.value(sessions);
     }),
   ];
 }
 
-Future<void> _pump(WidgetTester tester, _Env env) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _Env env, {
+  bool disableRetry = false,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: env.overrides,
+      retry: disableRetry ? (_, _) => null : null,
       child: MaterialApp(theme: AppTheme.light(), home: const CalendarScreen()),
     ),
   );
@@ -242,6 +252,36 @@ void main() {
       );
       expect(find.text('Nothing scheduled'), findsNothing);
     });
+  });
+
+  testWidgets('MF-02 retry reconnects failed session stream for current week', (
+    tester,
+  ) async {
+    final env = _Env(
+      failFirstSessionStream: true,
+      tasks: [_task('t1', 'Lab report', DateTime.utc(2026, 12, 14, 21, 59))],
+      sessions: [
+        _session(
+          's1',
+          DateTime.utc(2026, 12, 14, 14),
+          DateTime.utc(2026, 12, 14, 15),
+        ),
+      ],
+    );
+    // Disable automatic retries so recovery must come from the button.
+    await _pump(tester, env, disableRetry: true);
+    expect(find.text('Could not load your calendar.'), findsOneWidget);
+    expect(find.textContaining('offline'), findsNothing);
+    expect(env.sessionWindows, hasLength(1));
+    expect(_event('studySession', 's1'), findsNothing);
+    final window = env.sessionWindows.single;
+
+    await _tap(tester, find.text('Try again'));
+
+    expect(env.sessionWindows, [window, window]);
+    expect(find.text('Could not load your calendar.'), findsNothing);
+    expect(_event('studySession', 's1'), findsOneWidget);
+    expect(find.text('16:00–17:00'), findsOneWidget);
   });
 
   group('reactive updates', () {

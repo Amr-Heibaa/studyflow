@@ -87,7 +87,7 @@ Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends afte
 - Engine output is a **proposal** with reasons, diffs vs the accepted plan and warnings. Accepted plan is never replaced automatically.
 - Replan triggers (SF-026): task create/edit/delete/complete, duration/priority/difficulty change, class or availability change, preference change, missed session, timer/manual log.
 - Reject ⇒ keep current plan, flag sessions that became invalid.
-- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason.
+- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason. A successful manual move pins the session atomically (D-041 amendment, SFP-49); valid moved pins are retained by existing pin validation in subsequent planning. Manual unpinning is tracked separately in SFP-50.
 - Acceptance transaction and stale check: see `DATABASE_DESIGN.md` → Revisions and transactions.
 
 ## Required regression tests (`test/planner/`)

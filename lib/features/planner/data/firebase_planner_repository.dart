@@ -243,6 +243,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           transaction.update(_sessions.doc(sessionId), {
             'startAt': Timestamp.fromDate(moved.startAt),
             'endAt': Timestamp.fromDate(moved.endAt),
+            'isPinned': moved.isPinned,
             'updatedAt': Timestamp.fromDate(now),
           });
           transaction.update(_state, {

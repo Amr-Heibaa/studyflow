@@ -32,7 +32,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   `PlannerRepository`'s existing interface is unchanged. Proposal slots use
   profile-local calendar fields (UTC-shaped carrier values); persisted sessions
   and `generatedAt` are actual UTC instants. The repository converts via D-037.
-- A move preserves identity, pin, duration and original session plan revision;
+- A move preserves identity, duration and original session plan revision; it sets `isPinned = true` atomically (SFP-49, D-041 amendment). Valid moved sessions are kept on subsequent replans; manual unpinning is tracked separately in SFP-50.
   a successful move increments `inputRevision` once. Rejection is read-only.
 - SFP-29 owns screens, widgets and presentation feedback; SFP-30 owns automatic
   replanning triggers. See D-041/D-042 for the approved boundary and TZ handling.

@@ -264,7 +264,7 @@ final class PlannerSnapshot {
       endAt: slot.end,
       plannedMinutes: previous.plannedMinutes,
       status: previous.status,
-      isPinned: previous.isPinned,
+      isPinned: true,
       planRevision: previous.planRevision,
     );
     final reasons = _reasons(inputAt(now), next, now, [

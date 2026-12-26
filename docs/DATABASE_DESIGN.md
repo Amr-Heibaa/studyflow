@@ -110,8 +110,8 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
   transaction, including on retries. Replace future planned sessions only;
   retain a valid pinned session's ID and all prior/ongoing session history.
   Revalidate the current clock and profile-zone constraints without changing
-  persisted workload. Manual moves preserve identity, pin and duration and
-  update the session times and `inputRevision` in the same transaction. A
+  persisted workload. Manual moves preserve identity and duration, automatically pin the session (SFP-49 / D-041 amendment), and
+  update the session times, pin and `inputRevision` (once) in the same transaction. A
   rejected move/proposal has no writes. No schema changes.
 - D-043: preserve an ongoing session unchanged when accepting a new plan;
   reserve its interval, break and applicable workload/budget during generation.

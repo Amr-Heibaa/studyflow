@@ -10,6 +10,7 @@ import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/presentation/screens/session_details_screen.dart';
 import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/calendar/presentation/screens/availability_override_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
@@ -412,9 +413,7 @@ void main() {
     testWidgets('a study session shows its details', (tester) async {
       await _pump(tester, _busyMonday());
       await _tap(tester, _event('studySession', 's1'));
-      expect(find.byKey(const Key('calendarSessionSheet')), findsOneWidget);
-      expect(find.text('Monday, December 14 · 16:00–17:00'), findsOneWidget);
-      expect(find.text('CSC422 · 60 min · Planned'), findsOneWidget);
+      expect(find.byType(SessionDetailsScreen), findsOneWidget);
     });
 
     testWidgets('app bar opens the timetable, availability and class form', (

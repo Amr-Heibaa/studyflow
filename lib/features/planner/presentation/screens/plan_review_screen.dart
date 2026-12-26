@@ -1,0 +1,220 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/studyflow_tokens.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../domain/plan_diff.dart';
+import '../../domain/planner_repository.dart';
+import '../../providers/planner_providers.dart';
+import '../../providers/planner_view_provider.dart';
+import '../widgets/planner_widgets.dart';
+
+enum _Tab { changes, current, suggested }
+
+/// S17 Proposed Plan Review (SF-025). Shows the proposal being generated or
+/// waiting in [plannerProposalProvider]. Only Accept saves it; Reject and
+/// Back drop it and leave the current plan as it is.
+class PlanReviewScreen extends ConsumerStatefulWidget {
+  const PlanReviewScreen({super.key});
+
+  @override
+  ConsumerState<PlanReviewScreen> createState() => _PlanReviewScreenState();
+}
+
+class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
+  _Tab _tab = _Tab.changes;
+
+  Future<void> _accept() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await ref.read(plannerProposalProvider.notifier).accept()) return;
+    if (!mounted) return;
+    navigator.pop();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('New plan accepted. Your history is kept.')),
+    );
+  }
+
+  void _reject() {
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Proposal rejected. Your current plan is unchanged.'),
+      ),
+    );
+  }
+
+  /// A failed accept may still have been saved, so read the plan again first.
+  void _generateAgain() {
+    ref.invalidate(plannerStateOf);
+    ref.invalidate(studySessionsOf);
+    ref.read(plannerProposalProvider.notifier).generate();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final proposal = ref.watch(plannerProposalProvider);
+    final view = ref.watch(plannerViewProvider);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) ref.read(plannerProposalProvider.notifier).reject();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Review proposed plan')),
+        body: proposal.when(
+          loading: () => const LoadingView(label: 'Working on your plan…'),
+          error: (error, _) => ErrorView(
+            title: 'No plan was accepted',
+            message: plannerErrorMessage(error),
+            retryLabel: 'Generate again',
+            onRetry: _generateAgain,
+          ),
+          data: (proposal) => proposal == null
+              ? const SizedBox.shrink()
+              : view.when(
+                  loading: () => const LoadingView(),
+                  error: (_, _) => ErrorView(
+                    message: 'Could not load your current plan.',
+                    onRetry: () => retryPlannerView(ref),
+                  ),
+                  data: (view) => _review(view, proposal),
+                ),
+        ),
+        bottomNavigationBar: proposal.value == null || !view.hasValue
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(StudyFlowSpacing.lg),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          key: const Key('planReject'),
+                          onPressed: _reject,
+                          child: const Text('Reject'),
+                        ),
+                      ),
+                      const SizedBox(width: StudyFlowSpacing.sm),
+                      Expanded(
+                        child: FilledButton(
+                          key: const Key('planAccept'),
+                          onPressed: _accept,
+                          child: const Text('Accept changes'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _review(PlannerView view, PlanProposal proposal) {
+    final textTheme = Theme.of(context).textTheme;
+    final result = proposal.result;
+    // Accepting replaces only sessions that start after the proposal was made.
+    final accepted = <AcceptedSlot>[
+      for (final s in view.sessions)
+        if (view.canMove(s) && !s.startAt.isBefore(proposal.generatedAt))
+          (taskId: s.taskId, slot: view.localSlot(s)),
+    ];
+    final changes = diffPlans(accepted, result.sessions);
+    final shown = switch (_tab) {
+      _Tab.changes => [
+        for (final c in changes)
+          if (c.kind != PlanChangeKind.kept) c,
+      ],
+      _Tab.current => [
+        for (final a in accepted)
+          PlanChange(kind: PlanChangeKind.kept, taskId: a.taskId, slot: a.slot),
+      ],
+      _Tab.suggested => [
+        for (final c in changes)
+          if (c.kind != PlanChangeKind.removed) c,
+      ],
+    };
+
+    Widget count(PlanChangeKind kind, String label) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            '${changes.where((c) => c.kind == kind).length}',
+            key: Key('planCount-${kind.name}'),
+            style: textTheme.titleLarge,
+          ),
+          Text(label, style: textTheme.bodySmall),
+        ],
+      ),
+    );
+
+    return ListView(
+      padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
+      children: [
+        Row(
+          children: [
+            count(PlanChangeKind.added, 'new'),
+            count(PlanChangeKind.moved, 'moved'),
+            count(PlanChangeKind.removed, 'freed'),
+            count(PlanChangeKind.kept, 'kept'),
+          ],
+        ),
+        const SizedBox(height: StudyFlowSpacing.md),
+        for (final warning in result.warnings) PlannerBanner(warning.message),
+        SegmentedButton<_Tab>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: _Tab.changes, label: Text('Changes')),
+            ButtonSegment(value: _Tab.current, label: Text('Current')),
+            ButtonSegment(value: _Tab.suggested, label: Text('Suggested')),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (tabs) => setState(() => _tab = tabs.single),
+        ),
+        const SizedBox(height: StudyFlowSpacing.md),
+        if (shown.isEmpty)
+          SizedBox(
+            height: 200,
+            child: EmptyStateView(
+              icon: Icons.event_available_outlined,
+              title: _tab == _Tab.changes ? 'No changes needed' : 'No sessions',
+              message: _tab == _Tab.changes
+                  ? 'The proposal matches your current plan.'
+                  : 'Nothing is scheduled in this view.',
+            ),
+          ),
+        for (final change in shown)
+          _tile(view, change, result.explanations[change.taskId]),
+        Text(
+          'Your current plan stays in place until you accept.',
+          style: textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _tile(PlannerView view, PlanChange change, String? reason) {
+    final previous = change.previousSlot;
+    return PlannerSessionTile(
+      course: view.courses[view.tasks[change.taskId]?.courseId],
+      title: view.taskTitle(change.taskId),
+      lines: [
+        slotLabel(change.slot),
+        if (previous != null) 'Was ${slotLabel(previous)}',
+        if (change.kind == PlanChangeKind.removed)
+          'This time is freed.'
+        else if (_tab != _Tab.current && reason != null)
+          reason,
+      ],
+      badge: _tab == _Tab.current
+          ? 'Current'
+          : switch (change.kind) {
+              PlanChangeKind.added => 'New',
+              PlanChangeKind.moved => 'Moved',
+              PlanChangeKind.removed => 'Freed',
+              PlanChangeKind.kept => 'Kept',
+            },
+    );
+  }
+}

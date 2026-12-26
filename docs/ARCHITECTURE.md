@@ -50,7 +50,7 @@ Watching `currentUidProvider` alone does **not** isolate accounts. The public na
 | `coursesProvider` | `coursesOf` |
 | `archivedCoursesProvider`, `taskCoursesProvider` | `allCoursesOf` |
 | `tasksProvider` | `tasksOf` |
-| `planningSetupProvider`, `plannerAvailabilityInputProvider` | derived: retry the sources |
+| `planningSetupProvider`, `plannerAvailabilityInputProvider`, `plannerViewProvider` (retry with `retryPlannerView`) | derived: retry the sources |
 
 What the next tasks need:
 

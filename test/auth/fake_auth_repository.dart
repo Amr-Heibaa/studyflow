@@ -24,6 +24,10 @@ class FakeAuthRepository implements AuthRepository {
   /// Number of upcoming [ensureAccountInitialized] calls that fail.
   int failSetupTimes = 0;
 
+  /// Makes [logout] fail.
+  Object? logoutError;
+  int logoutCalls = 0;
+
   /// Completes login/register; tests can hold it to observe loading.
   Completer<void>? gate;
 
@@ -76,7 +80,11 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async => _emit(null);
+  Future<void> logout() async {
+    logoutCalls++;
+    if (logoutError case final error?) throw error;
+    _emit(null);
+  }
 
   @override
   Future<void> ensureAccountInitialized(AuthUser user) async {

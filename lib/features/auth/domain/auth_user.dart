@@ -26,6 +26,11 @@ final class AuthUser {
   String toString() => 'AuthUser($uid)';
 }
 
+const _ifItKeepsHappening =
+    'If this keeps happening, restart your phone. As a last step, clear the '
+    'storage of StudyFlow in the app settings of your phone: this removes the '
+    'login and the reminders, and changes that are not synced yet are lost.';
+
 /// Why an authentication action failed. Each code maps to one safe,
 /// student-facing message; raw provider errors are never shown.
 enum AuthErrorCode {
@@ -45,6 +50,21 @@ enum AuthErrorCode {
   accountSetupFailed(
     'We could not finish setting up your account. Check your connection '
     'and try again.',
+  ),
+
+  /// An `AccountGuard` failed or did not answer, so nobody was signed in or
+  /// out. Clearing the storage always works: Android then removes the login,
+  /// the reminders and their channels itself.
+  accountNotProtected(
+    'Your phone did not confirm that reminders are off, so we stopped to keep '
+    'them private. Try again. $_ifItKeepsHappening',
+  ),
+
+  /// The logout failed, and an `AccountGuard` could not undo its work.
+  remindersNotRestored(
+    'Logging out did not work, and some of your reminders may be missing. Try '
+    'again, or stay logged in: StudyFlow tries to set them again when you '
+    'leave or reopen the app. $_ifItKeepsHappening',
   ),
   unknown('Something went wrong. Please try again.');
 

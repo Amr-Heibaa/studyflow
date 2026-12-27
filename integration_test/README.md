@@ -25,3 +25,11 @@ course or student, and an account switch.
 
 SFP-27: `flutter test integration_test/settings_emulator_test.dart` checks settings
 edits, the theme after a restart and an account switch, with the same emulators.
+
+SFP-36: `flutter test integration_test/statistics_emulator_test.dart` uses the
+same local Auth/Firestore emulators. It renders S23 using real repositories,
+checks persisted session/log totals, historical log attribution, reactive log
+updates, repository idempotency, attribution after a task moves between courses,
+and A/B/A account switching. Study logs are recorded through the actual
+atomic study-log repository, not direct document writes. Never use cloud accounts. See the
+statistics feature README for the SFP-37 public provider contract.

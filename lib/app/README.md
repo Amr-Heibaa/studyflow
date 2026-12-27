@@ -4,7 +4,8 @@
 |---|---|
 | `studyflow_app.dart` | `StudyFlowApp`: `MaterialApp` with `AppTheme.light()/dark()`, `themeModeProvider` (`lib/features/settings/`, SF-023), home = `AuthGate`. `main.dart` runs `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase init in `main.dart` only |
 | `auth_gate.dart` | `authStatusProvider` (`unknown` / `signedOut` / `needsSetup` / `signedIn`) → splash (S01), auth flow (S02–S03), first-time setup (S04, SF-010) or `AppShell`. Derived from `authStateProvider` + `accountSetupProvider` (SF-009); a failed account setup shows a retry screen. Also starts the clean-up of abandoned scan images (`scanImageCleanupProvider`, SF-020) |
-| `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home; after a tab switch the page ignores touches for 300 ms, so a double tap on a Home shortcut presses nothing on the new tab (D-054) |
+| `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home |
+| `double_tap_guard.dart` | `DoubleTapGuard`, around the tabs: the second tap of a double tap that switched the tab presses nothing on the new tab. Scrolls, long presses, taps elsewhere and screen-reader actions work at once (D-054) |
 | `shell_destinations.dart` | `ShellTab` enum, `shellDestinationsProvider` (the 5 tab root screens), `shellTabProvider` (selected tab) |
 
 ## Plugging in your tab screen (feature owners)

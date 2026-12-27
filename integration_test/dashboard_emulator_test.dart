@@ -8,6 +8,7 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart' hide Type;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapSlop;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -23,6 +24,7 @@ import 'package:studyflow/features/calendar/providers/availability_providers.dar
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:studyflow/features/planner/presentation/screens/plan_review_screen.dart';
 import 'package:studyflow/features/planner/presentation/screens/planner_screen.dart';
 import 'package:studyflow/features/planner/presentation/screens/session_details_screen.dart';
 import 'package:studyflow/features/planner/providers/planner_providers.dart';
@@ -269,6 +271,36 @@ void main() {
       sessionsBefore,
       reason: 'the Plan shortcut generates nothing',
     );
+
+    // A double tap on Plan whose second tap lands on "Generate plan" (D-054).
+    final plan = find.byKey(const Key('dashboardPlan'));
+    final generate = find.byKey(const Key('plannerGenerate'));
+    // At the top of Home, Plan is just above that button on this emulator.
+    Scrollable.of(tester.element(plan)).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    final first = tester.getCenter(plan);
+    await tester.tapAt(first);
+    await tester.pump(const Duration(milliseconds: 50));
+    // The nearest point of the button, as a finger drifts between two taps.
+    final button = tester.getRect(generate).deflate(8);
+    final second = Offset(
+      first.dx,
+      first.dy.clamp(button.top, button.bottom).toDouble(),
+    );
+    expect((second - first).distance, lessThan(kDoubleTapSlop));
+    expect(generate.hitTestable(at: Alignment.topCenter), findsOneWidget);
+    await tester.tapAt(second);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanReviewScreen), findsNothing);
+    // The same tap on its own, once the double-tap time is over, does count.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tapAt(second);
+    await waitFor(find.byType(PlanReviewScreen));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await waitFor(find.byType(DashboardScreen));
+    await tester.pumpAndSettle();
 
     // 7. Archiving hides the course from the lists; history stays (D-052).
     await container.read(courseRepositoryProvider).archive('course');

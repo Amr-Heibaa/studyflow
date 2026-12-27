@@ -127,13 +127,23 @@ void main() {
 
       // A double tap opens one scanner.
       final scan = tester.getCenter(find.byKey(const Key('dashboardScan')));
-      await tester.tapAt(scan);
-      await tester.tapAt(scan);
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(AcademicScannerScreen, skipOffstage: false),
-        findsOneWidget,
-      );
+      for (final gap in const [0, 100]) {
+        await tester.tapAt(scan);
+        if (gap > 0) {
+          // The first frame only builds the scanner; then it slides in.
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: gap));
+        }
+        await tester.tapAt(scan);
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(AcademicScannerScreen, skipOffstage: false),
+          findsOneWidget,
+          reason: '$gap ms',
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('keeps each tab state while switching (IndexedStack)', (

@@ -44,7 +44,7 @@ Unauthenticated read/write denied · other user's documents denied · unknown co
 | Scanner (US-20–23) | permissions/cancel, one task, missing fields left blank, temp file deleted, gallery original kept |
 | Tracking (US-24–26) | timer pause/resume, log once, remaining ≥ 0, task not auto-completed |
 | Notifications (US-27–29) | permission flow, schedule/update/cancel, no duplicates, missed-session prompt |
-| Dashboard/Stats (US-30–32) | numbers match underlying data; empty states. Home (SFP-37): each section loads, fails and retries alone; noon, 18:00, midnight, deadline and session boundaries in the profile zone; resume; archived courses; shortcuts, Back, double tap; account switch (`test/dashboard/`, `test/account_isolation/`, `integration_test/dashboard_emulator_test.dart`) |
+| Dashboard/Stats (US-30–32) | numbers match underlying data; empty states. Home (SFP-37): each section loads, fails and retries alone; noon, 18:00, midnight, deadline and session boundaries in the profile zone; resume; archived courses; shortcuts, Back, double tap (`test/widgets/tab_switch_taps_test.dart`); account switch (`test/dashboard/`, `test/account_isolation/`, `integration_test/dashboard_emulator_test.dart`) |
 | Theme/Settings (US-33–34) | light/dark/system, preferences persisted and applied |
 
 ## Android device checks

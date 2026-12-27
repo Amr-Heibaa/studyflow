@@ -1,9 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'double_tap_guard.dart';
 import 'shell_destinations.dart';
 
 /// Signed-in tab shell: Material 3 [NavigationBar] + [IndexedStack].
@@ -13,39 +11,11 @@ import 'shell_destinations.dart';
 /// tab returns to Home before the app closes. The shell is only built for a
 /// signed-in student (`AuthGate`), and is torn down on logout, so no widget
 /// state survives into another account.
-///
-/// Switching tabs pushes no route, so the second tap of a double tap on a
-/// shortcut would press whatever the new tab shows there, for example
-/// "Generate plan" (D-054). The page ignores touches for that short time.
-class AppShell extends ConsumerStatefulWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
   @override
-  ConsumerState<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends ConsumerState<AppShell> {
-  Timer? _justSwitched;
-
-  @override
-  void dispose() {
-    _justSwitched?.cancel();
-    super.dispose();
-  }
-
-  void _ignoreSecondTap() {
-    _justSwitched?.cancel();
-    setState(() {
-      _justSwitched = Timer(
-        kDoubleTapTimeout,
-        () => setState(() => _justSwitched = null),
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen(shellTabProvider, (_, _) => _ignoreSecondTap());
+  Widget build(BuildContext context, WidgetRef ref) {
     final destinations = ref.watch(shellDestinationsProvider);
     final current = ref.watch(shellTabProvider);
     final index = destinations
@@ -58,8 +28,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (!didPop) ref.read(shellTabProvider.notifier).select(ShellTab.home);
       },
       child: Scaffold(
-        body: AbsorbPointer(
-          absorbing: _justSwitched != null,
+        body: DoubleTapGuard(
+          page: destinations[index].tab,
           child: IndexedStack(
             index: index,
             children: [

@@ -26,19 +26,43 @@ service cloud.firestore {
       // The profile document is never deleted from the client.
       allow delete: if false;
 
-      match /{collection}/{docId} {
-        allow read, write: if isOwner(uid)
-          && collection in [
-            'courses',
-            'tasks',
-            'classes',
-            'availability',
-            'availabilityOverrides',
-            'studySessions',
-            'studyLogs',
-            'settings',
-            'plannerState'
-          ];
+      // SFP-39 PR A: the same nine collections and owner-only permissions.
+      // No catch-all owner grant: later rules in PR B/C must not be bypassed
+      // by an overlapping wildcard match. No validation changes in PR A.
+      match /courses/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /tasks/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /classes/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /availability/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /availabilityOverrides/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /studySessions/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /studyLogs/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /settings/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /plannerState/{docId} {
+        allow read, write: if isOwner(uid);
       }
     }
 

@@ -19,17 +19,17 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S05 | Home dashboard | tab | Dashboard — M1 | SF-033 |
 | S06 | Courses | tab | Courses — M2 | SF-011 |
 | S07 | Course Details | S06, S09 | Courses — M4 | SF-031 |
-| S08 | Add/Edit Course | S06, S07, S04 | Courses — M2 | SF-011 |
+| S08 | Add/Edit Course | S06, S07, S04, S05 setup | Courses — M2 | SF-011 |
 | S09 | Archived Courses | S06 | Courses — M2 | SF-011 |
 | S10 | Tasks | tab | Tasks — M2 | SF-013 |
 | S11 | Task Details | S10, S05, S07, S13 | Tasks — M2 | SF-013 |
-| S12 | Add/Edit Task | S07, S10, S20 (prefilled) | Tasks — M2 | SF-013 |
+| S12 | Add/Edit Task | S05, S07, S10, S20 (prefilled) | Tasks — M2 | SF-013 |
 | S13 | Calendar (daily detail + weekly) | tab | Calendar — M3 | SF-016 |
-| S14 | Add/Edit Academic Class | S07, S13 | Calendar — M3 | SF-014 |
-| S15 | Study Availability (weekly + overrides) | S16, S25, S04 | Calendar — M3 | SF-015 |
+| S14 | Add/Edit Academic Class | S07, S13, S05 setup | Calendar — M3 | SF-014 |
+| S15 | Study Availability (weekly + overrides) | S16, S25, S04, S05 setup | Calendar — M3 | SF-015 |
 | S16 | Study Planner | tab | Planner — M4 | SF-025 |
 | S17 | Proposed Plan Review (accept/reject) | S16 | Planner — M4 | SF-025 |
-| S18 | Study Session Details (move, unpin, start timer, log) | S16, S13 | Planner — M4 / Tracking — M5 | SF-025, SF-028, SFP-50 |
+| S18 | Study Session Details (move, unpin, start timer, log) | S16, S13, S05 | Planner — M4 / Tracking — M5 | SF-025, SF-028, SFP-50 |
 | S19 | Academic Scanner | S05 quick action, S10 | Scanner — M5 | SF-020 |
 | S20 | Extracted Task Review | S19 | Scanner — M5 | SF-021 |
 | S21 | Focus Timer | S18 | Tracking — M5 | SF-022, SF-028 |

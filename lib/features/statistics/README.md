@@ -107,6 +107,6 @@ by SFP-35 and SFP-30 respectively in PR #46.
   deadline (strictly after the deadline under D-025), and reschedules on
   task, profile-zone or account changes. No per-second polling. On application
   resume invalidate it (S23 already does so).
-- SFP-37: reuse this exact provider for shared metrics and do not implement
-  a second formula. SFP-38 owns route integration; use `StatisticsScreen()`
+- SFP-37 reuses this exact provider on Home (D-054). `StatisticsPeriod.today`
+  is only for Home's Today card; the S23 filter does not offer it. SFP-38 owns route integration; use `StatisticsScreen()`
   inside the account-keyed MaterialApp. No navigation changes in SFP-36.

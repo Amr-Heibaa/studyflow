@@ -78,6 +78,32 @@ void main() {
     now: at ?? now,
   );
 
+  test('today covers one local day and agrees with the week (SFP-37)', () {
+    final logs = [
+      log('yesterday', DateTime.utc(2026, 12, 9, 21, 59), minutes: 5),
+      log('first', DateTime.utc(2026, 12, 9, 22), minutes: 10),
+      log('last', DateTime.utc(2026, 12, 10, 21, 59), minutes: 20),
+      log('tomorrow', DateTime.utc(2026, 12, 10, 22), minutes: 40),
+    ];
+    final sessions = [
+      session('y', DateTime.utc(2026, 12, 9, 12), SessionStatus.completed),
+      session('done', now, SessionStatus.completed),
+      session('left', now, SessionStatus.planned),
+      session('gone', now, SessionStatus.cancelled),
+    ];
+    final today = stats(
+      logs: logs,
+      sessions: sessions,
+      period: StatisticsPeriod.today,
+    );
+    expect(today.studiedMinutes, 30);
+    expect(today.dailyMinutes, {LocalDate(2026, 12, 10): 30});
+    expect((today.completedSessions, today.plannedSessions), (1, 2));
+    expect(today.sessionCompletion, 0.5);
+    final week = stats(logs: logs, sessions: sessions);
+    expect(week.dailyMinutes[LocalDate(2026, 12, 10)], today.studiedMinutes);
+  });
+
   test('empty and genuine zero are distinct; completion and overdue use current tasks', () {
     final empty = stats();
     expect(empty.completion, isNull);

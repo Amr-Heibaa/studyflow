@@ -151,6 +151,50 @@ void main() {
     });
   }
 
+  // SFP-37: Home combines every read, so each one is B's or shows nothing.
+  for (final viaSignOut in [true, false]) {
+    for (final fails in [true, false]) {
+      testWidgets('Home: ${viaSignOut ? 'A, sign-out, B' : 'A directly to B'}, '
+          'B ${fails ? 'fails' : 'loads'}, then A again', (tester) async {
+        final accounts = await _open(tester);
+        accounts.a.classDay = accounts.b.classDay = isolationNow.weekday;
+        accounts.a.deliver();
+        await tester.pumpAndSettle();
+        expect(find.text('Good afternoon, Amina'), findsOneWidget);
+        expect(find.textContaining('Hall A'), findsOneWidget);
+
+        if (fails) accounts.b.mode = ReadMode.failing;
+        if (viaSignOut) {
+          await accounts.signOut();
+          await tester.pumpAndSettle();
+        }
+        await accounts.signIn(accounts.b);
+        await tester.pump();
+        expect(
+          await _watchFrames(tester, seconds: fails ? _retriesEnd : 2),
+          isEmpty,
+        );
+        expect(
+          find.text('Good evening, Basel'),
+          fails ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.textContaining('Hall B'),
+          fails ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text("Could not load today's classes."),
+          fails ? findsOneWidget : findsNothing,
+        );
+
+        await accounts.signIn(accounts.a);
+        await tester.pumpAndSettle();
+        expect(find.text('Good afternoon, Amina'), findsOneWidget);
+        expect(find.textContaining('Hall B'), findsNothing);
+      });
+    }
+  }
+
   testWidgets('B\'s class form ignores A\'s classes when B\'s fail to load', (
     tester,
   ) async {

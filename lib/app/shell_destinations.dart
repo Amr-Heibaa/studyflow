@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/calendar/presentation/screens/calendar_screen.dart';
 import '../features/courses/presentation/screens/courses_screen.dart';
+import '../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../features/planner/presentation/screens/planner_screen.dart';
 import '../features/scanner/presentation/scan_task_flow.dart';
 import '../features/tasks/presentation/screens/tasks_screen.dart';
-import 'placeholder_tab_screen.dart';
 
 /// The five persistent bottom tabs, in display order (UI_UX_DESIGN.md).
 enum ShellTab { home, courses, tasks, calendar, planner }
@@ -43,16 +43,18 @@ class ShellDestination {
 /// pushed with `Navigator.of(context).push(...)` from your tab — do not add
 /// them here. Tests may override this provider with fake screens.
 final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
+  void select(ShellTab tab) => ref.read(shellTabProvider.notifier).select(tab);
   return [
     ShellDestination(
       tab: ShellTab.home,
       label: 'Home',
       icon: Icons.home_outlined,
       selectedIcon: Icons.home,
-      builder: (_) => const PlaceholderTabScreen(
-        title: 'Home',
-        icon: Icons.home_outlined,
-        deliveredBy: 'SF-033 (dashboard)',
+      builder: (context) => DashboardScreen(
+        onOpenTasks: () => select(ShellTab.tasks),
+        onOpenCalendar: () => select(ShellTab.calendar),
+        onOpenPlanner: () => select(ShellTab.planner),
+        onScanTask: () => openTaskScanner(context),
       ),
     ),
     ShellDestination(

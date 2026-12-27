@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'double_tap_guard.dart';
 import 'shell_destinations.dart';
 
 /// Signed-in tab shell: Material 3 [NavigationBar] + [IndexedStack].
@@ -27,15 +28,18 @@ class AppShell extends ConsumerWidget {
         if (!didPop) ref.read(shellTabProvider.notifier).select(ShellTab.home);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: index,
-          children: [
-            for (final d in destinations)
-              KeyedSubtree(
-                key: ValueKey(d.tab),
-                child: Builder(builder: d.builder),
-              ),
-          ],
+        body: DoubleTapGuard(
+          page: destinations[index].tab,
+          child: IndexedStack(
+            index: index,
+            children: [
+              for (final d in destinations)
+                KeyedSubtree(
+                  key: ValueKey(d.tab),
+                  child: Builder(builder: d.builder),
+                ),
+            ],
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,

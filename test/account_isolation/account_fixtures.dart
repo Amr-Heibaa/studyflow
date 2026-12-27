@@ -77,6 +77,9 @@ final class AccountData {
   /// Replaces the stored time zone.
   String? zone;
 
+  /// Moves the stored class to another weekday.
+  int? classDay;
+
   /// The stored reminder settings.
   NotificationPreferences notifications =
       const NotificationPreferences.allEnabled();
@@ -119,7 +122,7 @@ final class AccountData {
   );
   TimetableClass get timetableClass => buildTimetableClass(
     id: 'class-$tag',
-    dayOfWeek: isA ? DateTime.monday : DateTime.tuesday,
+    dayOfWeek: classDay ?? (isA ? DateTime.monday : DateTime.tuesday),
     location: 'Hall $tag',
   );
   UserSettings get settings => buildUserSettings().copyWith(

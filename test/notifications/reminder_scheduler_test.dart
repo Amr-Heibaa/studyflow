@@ -657,6 +657,83 @@ void main() {
       expect(phone.titles, {'A1', 'A2'});
     });
 
+    for (final hasPlan in [true, false]) {
+      test(
+        'reports when the channel does not come back '
+        '(${hasPlan ? 'with' : 'without'} a plan); B gets nothing of A',
+        () async {
+          final scheduler = start()..switchAccount('a');
+          if (hasPlan) await scheduler.sync(planA);
+          final before = {...phone.alarms};
+          phone.losesChannel = true;
+          for (var attempt = 0; attempt < 2; attempt++) {
+            await scheduler.beforeAccountChange(change);
+            await expectLater(
+              scheduler.accountChangeFailed(change, signedIn: 'a'),
+              throwsStateError,
+            );
+            expect(await scheduler.isSupported(), isTrue);
+            expect(phone.titles, isEmpty);
+          }
+
+          phone.losesChannel = false;
+          await scheduler.beforeAccountChange(change);
+          await scheduler.accountChangeFailed(change, signedIn: 'a');
+          expect(phone.allowedOwner, 'a');
+          expect(phone.alarms, before);
+
+          phone.losesChannel = true;
+          await scheduler.beforeAccountChange(change);
+          fail(scheduler);
+          scheduler.switchAccount(null).ignore();
+          scheduler.switchAccount('b').ignore();
+          phone.losesChannel = false;
+          await scheduler.sync(_plan('b', [_reminder('of B')]));
+          expect(phone.allowedOwner, 'b');
+          expect(phone.titles, {'of B'});
+        },
+      );
+    }
+
+    // The latest plan decides whether the reminders are back.
+    for (final (first, last) in [(true, true), (true, false), (false, true)]) {
+      test(
+        'a plan that arrives while the reminders come back counts '
+        '(${first ? 'set' : 'refused'}, then ${last ? 'set' : 'refused'})',
+        () async {
+          final busy = StateError('busy');
+          final scheduler = start()..switchAccount('a');
+          await scheduler.sync(_plan('a', [_reminder('A1')]));
+          await scheduler.beforeAccountChange(change);
+          final gate = phone.gate = Completer();
+          final recovery = scheduler.accountChangeFailed(change, signedIn: 'a');
+          final result = last
+              ? expectLater(recovery, completes)
+              : expectLater(recovery, throwsStateError);
+          await pumpEventQueue();
+          scheduler.sync(_plan('a', [_reminder('A2')])).ignore();
+          phone
+            ..scheduleError = first ? null : busy
+            ..gate = null;
+          gate.complete();
+          await gate.future;
+          phone.scheduleError = last ? null : busy;
+          await result;
+          expect(phone.titles, {if (last) 'A2'});
+        },
+      );
+    }
+
+    test('Android 7: nothing to bring back is not an error', () async {
+      phone.supportsOwners = false;
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(planA);
+      await scheduler.beforeAccountChange(change);
+      await scheduler.accountChangeFailed(change, signedIn: 'a');
+      expect(phone.titles, isEmpty);
+      expect(await scheduler.isSupported(), isFalse);
+    });
+
     test('an older change that fails late does not undo a newer one', () async {
       final scheduler = start()..switchAccount('a');
       await scheduler.sync(planA);

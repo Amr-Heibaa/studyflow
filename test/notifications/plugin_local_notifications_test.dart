@@ -7,7 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/core/services/local_notifications.dart';
+import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
+import 'package:studyflow/features/notifications/data/reminder_scheduler.dart';
+import 'package:studyflow/features/notifications/domain/reminders.dart';
+import 'package:studyflow/models/models.dart';
 
 void main() {
   final messenger =
@@ -20,6 +24,7 @@ void main() {
   late bool android7;
   late bool listIsOld;
   late bool deleteIsIgnored;
+  late bool createIsIgnored;
 
   setUpAll(TimeZoneBootstrap.initialize);
   setUp(() {
@@ -30,6 +35,7 @@ void main() {
     android7 = false;
     listIsOld = false;
     deleteIsIgnored = false;
+    createIsIgnored = false;
     messenger.setMockMethodCallHandler(plugin, (call) async {
       switch (call.method) {
         case 'initialize':
@@ -52,11 +58,19 @@ void main() {
                 },
           ];
         case 'createNotificationChannel':
-          channels.add((call.arguments as Map)['id'] as String);
+          if (!android7 && !createIsIgnored) {
+            channels.add((call.arguments as Map)['id'] as String);
+          }
         case 'deleteNotificationChannel':
           if (!deleteIsIgnored) channels.remove(call.arguments);
         case 'zonedSchedule':
           scheduled.add(call);
+        case 'pendingNotificationRequests':
+          return [for (final call in scheduled) call.arguments];
+        case 'getActiveNotifications':
+          return <Object>[];
+        case 'cancelAll':
+          scheduled.clear();
       }
       return null;
     });
@@ -175,6 +189,66 @@ void main() {
 
   test('Android 7 cannot keep reminders to one account', () async {
     android7 = true;
-    expect(await notifications.allowOnly('a'), isFalse);
+    for (final owner in ['a', null, 'a', 'b']) {
+      expect(await notifications.allowOnly(owner), isFalse);
+    }
+  });
+
+  test(
+    'a channel that does not come back is an error, not Android 7',
+    () async {
+      channels = {};
+      await notifications.allowOnly('a');
+      await notifications.allowOnly(null);
+      createIsIgnored = true;
+      await expectLater(notifications.allowOnly('a'), throwsStateError);
+      await expectLater(notifications.allowOnly('b'), throwsStateError);
+      expect(channels, isEmpty);
+      createIsIgnored = false;
+      expect(await notifications.allowOnly('a'), isTrue);
+      expect(channels, {'reminders_a'});
+    },
+  );
+
+  test('a logout that fails while the channel does not come back: reported, '
+      'and set once by the next try', () async {
+    final now = DateTime.utc(2026, 12, 7, 8);
+    final scheduler = ReminderScheduler(notifications, FixedClock(now));
+    final plan = ReminderPlan(
+      uid: 'a',
+      reminders: [
+        for (final id in ['1', '2'])
+          Reminder(
+            type: NotificationType.deadline,
+            sourceId: id,
+            fireAt: DateTime.now().toUtc().add(const Duration(days: 1)),
+            timeZoneId: 'Africa/Cairo',
+            title: id,
+            body: 'body',
+          ),
+      ],
+    );
+    scheduler.switchAccount('a').ignore();
+    await scheduler.sync(plan);
+    expect(scheduled, hasLength(2));
+
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final change = Object();
+      await scheduler.beforeAccountChange(change);
+      expect(scheduled, isEmpty);
+      createIsIgnored = true;
+      await expectLater(
+        scheduler.accountChangeFailed(change, signedIn: 'a'),
+        throwsStateError,
+      );
+      expect(await scheduler.isSupported(), isTrue);
+      expect(scheduled, isEmpty);
+    }
+
+    createIsIgnored = false;
+    await scheduler.cleanUpAgain();
+    await scheduler.cleanUpAgain();
+    expect(channels, {'other', 'reminders_a'});
+    expect(scheduled, hasLength(2));
   });
 }

@@ -338,6 +338,67 @@ void main() {
     expect(onPhone(), before);
   });
 
+  testWidgets('a channel that does not come back after a failed logout: the '
+      'student is told, and reopening the app sets the reminders once', (
+    tester,
+  ) async {
+    await start(tester);
+    final phone = accounts.phone;
+    final before = onPhone();
+    accounts.auth.logoutError = Exception('offline');
+    phone.losesChannel = true;
+    await tapLogOut(tester);
+    await tester.pumpAndSettle();
+    expect(notRestored(), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(notRestored(), findsOneWidget);
+    expect(accounts.auth.logoutCalls, 2);
+    expect(accounts.auth.current?.uid, 'uid-a');
+    expect(onPhone(), isEmpty);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+
+    phone.losesChannel = false;
+    resume(tester);
+    await tester.pumpAndSettle();
+    resume(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(phone.allowedOwner, 'uid-a');
+    expect(onPhone(), before);
+
+    accounts.auth.logoutError = null;
+    await logOut(tester);
+    await tester.pumpAndSettle();
+    await accounts.signIn(accounts.b);
+    await tester.pumpAndSettle();
+    expect(phone.allowedOwner, 'uid-b');
+    expect(onPhone(), contains('Hall B'));
+    expect(onPhone(), isNot(contains('Hall A')));
+  });
+
+  testWidgets('the 3 seconds are for the clean-up alone: a slow answer about '
+      'the channel before it has the limit of the whole logout', (
+    tester,
+  ) async {
+    await start(tester);
+    final phone = accounts.phone;
+    final channel = phone.allowOnlyGate = Completer<void>();
+    final cleanUp = phone.cancelAllGate = Completer<void>();
+    await tapLogOut(tester);
+    await tester.pump(reminderCleanUpLimit + const Duration(seconds: 2));
+    phone.allowOnlyGate = null;
+    channel.complete();
+    await tester.pump(reminderCleanUpLimit - const Duration(seconds: 1));
+    expect(find.bySemanticsLabel('Logging out'), findsOneWidget);
+    phone.cancelAllGate = null;
+    cleanUp.complete();
+    await tester.pumpAndSettle();
+    expect(accounts.auth.current, isNull);
+    expect(onPhone(), isEmpty);
+  });
+
   testWidgets('a session that ends while the reminders come back, then B', (
     tester,
   ) async {
@@ -473,7 +534,13 @@ void main() {
     accounts.phone.supportsOwners = false;
     await start(tester);
     expect(find.byType(AppShell), findsOneWidget);
+    // A failed logout is not blamed on reminders that this phone never has.
+    accounts.auth.logoutError = const AuthException(AuthErrorCode.network);
     await tapLogOut(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(AuthErrorCode.network.message), findsOneWidget);
+    accounts.auth.logoutError = null;
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(accounts.auth.current, isNull);
     expect(notProtected(), findsNothing);

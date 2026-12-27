@@ -39,7 +39,8 @@ abstract interface class LocalNotifications {
   ///
   /// True if those of [owner] can be shown. False for nobody, and on Android 7,
   /// which cannot do this: schedule nothing there. Fails if it is not certain
-  /// that everyone else is refused.
+  /// that everyone else is refused, or if a phone that can do this does not let
+  /// [owner] have theirs.
   Future<bool> allowOnly(String? owner);
 
   Future<List<KnownNotification>> scheduled();
@@ -86,6 +87,9 @@ final class PluginLocalNotifications implements LocalNotifications {
   /// Set at once by [allowOnly]. Compared right before each call that adds
   /// something: calls reach Android in order, so a removal that follows wins.
   String? _owner;
+
+  /// Android has listed a channel, which Android 7 never does.
+  bool _hasChannels = false;
 
   /// The initialized plugin; a failed start is tried again on the next call.
   Future<FlutterLocalNotificationsPlugin> _open() async {
@@ -134,10 +138,14 @@ final class PluginLocalNotifications implements LocalNotifications {
     if (before != null && before != owner) {
       await android.deleteNotificationChannel(channelId: _channelOf(before));
     }
-    Future<Set<String>> channels() async => {
-      for (final channel in await android.getNotificationChannels() ?? const [])
-        if (channel.id.startsWith(_channelPrefix)) channel.id,
-    };
+    Future<Set<String>> channels() async {
+      final all = await android.getNotificationChannels() ?? const [];
+      if (all.isNotEmpty) _hasChannels = true;
+      return {
+        for (final channel in all)
+          if (channel.id.startsWith(_channelPrefix)) channel.id,
+      };
+    }
 
     // Read again after each step: a later call may have changed the owner.
     bool isForeign(String id) => switch (_owner) {
@@ -167,7 +175,12 @@ final class PluginLocalNotifications implements LocalNotifications {
         importance: Importance.high,
       ),
     );
-    return (await channels()).contains(own);
+    final exists = (await channels()).contains(own);
+    // A later call checks for itself.
+    if (!exists && _hasChannels && owner == _owner) {
+      throw StateError('The channel of this account is missing.');
+    }
+    return exists;
   }
 
   @override

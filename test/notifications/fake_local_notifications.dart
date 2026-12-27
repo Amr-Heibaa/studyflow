@@ -28,6 +28,9 @@ class FakeLocalNotifications implements LocalNotifications {
   /// False as on Android 7, which shows every notification that is due.
   bool supportsOwners = true;
   Object? allowOnlyError;
+
+  /// A phone with channels that does not create the owner's again.
+  bool losesChannel = false;
   int allowOnlyCalls = 0;
 
   /// Holds each [allowOnly]: Android does not answer.
@@ -106,8 +109,9 @@ class FakeLocalNotifications implements LocalNotifications {
     await allowOnlyGate?.future;
     if (allowOnlyError case final error?) throw error;
     if (!supportsOwners) return false;
-    allowedOwner = owner;
+    allowedOwner = losesChannel ? null : owner;
     visible.removeWhere((_, alarm) => alarm.owner != owner);
+    if (losesChannel && owner != null) throw StateError('No channel.');
     return owner != null;
   }
 

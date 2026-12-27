@@ -13,8 +13,9 @@ const maxScheduledReminders = 300;
 /// it. An assumption from what was observed, not a guaranteed maximum.
 const _deliveryWindow = Duration(hours: 1);
 
-/// How long a logout waits for the clean-up, and after a failed one for the
-/// reminders to be back. Well below `accountGuardLimit`.
+/// How long a logout waits for the clean-up alone, and after a failed logout
+/// for the reminders to be back. The step before the clean-up, Android refusing
+/// the account, has no limit of its own: `accountGuardLimit` covers both.
 const reminderCleanUpLimit = Duration(seconds: 3);
 
 const _clearPause = Duration(milliseconds: 100);
@@ -65,6 +66,9 @@ class ReminderScheduler {
   /// The latest plan of the current account.
   ReminderPlan? _plan;
 
+  /// The work for [_plan].
+  Future<void> _applied = Future.value();
+
   /// Everything on the phone has to be removed before anything is added.
   bool _mustClear = false;
 
@@ -101,7 +105,8 @@ class ReminderScheduler {
 
   /// Completes when Android refuses everyone's reminders and those of the
   /// signed-in student are removed, so it is safe to sign out or in. An error,
-  /// or no answer within [reminderCleanUpLimit], means that it may not.
+  /// or a removal that takes longer than [reminderCleanUpLimit], means that it
+  /// may not.
   Future<void> beforeAccountChange(Object change) async {
     _change = change;
     _turn++;
@@ -143,7 +148,8 @@ class ReminderScheduler {
     if (_uid == null) return allowed.ignore();
     if (_plan case final plan?) {
       allowed.ignore();
-      await _sync(plan).timeout(reminderCleanUpLimit);
+      _sync(plan).ignore();
+      await _planIsSet().timeout(reminderCleanUpLimit);
     } else {
       await allowed.timeout(reminderCleanUpLimit);
     }
@@ -167,7 +173,21 @@ class ReminderScheduler {
   Future<void> _sync(ReminderPlan plan) {
     _plan = plan;
     final turn = ++_turn;
-    return _step(() => _apply(plan, () => turn == _turn));
+    return _applied = _step(() => _apply(plan, () => turn == _turn));
+  }
+
+  /// Completes when the latest plan is set, also if it arrives meanwhile: the
+  /// one before it then stops halfway, which is neither success nor failure.
+  Future<void> _planIsSet() async {
+    while (true) {
+      final applied = _applied;
+      try {
+        await applied;
+      } catch (_) {
+        if (identical(applied, _applied)) rethrow;
+      }
+      if (identical(applied, _applied)) return;
+    }
   }
 
   /// Removes what does not belong to the current account. Call some time after

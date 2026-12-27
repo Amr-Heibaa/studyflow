@@ -50,7 +50,8 @@ final accountSetupProvider = FutureProvider.autoDispose.family<void, String>((
 /// Asked before every sign-in and sign-out (D-049).
 final accountGuardsProvider = Provider<Set<AccountGuard>>((ref) => {});
 
-/// How long the [AccountGuard]s may take. After that the account stays as it
+/// How long the [AccountGuard]s may take for all their steps together; one may
+/// have a shorter limit for a single step. After that the account stays as it
 /// is and the student can try again. An assumption: they normally need well
 /// under a second.
 const accountGuardLimit = Duration(seconds: 10);

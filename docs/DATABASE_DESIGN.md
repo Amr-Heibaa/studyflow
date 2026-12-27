@@ -94,13 +94,13 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 
 ### `settings/main`
 `theme: light/dark/system`, `sessionMinutes: int` (default 50), `breakMinutes: int` (default 10), `dailyLimitMinutes: int` (default 240), `notifications: map` (per-type toggles and lead times), `updatedAt`.
-`notifications` shape (SF-004): `{deadline|exam|classReminder|studySession|missedSession: {enabled: bool}}`; a missing type reads as enabled; SF-029 adds lead times inside each entry.
+`notifications` shape (SF-004, SF-029): `{deadline|exam|classReminder|studySession|missedSession: {enabled: bool}}`; `deadline` and `exam` also have `leadMinutes: int` (60, 1440, 2880 or 10080). A missing type reads as enabled and a missing `leadMinutes` as 1440 (D-049).
 
 ### `plannerState/current`
 `planRevision:int`, `inputRevision:int`, `generatedFromInputRevision:int`, `horizonStart: timestamp?`, `horizonEnd: timestamp?`, `lastAcceptedAt: timestamp?`. Initialised at account creation (revisions = 0).
 
 ## Revisions and transactions
-- **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, profile time-zone change, session move/miss, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**. The existing SF-010 profile repository already performs the time-zone update and revision increment together; a name-only edit does not invalidate a proposal.
+- **Every planning-affecting mutation** (task create/edit/delete/complete, duration/priority, course difficulty/archive, class, availability/override, preferences, profile time-zone change, session move, study log) increments `plannerState/current.inputRevision` **in the same batch/transaction**. A missed session is derived from its end time and is not a mutation (D-051). The existing SF-010 profile repository already performs the time-zone update and revision increment together; a name-only edit does not invalidate a proposal.
 - Proposals live only in Riverpod state with the `inputRevision` and `planRevision` they were generated from.
 - **Accept plan** (transaction): re-read `plannerState`; if `inputRevision` or `planRevision` differ from the proposal ⇒ reject as stale. Re-validate against current clock. Replace only active/future `planned` sessions; keep completed/missed/cancelled history; increment `planRevision`; set `lastAcceptedAt`.
 - **Record study** (transaction): if the log ID already exists ⇒ no-op (idempotent). Otherwise write log, set `remainingMinutes = max(0, remaining - actual)`, mark the linked session `completed` when applicable, bump `inputRevision` once. Task status is **not** changed to completed. This is the only workload decrement caused by studying; the separate explicit task-completion transaction sets `remainingMinutes = 0` under D-039 without creating or changing study logs.
@@ -113,6 +113,7 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
   persisted workload. Manual moves preserve identity and duration, automatically pin the session (SFP-49 / D-041 amendment), and
   update the session times, pin and `inputRevision` (once) in the same transaction. A
   rejected move/proposal has no writes. No schema changes.
+- **Unpin session (SFP-50 / D-041):** transaction reads the owner-scoped session and requires planned status and start strictly after the current instant. Missing or ineligible sessions are rejected; eligible unpinned sessions return without writes. Only `isPinned` and `inputRevision` (increment once) change for a successful unpin. Duplicate requests, failed transactions and rejections do not add a revision. All session times and unrelated fields remain unchanged. No rescheduling or workload write; older proposals become stale.
 - D-043: preserve an ongoing session unchanged when accepting a new plan;
   reserve its interval, break and applicable workload/budget during generation.
   A move leaves `generatedFromInputRevision` unchanged (the plan is out of

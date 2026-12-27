@@ -9,6 +9,7 @@ final class ManualLogInput {
     required this.minutesText,
     required this.daysAgo,
     this.notes = '',
+    this.sessionId,
   });
 
   /// Shortest and longest single log, in minutes (V1.2 prototype bounds use
@@ -26,6 +27,9 @@ final class ManualLogInput {
   /// 0 = today, 1 = yesterday, … up to [maxDaysAgo].
   final int daysAgo;
   final String notes;
+
+  /// The planned session this log completes (SF-028), or `null`.
+  final String? sessionId;
 
   int? get minutes => int.tryParse(minutesText.trim());
 
@@ -64,6 +68,7 @@ final class ManualLogInput {
       id: id,
       taskId: taskId!,
       courseId: courseId!,
+      sessionId: sessionId,
       studiedAt: now.subtract(Duration(days: daysAgo)),
       actualMinutes: minutes!,
       method: StudyLogMethod.manual,

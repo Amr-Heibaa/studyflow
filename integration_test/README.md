@@ -6,17 +6,36 @@ SFP-28: run `flutter test integration_test/planner_repository_emulator_test.dart
 with the local Auth/Firestore emulators started as documented in
 `docs/GETTING_STARTED.md` (JDK 21). The suite creates isolated synthetic accounts,
 asserts emulator mode, and verifies atomic acceptance, stale rejection, history,
-workload preservation and session movement. Never point it at cloud data.
+workload preservation and session movement. SFP-50 adds owner-scoped unpin eligibility, idempotence, duplicate transactions, failed reads, stale proposals, preservation of session fields and the move–pin–unpin–replan flow. Never point it at cloud data.
 
-SFP-29: run `flutter test integration_test/planner_screens_emulator_test.dart` the
+SFP-29, SFP-30: run `flutter test integration_test/planner_screens_emulator_test.dart` the
 same way. It drives the planner screens in the real app: generate and accept,
 late accept, a session that starts during the review, stale plans, Back while
-saving, account switching, and no writes when accepting fails.
+saving, account switching, and no writes when accepting fails. SFP-50 also exercises move, accept with a retained pin, Unpin in S18, and a subsequent accepted replan.
 
 SFP-28 v6 / SFP-48 (D-044): also run `flutter test integration_test/account_switch_emulator_test.dart`
 with the same emulator configuration to verify the merged account-isolation app
 flows. Planner-specific account switching, loading, errors, retries and delayed
 operations are covered by `test/account_isolation/` and `test/planner/planner_providers_test.dart`.
 
+SFP-35: `flutter test integration_test/course_details_emulator_test.dart` opens the
+course details page (S07) in the real app: empty course, 0%, 50% and 100%, the
+same study log twice, task deletion, archived history, no progress field on the
+course or student, and an account switch.
+
 SFP-27: `flutter test integration_test/settings_emulator_test.dart` checks settings
 edits, the theme after a restart and an account switch, with the same emulators.
+
+SFP-33: `flutter test integration_test/notifications_emulator_test.dart` checks lead
+times on real Firestore, that Android refuses a due reminder of an account that is
+not signed in, then waits for Android to deliver a reminder and checks
+logout, an account switch and a disabled account. It needs the same emulators and about 4 minutes.
+Allow notifications when Android asks, or use the `adb` command at the top of the file.
+
+SFP-36: `flutter test integration_test/statistics_emulator_test.dart` uses the
+same local Auth/Firestore emulators. It renders S23 using real repositories,
+checks persisted session/log totals, historical log attribution, reactive log
+updates, repository idempotency, attribution after a task moves between courses,
+and A/B/A account switching. Study logs are recorded through the actual
+atomic study-log repository, not direct document writes. Never use cloud accounts. See the
+statistics feature README for the SFP-37 public provider contract.

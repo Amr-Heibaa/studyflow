@@ -24,6 +24,7 @@ import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/services/firebase_bootstrap.dart';
 import 'package:studyflow/core/services/firebase_environment.dart';
+import 'package:studyflow/core/services/local_notifications.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/data/firebase_auth_repository.dart';
@@ -45,6 +46,8 @@ import 'package:studyflow/features/settings/providers/settings_providers.dart';
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
+
+import '../test/notifications/fake_local_notifications.dart';
 
 const _password = 'Password1';
 
@@ -302,6 +305,9 @@ class _App {
         overrides: [
           firebaseEnvironmentProvider.overrideWithValue(environment),
           scanImageSourceProvider.overrideWithValue(_SyntheticGallery()),
+          localNotificationsProvider.overrideWithValue(
+            FakeLocalNotifications(),
+          ),
         ],
         child: const StudyFlowApp(),
       ),

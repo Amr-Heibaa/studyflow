@@ -10,6 +10,7 @@ import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/study_availability_screen.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
+import 'package:studyflow/features/notifications/presentation/screens/notification_preferences_screen.dart';
 import 'package:studyflow/features/settings/presentation/screens/settings_screen.dart';
 import 'package:studyflow/models/models.dart';
 
@@ -352,13 +353,13 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-  testWidgets('notifications are marked unavailable until SFP-33', (
+  testWidgets('notifications open Notification Preferences (S26)', (
     tester,
   ) async {
     await _open(tester, settings);
-    expect(find.text('Not available yet'), findsOneWidget);
+    expect(find.text('Not available yet'), findsNothing);
     await _tap(tester, 'notificationPreferences');
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(NotificationPreferencesScreen), findsOneWidget);
   });
 
   testWidgets('a supplied notifications screen (S26) is opened', (

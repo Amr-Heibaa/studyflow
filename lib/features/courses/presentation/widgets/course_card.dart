@@ -11,11 +11,13 @@ class CourseCard extends StatelessWidget {
   const CourseCard({
     super.key,
     required this.course,
+    required this.onTap,
     required this.onEdit,
     required this.onArchive,
   });
 
   final Course course;
+  final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onArchive;
 
@@ -30,66 +32,70 @@ class CourseCard extends StatelessWidget {
     }
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),
-        child: Row(
-          children: [
-            _CourseInitials(course: course),
-            const SizedBox(width: StudyFlowSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    course.name,
-                    style: textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (details.isNotEmpty) ...[
-                    const SizedBox(height: StudyFlowSpacing.xs),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),
+          child: Row(
+            children: [
+              CourseInitials(course: course),
+              const SizedBox(width: StudyFlowSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      details.join(' · '),
-                      style: textTheme.bodySmall,
-                      maxLines: 2,
+                      course.name,
+                      style: textTheme.titleMedium,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: StudyFlowSpacing.xs),
+                      Text(
+                        details.join(' · '),
+                        style: textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: StudyFlowSpacing.sm),
+                    _DifficultyChip(difficulty: course.difficulty),
                   ],
-                  const SizedBox(height: StudyFlowSpacing.sm),
-                  _DifficultyChip(difficulty: course.difficulty),
+                ),
+              ),
+              PopupMenuButton<CourseCardAction>(
+                tooltip: 'Course actions',
+                onSelected: (action) {
+                  switch (action) {
+                    case CourseCardAction.edit:
+                      onEdit();
+                    case CourseCardAction.archive:
+                      onArchive();
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: CourseCardAction.edit,
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Edit'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: CourseCardAction.archive,
+                    child: ListTile(
+                      leading: Icon(Icons.archive_outlined),
+                      title: Text('Archive'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            PopupMenuButton<CourseCardAction>(
-              tooltip: 'Course actions',
-              onSelected: (action) {
-                switch (action) {
-                  case CourseCardAction.edit:
-                    onEdit();
-                  case CourseCardAction.archive:
-                    onArchive();
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: CourseCardAction.edit,
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Edit'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-                PopupMenuItem(
-                  value: CourseCardAction.archive,
-                  child: ListTile(
-                    leading: Icon(Icons.archive_outlined),
-                    title: Text('Archive'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -100,11 +106,13 @@ class ArchivedCourseCard extends StatelessWidget {
   const ArchivedCourseCard({
     super.key,
     required this.course,
+    required this.onTap,
     required this.onRestore,
     required this.isRestoring,
   });
 
   final Course course;
+  final VoidCallback onTap;
   final VoidCallback onRestore;
   final bool isRestoring;
 
@@ -115,53 +123,58 @@ class ArchivedCourseCard extends StatelessWidget {
     if (course.instructor case final instructor?) details.add(instructor);
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _CourseInitials(course: course),
-                const SizedBox(width: StudyFlowSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        course.name,
-                        style: Theme.of(context).textTheme.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (details.isNotEmpty)
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: isRestoring ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CourseInitials(course: course),
+                  const SizedBox(width: StudyFlowSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          details.join(' · '),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          course.name,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                    ],
+                        if (details.isNotEmpty)
+                          Text(
+                            details.join(' · '),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: StudyFlowSpacing.md),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton.tonalIcon(
-                onPressed: isRestoring ? null : onRestore,
-                icon: const Icon(Icons.restore),
-                label: const Text('Restore'),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: StudyFlowSpacing.md),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FilledButton.tonalIcon(
+                  onPressed: isRestoring ? null : onRestore,
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Restore'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _CourseInitials extends StatelessWidget {
-  const _CourseInitials({required this.course});
+/// The course's colour with its initials (S06, S07, S09).
+class CourseInitials extends StatelessWidget {
+  const CourseInitials({super.key, required this.course});
 
   final Course course;
 
@@ -192,13 +205,16 @@ class _DifficultyChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Chip(
     visualDensity: VisualDensity.compact,
-    label: Text(switch (difficulty) {
+    label: Text(courseDifficultyLabel(difficulty)),
+  );
+}
+
+String courseDifficultyLabel(CourseDifficulty difficulty) =>
+    switch (difficulty) {
       CourseDifficulty.easy => 'Easy',
       CourseDifficulty.medium => 'Medium',
       CourseDifficulty.hard => 'Hard',
-    }),
-  );
-}
+    };
 
 String _initials(String name) {
   final words = name.trim().split(RegExp(r'\s+'));

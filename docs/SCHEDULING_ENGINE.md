@@ -86,8 +86,9 @@ Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends afte
 ## Proposals, acceptance and manual moves
 - Engine output is a **proposal** with reasons, diffs vs the accepted plan and warnings. Accepted plan is never replaced automatically.
 - Replan triggers (SF-026): task create/edit/delete/complete, duration/priority/difficulty change, class or availability change, preference change, missed session, timer/manual log.
-- Reject ⇒ keep current plan, flag sessions that became invalid.
-- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason. A successful manual move pins the session atomically (D-041 amendment, SFP-49); valid moved pins are retained by existing pin validation in subsequent planning. Manual unpinning is tracked separately in SFP-50.
+- Adaptive replanning (SF-026): the triggers above raise `inputRevision`; a missed session is recognised from its end time (nothing is written). Each situation (revisions + missed sessions) is proposed once, so a rejected or failed proposal does not loop. No automatic proposal replaces one that is being reviewed. The first plan is only made when the student asks.
+- Reject ⇒ keep current plan, flag sessions that became invalid (`PlannerSnapshot.invalidSessions`, checked in time order so only the surplus is flagged).
+- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason. A successful manual move pins the session atomically (D-041 amendment, SFP-49); valid moved pins are retained by existing pin validation in subsequent planning. Manual unpinning (SFP-50 / D-041) clears a future planned pin atomically without moving it; the `inputRevision` change makes adaptive replanning offer a new proposal, and only an accepted plan may reschedule it. A later successful move pins it again. No change to engine constraints.
 - Acceptance transaction and stale check: see `DATABASE_DESIGN.md` → Revisions and transactions.
 
 ## Required regression tests (`test/planner/`)

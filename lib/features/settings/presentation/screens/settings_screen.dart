@@ -9,18 +9,17 @@ import '../../../auth/presentation/widgets/log_out.dart';
 import '../../../calendar/presentation/screens/study_availability_screen.dart';
 import '../../../calendar/presentation/widgets/time_range_editor.dart'
     show formatStudyMinutes;
+import '../../../notifications/presentation/screens/notification_preferences_screen.dart';
 import '../../providers/settings_providers.dart';
 import '../../providers/theme_providers.dart';
 import '../widgets/save_error_text.dart';
 import '../widgets/study_preferences_sheet.dart';
 
-/// Notification Preferences (S26), opened from Settings.
-///
-/// **Seam until SF-029 (SFP-33):** null, so the entry is shown as
-/// unavailable. That task returns its screen here, e.g.
-/// `(ref) => (_) => const NotificationPreferencesScreen()`.
+/// Notification Preferences (S26, SF-029), opened from Settings. Null shows the
+/// entry as unavailable.
 final notificationPreferencesScreenProvider = Provider<WidgetBuilder?>(
-  (ref) => null,
+  (ref) =>
+      (_) => const NotificationPreferencesScreen(),
 );
 
 /// S25 — Settings (SF-023): theme, study preferences, links to Study

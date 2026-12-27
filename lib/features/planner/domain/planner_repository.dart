@@ -49,6 +49,16 @@ class InvalidMoveException implements Exception {
   String toString() => 'InvalidMoveException: $reason';
 }
 
+/// A manual unpin was refused because the session is no longer eligible.
+class InvalidUnpinException implements Exception {
+  const InvalidUnpinException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'InvalidUnpinException: $reason';
+}
+
 abstract interface class PlannerRepository {
   /// Sessions whose start is in `[from, to)`, updated live.
   Stream<List<StudySession>> watchSessions({
@@ -70,4 +80,9 @@ abstract interface class PlannerRepository {
     required String sessionId,
     required TimeSlot newSlot,
   });
+
+  /// Unpins an eligible future planned session without changing its time.
+  /// Already-unpinned eligible sessions are a no-op; refusals write nothing.
+  /// Throws [InvalidUnpinException] when the session is ineligible.
+  Future<void> unpinSession({required String sessionId});
 }

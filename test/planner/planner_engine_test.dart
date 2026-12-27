@@ -1,6 +1,5 @@
 // Engine regression tests TC-01 … TC-18 (docs/SCHEDULING_ENGINE.md).
 //
-// Tests still marked `skip:` belong to a later task and are NOT passes.
 // SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18,
 // SF-018 (scoring + deadline protection) TC-08,
 // SF-019 (plan generator) TC-01/03/05/10/11/14/15/17.
@@ -17,8 +16,6 @@ import 'package:studyflow/features/planner/domain/time_slot.dart';
 import 'package:studyflow/models/study_session.dart';
 
 import 'fixtures/planner_fixtures.dart';
-
-String _notYet(String task) => 'Not implemented yet — $task';
 
 /// Free slots of one horizon day as text, e.g. ['18:00–21:00'].
 List<String> freeOn(PlanInput input, int daysFromToday) =>
@@ -187,11 +184,7 @@ void main() {
         contains('It goes over your daily study limit.'),
       );
     });
-    test(
-      'TC-07 missed session ⇒ recovery proposal, accepted plan unchanged',
-      () {},
-      skip: _notYet('SF-026'),
-    );
+    // TC-07: replanning_test.dart (SF-026).
     test('TC-08 imminent quiz protected ahead of a higher-score project', () {
       final c = quizVsProject();
       expect(c.pick.id, 'project'); // project has the higher score
@@ -290,11 +283,8 @@ void main() {
     });
     // TC-12: planner_providers_test.dart and the emulator repository suite.
     // The UI regression is in planner_screens_test.dart (SF-025).
-    test(
-      'TC-13 timer finish recorded twice ⇒ one log',
-      () {},
-      skip: _notYet('SF-027 / SF-026'),
-    );
+    // TC-13: replanning_test.dart (SF-026) and the study-log contract tests
+    // (SF-027).
     test('TC-14 overdue only after the exact deadline (D-025)', () {
       PlanResult at(int minutesFromNow) => engine.generatePlan(
         oneTask(

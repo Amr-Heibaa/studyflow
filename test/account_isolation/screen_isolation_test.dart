@@ -16,6 +16,7 @@ import 'package:studyflow/features/calendar/presentation/screens/study_availabil
 import 'package:studyflow/features/calendar/presentation/screens/timetable_screen.dart';
 import 'package:studyflow/features/courses/presentation/screens/archived_courses_screen.dart';
 import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
+import 'package:studyflow/features/courses/presentation/screens/course_details_screen.dart';
 import 'package:studyflow/features/onboarding/presentation/screens/first_time_setup_screen.dart';
 import 'package:studyflow/features/profile/presentation/screens/profile_screen.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
@@ -89,6 +90,7 @@ final _screens = <String, Widget Function()>{
   'Timetable': TimetableScreen.new,
   'Study availability': StudyAvailabilityScreen.new,
   'Settings': SettingsScreen.new,
+  'Course details': () => const CourseDetailsScreen(courseId: 'course-1'),
 };
 
 void main() {
@@ -219,6 +221,12 @@ void main() {
     ('Settings', SettingsScreen.new, 'Could not load your settings', '2 h/day'),
     ('Courses', CoursesScreen.new, null, 'A course'),
     ('Archived courses', ArchivedCoursesScreen.new, null, 'A course'),
+    (
+      'Course details',
+      () => const CourseDetailsScreen(courseId: 'course-1'),
+      'Could not load this course.',
+      'A course',
+    ),
   ]) {
     testWidgets('Retry reads the data again: $name', (tester) async {
       final accounts = await _open(tester);

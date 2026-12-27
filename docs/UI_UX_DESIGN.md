@@ -18,18 +18,18 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S04 | First-Time Setup (profile, courses, weekly availability, preferences; skip) | after register | Onboarding — M1 | SF-010 |
 | S05 | Home dashboard | tab | Dashboard — M1 | SF-033 |
 | S06 | Courses | tab | Courses — M2 | SF-011 |
-| S07 | Course Details | S06 | Courses — M2 | SF-031 |
+| S07 | Course Details | S06, S09 | Courses — M4 | SF-031 |
 | S08 | Add/Edit Course | S06, S07, S04 | Courses — M2 | SF-011 |
 | S09 | Archived Courses | S06 | Courses — M2 | SF-011 |
 | S10 | Tasks | tab | Tasks — M2 | SF-013 |
-| S11 | Task Details | S10, S05, S13 | Tasks — M2 | SF-013 |
-| S12 | Add/Edit Task | S10, S20 (prefilled) | Tasks — M2 | SF-013 |
+| S11 | Task Details | S10, S05, S07, S13 | Tasks — M2 | SF-013 |
+| S12 | Add/Edit Task | S07, S10, S20 (prefilled) | Tasks — M2 | SF-013 |
 | S13 | Calendar (daily detail + weekly) | tab | Calendar — M3 | SF-016 |
-| S14 | Add/Edit Academic Class | S13 | Calendar — M3 | SF-014 |
+| S14 | Add/Edit Academic Class | S07, S13 | Calendar — M3 | SF-014 |
 | S15 | Study Availability (weekly + overrides) | S16, S25, S04 | Calendar — M3 | SF-015 |
 | S16 | Study Planner | tab | Planner — M4 | SF-025 |
 | S17 | Proposed Plan Review (accept/reject) | S16 | Planner — M4 | SF-025 |
-| S18 | Study Session Details (move, start timer, log) | S16, S13 | Planner — M4 / Tracking — M5 | SF-025, SF-028 |
+| S18 | Study Session Details (move, unpin, start timer, log) | S16, S13 | Planner — M4 / Tracking — M5 | SF-025, SF-028, SFP-50 |
 | S19 | Academic Scanner | S05 quick action, S10 | Scanner — M5 | SF-020 |
 | S20 | Extracted Task Review | S19 | Scanner — M5 | SF-021 |
 | S21 | Focus Timer | S18 | Tracking — M5 | SF-022, SF-028 |
@@ -71,3 +71,7 @@ Dark theme: derive from the same seed with `Brightness.dark`; semantic colours (
 | Instant notifications demo | Android local notifications with permissions; approximate timing |
 
 Demo data in the app must be clearly labelled and only used in explicit demo/testing flows.
+
+### SFP-50 — S18 manual unpin
+
+Show the current pin status from the account-scoped session stream. Unpin is available only for a pinned, planned session whose start is strictly in the future. Explain that the current time slot remains unchanged and future replanning may move it. While saving, disable duplicate actions and prevent Back; show the reason for rejection or failure and retain the current persisted state. The action disappears at the start boundary or when the live session becomes ineligible. D-044 account isolation applies.

@@ -21,6 +21,7 @@ CI (`.github/workflows/ci.yml`) runs these on pushes/PRs to `main` and `develop`
 | Stream cancellation | `test/core/services/repository_stream_cancellation_test.dart`, `integration_test/stream_cancellation_emulator_test.dart` | `FakeFirestore` with controllable snapshot sources; Firebase Emulator. Add every new Firestore watch method to the first file's list | SFP-46 |
 | Account isolation | `test/account_isolation/`, `integration_test/account_switch_emulator_test.dart` | Two synthetic students A → B → A. Fakes hold back or fail B's reads and finish A's saves late; Firebase Emulator on a device. Add every new provider of stored data to the maps in `provider_isolation_test.dart` | SFP-48 |
 | Settings and theme (S25) | `test/settings/`, `test/account_isolation/`, `integration_test/settings_emulator_test.dart` | A controllable settings repository (held, failed and late saves); Firebase Emulator on a device: fields kept, revision rule, theme after a restart and an account switch | SFP-27: SF-023 |
+| Reminders (S26) | `test/notifications/`, `test/account_isolation/`, `integration_test/notifications_emulator_test.dart` | A fake phone that keeps its notifications like Android, with the app killed at every step of a logout (this proves the order of the app's steps, the device test proves what Android does); the real plugin, delivery, logout, account switch and a disabled account on a device with the Firebase Emulator. A logout that Android does not confirm, a clean-up that fails, stops halfway or ends too late, and Android 7, only with the fake phone (clean-up failures and power loss by hand on Android 15, see STATUS). Restart, force-stop, Doze and the permission dialog by hand | SFP-33: SF-029 |
 | Security rules | `test/security/` | Firebase Emulator + rules test harness | M2: SF-035, SF-039 |
 | Widget tests | `test/widgets/`, `test/<feature>/` | `flutter_test`, `ProviderScope` overrides | each UI task |
 | Integration / E2E | `integration_test/` | Android emulator/device + emulator backend | SF-034, SF-037, SF-038, SF-040 |
@@ -39,7 +40,7 @@ Unauthenticated read/write denied · other user's documents denied · unknown co
 | Courses (US-04–06) | create/edit validation, archive hides from active + planner, restore |
 | Tasks (US-07–10) | required fields, deadline date+time, soft delete, overdue derivation, search/filter |
 | Calendar (US-11–13) | class conflict validation, weekly/daily views, overrides vs weekly, busy periods |
-| Planner (US-15–19) | TC-01–18, proposal accept/reject, stale rejection, manual move validation |
+| Planner (US-15–19) | TC-01–18, proposal accept/reject, stale rejection, manual move validation, SFP-50 unit/widget/emulator: eligibility, idempotence/concurrency, revision atomicity, failure, move–pin–unpin–replan, account isolation |
 | Scanner (US-20–23) | permissions/cancel, one task, missing fields left blank, temp file deleted, gallery original kept |
 | Tracking (US-24–26) | timer pause/resume, log once, remaining ≥ 0, task not auto-completed |
 | Notifications (US-27–29) | permission flow, schedule/update/cancel, no duplicates, missed-session prompt |

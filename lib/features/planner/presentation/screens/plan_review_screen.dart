@@ -7,6 +7,7 @@ import '../../domain/plan_diff.dart';
 import '../../domain/planner_repository.dart';
 import '../../providers/planner_providers.dart';
 import '../../providers/planner_view_provider.dart';
+import '../../providers/replanning_provider.dart';
 import '../widgets/planner_widgets.dart';
 
 enum _Tab { changes, current, suggested }
@@ -24,6 +25,12 @@ class PlanReviewScreen extends ConsumerStatefulWidget {
 class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   _Tab _tab = _Tab.changes;
   bool _isAccepting = false; // Back waits until the save has finished.
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(adaptiveReplanProvider.notifier).startReview();
+  }
 
   Future<void> _accept() async {
     final navigator = Navigator.of(context);
@@ -59,10 +66,11 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   Widget build(BuildContext context) {
     final proposal = ref.watch(plannerProposalProvider);
     final view = ref.watch(plannerViewProvider);
+    ref.listen(adaptiveReplanProvider, (_, _) {});
     return PopScope(
       canPop: !_isAccepting,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) ref.read(plannerProposalProvider.notifier).reject();
+        if (didPop) ref.read(adaptiveReplanProvider.notifier).endReview();
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Review proposed plan')),

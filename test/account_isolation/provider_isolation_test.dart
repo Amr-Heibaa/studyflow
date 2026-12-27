@@ -16,7 +16,11 @@ import 'package:studyflow/features/calendar/domain/calendar_events.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/calendar/providers/calendar_providers.dart';
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
+import 'package:studyflow/features/courses/providers/course_details_provider.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/notifications/domain/reminders.dart';
+import 'package:studyflow/features/notifications/providers/notification_preferences_controller.dart';
+import 'package:studyflow/features/notifications/providers/reminder_providers.dart';
 import 'package:studyflow/features/onboarding/domain/setup_defaults.dart';
 import 'package:studyflow/features/onboarding/providers/onboarding_providers.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
@@ -33,6 +37,9 @@ import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/features/scanner/providers/task_review_providers.dart';
 import 'package:studyflow/features/tasks/domain/task_form_input.dart';
 import 'package:studyflow/models/models.dart';
+
+import 'package:studyflow/features/statistics/domain/study_statistics.dart';
+import 'package:studyflow/features/statistics/providers/statistics_providers.dart';
 
 import 'account_fixtures.dart';
 
@@ -101,6 +108,13 @@ final _direct = <String, _Case>{
 };
 
 final _derived = <String, _Case>{
+  'studyStatisticsProvider': (
+    provider: studyStatisticsProvider((
+      period: StatisticsPeriod.last7Days,
+      courseId: null,
+    )),
+    owner: (v) => (v! as StudyStatistics).studiedMinutes == 30 ? 'A' : 'B',
+  ),
   'visibleClassesProvider': (
     provider: visibleClassesProvider,
     owner: (v) => _byText((v! as List<TimetableClass>).single.location!),
@@ -122,6 +136,38 @@ final _derived = <String, _Case>{
   'plannerViewProvider': (
     provider: plannerViewProvider,
     owner: (v) => (v! as PlannerView).dailyLimitMinutes == 120 ? 'A' : 'B',
+  ),
+  'invalidSessionsProvider': (
+    provider: invalidSessionsProvider,
+    // Both sessions are outside their student's study time.
+    owner: (v) => (v! as Map<String, String>).keys.single.split('-').last,
+  ),
+  'courseDetailsProvider': (
+    provider: courseDetailsProvider('course-1'),
+    // Course, task and study time (A 30 minutes, B 45) of one student.
+    owner: (v) {
+      final d = v! as CourseDetails;
+      return {
+        d.course.name[0],
+        d.tasks.single.id.split('-').last,
+        switch (d.progress.studiedMinutes) {
+          30 => 'A',
+          45 => 'B',
+          _ => '?',
+        },
+      }.join('+');
+    },
+  ),
+  'reminderPlanProvider': (
+    provider: reminderPlanProvider,
+    owner: (v) {
+      final plan = v! as ReminderPlan;
+      final tag = _byText(
+        plan.reminders.firstWhere((r) => r.isWeekly).body.split(' ').last,
+      );
+      expect(plan.uid, 'uid-${tag.toLowerCase()}', reason: 'data and account');
+      return tag;
+    },
   ),
   'planningSetupProvider': (
     provider: planningSetupProvider,
@@ -152,7 +198,10 @@ String _taskOwner(Object? v) =>
 
 ProviderContainer _container(TwoAccounts accounts) {
   final container = ProviderContainer(
-    overrides: accounts.overrides,
+    overrides: [
+      ...accounts.overrides,
+      statisticsClockProvider.overrideWithValue(FixedClock(isolationNow)),
+    ],
     // Two fast automatic retries, then a final error.
     retry: (count, error) =>
         error is Exception && error is! ProviderException && count < 2
@@ -250,6 +299,11 @@ void main() {
 
           accounts.b.deliver();
           await _settle();
+          // The statistics session read starts after its profile resolves.
+          if (name == 'studyStatisticsProvider') {
+            accounts.b.deliver();
+            await _settle();
+          }
           expect(holds(), 'B', reason: 'B loaded');
           expect(seen, everyElement('B'), reason: 'no A value was notified');
         });
@@ -268,6 +322,11 @@ void main() {
 
           accounts.b.deliver();
           await _settle();
+          // The statistics session read starts after its profile resolves.
+          if (name == 'studyStatisticsProvider') {
+            accounts.b.deliver();
+            await _settle();
+          }
           expect(holds(), 'B', reason: 'B recovered');
         });
       }
@@ -332,7 +391,10 @@ void main() {
       final accounts = TwoAccounts(signedIn: accountA);
       accounts.a.mode = ReadMode.failing;
       final container = ProviderContainer(
-        overrides: accounts.overrides,
+        overrides: [
+          ...accounts.overrides,
+          statisticsClockProvider.overrideWithValue(FixedClock(isolationNow)),
+        ],
         retry: (_, _) => const Duration(minutes: 1),
       );
       addTearDown(container.dispose);
@@ -356,6 +418,29 @@ void main() {
     await accounts.signOut();
     await _settle();
     expect(accounts.a.openReads, 0);
+  });
+
+  test('a reminder change of A never reaches B', () async {
+    final accounts = TwoAccounts(signedIn: accountA);
+    final container = _container(accounts);
+    container.listen(notificationPreferencesControllerProvider, (_, _) {});
+    await _settle();
+    final gate = accounts.a.writeGate = Completer<void>();
+    final save = container
+        .read(notificationPreferencesControllerProvider.notifier)
+        .setEnabled(NotificationType.exam, enabled: false);
+    await _settle();
+    await accounts.signIn(accounts.b);
+    await _settle();
+    PreferencesEdit edit() =>
+        container.read(notificationPreferencesControllerProvider);
+    expect((edit().change, edit().saving), (null, false));
+    gate.completeError(Exception('late'));
+    expect(await save, isFalse);
+    await _settle();
+    expect(edit().failed, isFalse, reason: 'B did not save anything');
+    expect(accounts.a.savedSettings, hasLength(1));
+    expect(accounts.b.savedSettings, isEmpty);
   });
 
   // SFP-27: A stores Dark, B stores Light.

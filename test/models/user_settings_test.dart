@@ -24,10 +24,9 @@ void main() {
         sessionMinutes: 45,
         breakMinutes: 0,
         dailyLimitMinutes: 300,
-        notifications: const NotificationPreferences.allEnabled().withType(
-          NotificationType.exam,
-          enabled: false,
-        ),
+        notifications: const NotificationPreferences.allEnabled()
+            .withLeadMinutes(2880)
+            .withType(NotificationType.exam, enabled: false),
       );
 
       final map = settings.toMap();
@@ -43,8 +42,8 @@ void main() {
       });
       expect(map['theme'], 'dark');
       expect(map['notifications'], {
-        'deadline': {'enabled': true},
-        'exam': {'enabled': false},
+        'deadline': {'enabled': true, 'leadMinutes': 2880},
+        'exam': {'enabled': false, 'leadMinutes': 2880},
         'classReminder': {'enabled': true},
         'studySession': {'enabled': true},
         'missedSession': {'enabled': true},
@@ -179,6 +178,66 @@ void main() {
       );
     });
 
+    test('settings saved before lead times read as 1 day', () {
+      final preferences = NotificationPreferences.fromMap({
+        for (final type in NotificationType.values)
+          type.name: {'enabled': type != NotificationType.exam},
+      });
+
+      expect(preferences.leadMinutes(NotificationType.deadline), 1440);
+      expect(preferences.leadMinutes(NotificationType.exam), 1440);
+      expect(preferences.isEnabled(NotificationType.exam), isFalse);
+      expect(preferences.isEnabled(NotificationType.deadline), isTrue);
+    });
+
+    test('every supported lead time round-trips and keeps the switches', () {
+      expect(NotificationPreferences.leadMinutesChoices, [
+        60,
+        1440,
+        2880,
+        10080,
+      ]);
+      final off = const NotificationPreferences.allEnabled().withType(
+        NotificationType.classReminder,
+        enabled: false,
+      );
+      for (final minutes in NotificationPreferences.leadMinutesChoices) {
+        final changed = off.withLeadMinutes(minutes);
+        final decoded = NotificationPreferences.fromMap(changed.toMap());
+        expect(decoded, changed);
+        expect(decoded.leadMinutes(NotificationType.deadline), minutes);
+        expect(decoded.leadMinutes(NotificationType.exam), minutes);
+        expect(decoded.isEnabled(NotificationType.classReminder), isFalse);
+        final on = decoded.withType(
+          NotificationType.classReminder,
+          enabled: true,
+        );
+        expect(on.leadMinutes(NotificationType.exam), minutes);
+      }
+    });
+
+    test('rejects unsupported lead times', () {
+      for (final minutes in [0, 15, 1440.5, '1440', null]) {
+        expect(
+          () => NotificationPreferences.fromMap({
+            'exam': {'enabled': true, 'leadMinutes': minutes},
+          }),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => const NotificationPreferences.allEnabled().withLeadMinutes(30),
+        throwsArgumentError,
+      );
+      expect(
+        () => NotificationPreferences(
+          const {},
+          leadMinutes: const {NotificationType.classReminder: 60},
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('equality compares every switch', () {
       const all = NotificationPreferences.allEnabled();
       final explicit = NotificationPreferences({
@@ -191,6 +250,8 @@ void main() {
         all.withType(NotificationType.deadline, enabled: false),
         isNot(all),
       );
+      expect(all.withLeadMinutes(1440), all);
+      expect(all.withLeadMinutes(60), isNot(all));
     });
   });
 }

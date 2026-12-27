@@ -24,6 +24,7 @@ import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/services/firebase_bootstrap.dart';
 import 'package:studyflow/core/services/firebase_environment.dart';
+import 'package:studyflow/core/services/local_notifications.dart';
 import 'package:studyflow/core/services/firestore_date_codec.dart';
 import 'package:studyflow/core/utils/clock.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
@@ -41,6 +42,8 @@ import 'package:studyflow/features/tasks/data/task_repository_failure.dart';
 import 'package:studyflow/features/tasks/domain/task_form_input.dart';
 import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
+
+import '../test/notifications/fake_local_notifications.dart';
 
 const _announcement =
     'CS305 Mobile Application Development\n'
@@ -235,6 +238,9 @@ void main() {
         overrides: [
           firebaseEnvironmentProvider.overrideWithValue(environment),
           scanImageSourceProvider.overrideWithValue(_SyntheticGallery()),
+          localNotificationsProvider.overrideWithValue(
+            FakeLocalNotifications(),
+          ),
         ],
         child: const StudyFlowApp(),
       ),

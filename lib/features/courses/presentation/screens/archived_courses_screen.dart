@@ -7,6 +7,7 @@ import '../../../../models/course.dart';
 import '../../data/course_repository_failure.dart';
 import '../../providers/course_providers.dart';
 import '../widgets/course_card.dart';
+import 'course_details_screen.dart';
 
 class ArchivedCoursesScreen extends ConsumerWidget {
   const ArchivedCoursesScreen({super.key});
@@ -63,6 +64,11 @@ class _ArchivedList extends ConsumerWidget {
       return ArchivedCourseCard(
         course: course,
         isRestoring: restoring,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CourseDetailsScreen(courseId: course.id),
+          ),
+        ),
         onRestore: () => _restore(context, ref, course),
       );
     },

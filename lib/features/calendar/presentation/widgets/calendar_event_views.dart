@@ -8,10 +8,8 @@ import '../../../tasks/presentation/widgets/task_labels.dart';
 import '../../domain/calendar_events.dart';
 import '../../domain/timetable.dart';
 
-const _monthShortNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+export '../../domain/calendar_events.dart' show shortDateLabel;
+
 const _monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June', //
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -20,10 +18,6 @@ const _weekdayNames = [
   'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', //
   'Sunday',
 ];
-
-/// "Dec 7".
-String shortDateLabel(LocalDate date) =>
-    '${_monthShortNames[date.month - 1]} ${date.day}';
 
 /// "Mon".
 String shortWeekday(LocalDate date) => isoWeekdayShortNames[date.isoWeekday]!;

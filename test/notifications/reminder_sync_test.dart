@@ -12,6 +12,7 @@ import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
+import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/notifications/providers/reminder_providers.dart';
 import 'package:studyflow/features/settings/presentation/screens/settings_screen.dart';
 import 'package:studyflow/models/models.dart';
@@ -149,6 +150,37 @@ void main() {
       await logOut(tester);
       await tester.pumpAndSettle();
       expect(accounts.auth.current, isNull);
+      expect(onPhone(), isEmpty);
+    });
+  }
+
+  // Without the student's data there is no new plan, so the last one has to
+  // come back.
+  for (final mode in [ReadMode.waiting, ReadMode.failing]) {
+    testWidgets('a failed sign-out restores the reminders while the data is '
+        '${mode.name}', (tester) async {
+      await start(tester);
+      final before = onPhone();
+      expect(before, contains('Hall A'));
+      accounts.a.classesMode = mode;
+      ProviderScope.containerOf(tester.element(find.byType(StudyFlowApp)))
+          .invalidate(timetableClassesOf);
+      await tester.pump();
+
+      accounts.auth.logoutError = Exception('offline');
+      await logOut(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(accounts.phone.log, contains('cancelAll'));
+      expect(accounts.auth.current?.uid, 'uid-a');
+      expect(accounts.phone.allowedOwner, 'uid-a');
+      expect(onPhone(), before);
+
+      // The restored ones are protected like any other.
+      accounts.auth.logoutError = null;
+      await logOut(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(accounts.auth.current, isNull);
+      expect(accounts.phone.allowedOwner, isNull);
       expect(onPhone(), isEmpty);
     });
   }

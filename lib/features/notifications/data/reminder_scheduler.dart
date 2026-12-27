@@ -110,11 +110,13 @@ class ReminderScheduler {
     await _enqueue(_prepare).timeout(_clearLimit, onTimeout: () {});
   }
 
-  /// The account stays as it was. The next [sync] sets the reminders again.
+  /// The account stays as it was. Its last plan is set again at once: a new
+  /// one may not come while the student's data is loading or unavailable.
   void accountChangeFailed(Object change) {
     if (!identical(change, _change)) return;
     _change = null;
     _notifications.allowOnly(_owner).ignore();
+    if (_plan case final plan?) sync(plan).ignore();
   }
 
   /// False on a phone that cannot keep reminders to one account (Android 7):

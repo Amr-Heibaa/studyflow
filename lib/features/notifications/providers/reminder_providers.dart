@@ -83,7 +83,8 @@ final reminderSyncProvider = Provider<void>((ref) {
   final notifications = ref.watch(localNotificationsProvider);
   final guard = _ReminderGuard(
     scheduler,
-    // Not the old plan: some of its reminders may be due by now.
+    // The scheduler has set the last plan again. Some of its reminders may be
+    // over, so make a new one too if the data is there.
     onFailed: () => ref.invalidate(reminderPlanProvider),
   );
   final guards = ref.watch(accountGuardsProvider)..add(guard);

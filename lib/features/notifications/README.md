@@ -34,7 +34,7 @@ Rules to keep:
 | Phone was off | A reminder was due meanwhile | It appears after the restart, perhaps after the event. The text names the day | Dismiss it or open the app |
 | App start | Hundreds of open items | The plugin rewrites its list once per reminder. With 300, a debug build skipped about 40 frames twice | None needed so far |
 | App killed while saving | The process ends right after a reminder was set, before the plugin saved its list | The app cannot find that reminder any more. It is never shown to anyone else, but the same student can get it although the item was changed or deleted | Dismiss it |
-| Power loss (SFP-57) | The phone loses power within about a second of a logout | Android can bring the deleted channel back. The reminders were already removed in every trial, so nothing was shown, but if that had failed too, one could appear. Not a guarantee | Open the app once |
+| Power loss (SFP-57) | The phone loses power within about a third of a second after a logout | Confirmed: Android can bring the deleted channel back, and then lets that student's reminders through. The app had already removed them in every trial, so none was shown. If that removal had failed too, one would appear (reproduced with the removal switched off) | Open the app once |
 | Session ended elsewhere (SFP-57) | The account is disabled, or its session revoked, while the app is closed | Its reminders continue until the app runs and Firebase refreshes the login, about once an hour while it is open | Open the app |
 | Android 7 | Always | No reminders: it has no channels to keep them to one account. S26 says so | None |
 

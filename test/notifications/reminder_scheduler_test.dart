@@ -494,6 +494,26 @@ void main() {
       expect(phone.titles, {'A1', 'A2'});
     });
 
+    test('a sign-out that fails after the clean-up gives them back, without '
+        'a new plan', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(planA);
+      await scheduler.beforeAccountChange(change);
+      expect(phone.titles, isEmpty);
+      scheduler.accountChangeFailed(change);
+      await pumpEventQueue();
+      expect(phone.allowedOwner, 'a');
+      expect(phone.titles, {'A1', 'A2'});
+
+      // Never those of a student who has left.
+      await scheduler.beforeAccountChange(change);
+      await scheduler.switchAccount('b');
+      scheduler.accountChangeFailed(change);
+      await pumpEventQueue();
+      expect(phone.allowedOwner, 'b');
+      expect(phone.titles, isEmpty);
+    });
+
     test('an older change that fails late does not undo a newer one', () async {
       final scheduler = start()..switchAccount('a');
       await scheduler.sync(planA);

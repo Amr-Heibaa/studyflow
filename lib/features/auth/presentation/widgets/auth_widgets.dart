@@ -1,10 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
-import '../../../../core/widgets/widgets.dart';
 import '../../domain/auth_validators.dart';
-import '../../providers/auth_providers.dart';
+import 'log_out.dart';
 
 /// Labelled form field matching the prototype (label above the input).
 class AuthTextField extends StatelessWidget {
@@ -224,24 +222,16 @@ class AuthSubmitButton extends StatelessWidget {
 ///
 /// Hosted by the shell placeholders until the Profile/Settings screens
 /// (SF-010, SF-023) take it over.
-class SignOutButton extends ConsumerWidget {
+class SignOutButton extends StatelessWidget {
   const SignOutButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return IconButton(
       key: const Key('signOutButton'),
       tooltip: 'Log out',
       icon: const Icon(Icons.logout),
-      onPressed: () async {
-        final ok = await showConfirmDialog(
-          context,
-          title: 'Log out?',
-          message: 'You can log back in any time with your email.',
-          confirmLabel: 'Log out',
-        );
-        if (ok) await ref.read(authControllerProvider.notifier).logout();
-      },
+      onPressed: () => confirmLogOut(context),
     );
   }
 }

@@ -33,7 +33,7 @@ Seven local calendar days **including today**: `[startOfDay(now), startOfDay(now
 ## Free-time computation (SF-017)
 For each local date in the horizon:
 1. Base = `override.availableSlots` if an override exists for that date, otherwise `weekly.days[dayOfWeek]`.
-2. Subtract `override.blockedSlots`, every class instance for that weekday, and everything before `now` + 5 minutes, the time to review and accept the plan (`reviewMinutes`, D-048).
+2. Subtract `override.blockedSlots`, every class instance for that weekday, and everything before `now` + 5 minutes, the time to review and accept the plan (`reviewMinutes`, D-048). In a week when the clocks change, `PlannerSnapshot` also passes the skipped or repeated hour, and the minute before it, as busy time, because a session there cannot be saved (D-042, D-P20).
 3. Subtract valid pinned and ongoing sessions **plus** required break buffers around them (D-043). An ongoing session remains immutable, may reserve time across the profile-local midnight, and is counted against its task's remaining workload and its start-day planned budget without decrementing persisted work.
 4. Normalise (sort, merge overlaps), drop fragments shorter than 1 minute.
 5. Day capacity = `min(sum(free minutes), dailyLimitMinutes − loggedToday − alreadyPlannedThatDay)`. **Availability minutes ≠ study capacity** — breaks and the daily limit reduce capacity.
@@ -112,5 +112,7 @@ Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends afte
 | TC-16 | Stale proposal | Acceptance rejected |
 | TC-17 | Deadline beyond 7 days | Backlog note, not false overdue/missed |
 | TC-18 | Breaks incl. adjacency to pinned sessions and split availability (D-045) | Break buffers respected; generated plan passes repository validation |
+
+`scheduling_regression_test.dart` (SF-036) also checks every rule on seeded random weeks, including clock-change weeks, and accepts each plan through the repository validation. Results: `TEST_RESULTS.md`.
 
 Extra edge cases: deadline inside a short slot, overlapping availability normalisation, day rollover at midnight, DST transitions, duplicate log, cross-account isolation (repository level).

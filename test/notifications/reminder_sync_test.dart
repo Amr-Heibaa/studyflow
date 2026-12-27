@@ -13,6 +13,7 @@ import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
+import 'package:studyflow/features/notifications/data/reminder_scheduler.dart';
 import 'package:studyflow/features/notifications/providers/reminder_providers.dart';
 import 'package:studyflow/features/settings/presentation/screens/settings_screen.dart';
 import 'package:studyflow/models/models.dart';
@@ -95,13 +96,17 @@ void main() {
     final phone = accounts.phone;
     expect(phone.allowedOwner, 'uid-a');
     String? atSignOut = 'not signed out';
+    var leftAtSignOut = 'not signed out';
     accounts.auth.watchAuthState().listen((user) {
-      if (user == null) atSignOut = phone.allowedOwner;
+      if (user != null) return;
+      atSignOut = phone.allowedOwner;
+      leftAtSignOut = onPhone();
     });
     await tester.pump();
     await logOut(tester);
     await tester.pumpAndSettle();
     expect(atSignOut, isNull);
+    expect(leftAtSignOut, isEmpty);
     expect(onPhone(), isEmpty);
     expect(find.byType(AppShell), findsNothing);
   });
@@ -113,13 +118,18 @@ void main() {
     accounts.phone.callsUntilDeath = 0;
     await logOut(tester);
     await tester.pump(accountGuardLimit);
+    await tester.pump(reminderCleanUpLimit);
     expect(accounts.auth.current?.uid, 'uid-a');
   });
 
   // Refused by Android (an Exception or an Error), or by the sign-out itself.
+  // The clean-up of the reminders is as important as the refusal.
   for (final (index, name) in [
     'exception',
     'error',
+    'clean-up',
+    'clean-up error',
+    'part of the clean-up',
     'sign-out',
     'sign-out error',
   ].indexed) {
@@ -127,29 +137,44 @@ void main() {
         'reminders, and can be repeated', (tester) async {
       await start(tester);
       final phone = accounts.phone;
+      final before = onPhone();
       switch (index) {
         case 0:
           phone.allowOnlyError = PlatformException(code: 'busy');
         case 1:
           phone.allowOnlyError = StateError('busy');
         case 2:
+          phone.cancelAllError = PlatformException(code: 'busy');
+        case 3:
+          phone.cancelAllError = StateError('busy');
+        case 4:
+          phone
+            ..cancelAllError = PlatformException(code: 'busy')
+            ..cancelsPartly = true;
+        case 5:
           accounts.auth.logoutError = Exception('offline');
         case _:
           accounts.auth.logoutError = StateError('offline');
       }
-      await logOut(tester);
-      phone.allowOnlyError = accounts.auth.logoutError = null;
-      await tester.pumpAndSettle();
-      expect(accounts.auth.current?.uid, 'uid-a');
-      expect(find.byType(AppShell), findsOneWidget);
-      if (index >= 2) {
-        expect(phone.allowedOwner, 'uid-a');
-        expect(onPhone(), contains('Hall A'));
+      // Twice: a failed attempt must not make the next one unsafe.
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        await logOut(tester);
+        await tester.pumpAndSettle();
+        expect(accounts.auth.logoutCalls, index < 5 ? 0 : attempt);
+        expect(accounts.auth.current?.uid, 'uid-a');
+        expect(find.byType(AppShell), findsOneWidget);
+        if (index >= 2) {
+          expect(phone.allowedOwner, 'uid-a');
+          expect(onPhone(), before);
+        }
       }
+      phone.allowOnlyError = phone.cancelAllError = null;
+      accounts.auth.logoutError = null;
 
       await logOut(tester);
       await tester.pumpAndSettle();
       expect(accounts.auth.current, isNull);
+      expect(phone.allowedOwner, isNull);
       expect(onPhone(), isEmpty);
     });
   }
@@ -202,6 +227,9 @@ void main() {
 
   Finder notProtected() => find.text(AuthErrorCode.accountNotProtected.message);
 
+  /// Android did not let the student have the reminders back either.
+  Finder notRestored() => find.text(AuthErrorCode.remindersNotRestored.message);
+
   /// Taps Log out in Settings (S25) and confirms. Does not wait for the end.
   Future<void> tapLogOut(WidgetTester tester) async {
     tester
@@ -235,8 +263,9 @@ void main() {
     expect(notProtected(), findsNothing);
 
     await tester.pump(const Duration(seconds: 1));
+    await tester.pump(reminderCleanUpLimit);
     await tester.pumpAndSettle();
-    expect(notProtected(), findsOneWidget);
+    expect(notRestored(), findsOneWidget);
     expect(find.bySemanticsLabel('Logging out'), findsNothing);
     expect(accounts.auth.current?.uid, 'uid-a');
 
@@ -256,25 +285,78 @@ void main() {
     expect(find.byType(AppShell), findsNothing);
   });
 
-  testWidgets('a clean-up that hangs does not stop a protected logout', (
+  testWidgets('a clean-up that takes too long stops the logout; its late end '
+      'and a retry are safe', (tester) async {
+    await start(tester);
+    final phone = accounts.phone;
+    final before = onPhone();
+    final gate = phone.cancelAllGate = Completer<void>();
+    await tapLogOut(tester);
+    expect(phone.allowedOwner, isNull);
+    await tester.pump(reminderCleanUpLimit - const Duration(milliseconds: 100));
+    expect(find.bySemanticsLabel('Logging out'), findsOneWidget);
+    // It ends after the limit, while the reminders are being set again.
+    await tester.pump(const Duration(milliseconds: 100));
+    await logOut(tester);
+    expect(accounts.auth.logoutCalls, 0);
+    phone.cancelAllGate = null;
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(accounts.auth.logoutCalls, 0);
+    expect(accounts.auth.current?.uid, 'uid-a');
+    expect(notProtected(), findsOneWidget);
+    expect(phone.allowedOwner, 'uid-a');
+    expect(onPhone(), before);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(accounts.auth.logoutCalls, 1);
+    expect(accounts.auth.current, isNull);
+    expect(onPhone(), isEmpty);
+  });
+
+  testWidgets('the student is told when the reminders did not come back, and '
+      'leaving the app sets them', (tester) async {
+    await start(tester);
+    final phone = accounts.phone;
+    final before = onPhone();
+    final gate = phone.cancelAllGate = Completer<void>();
+    await tapLogOut(tester);
+    await tester.pump(reminderCleanUpLimit);
+    await tester.pump(reminderCleanUpLimit);
+    await tester.pumpAndSettle();
+    expect(notRestored(), findsOneWidget);
+    expect(accounts.auth.logoutCalls, 0);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    phone.cancelAllGate = null;
+    gate.complete();
+    resume(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(phone.allowedOwner, 'uid-a');
+    expect(onPhone(), before);
+  });
+
+  testWidgets('a session that ends while the reminders come back, then B', (
     tester,
   ) async {
     await start(tester);
-    // A reminder is on its way to Android, which does not answer.
-    final gate = accounts.phone.gate = Completer<void>();
-    accounts.a.notifications = accounts.a.notifications.withLeadMinutes(60);
-    accounts.a.deliver();
-    await tester.pumpAndSettle();
-    await tapLogOut(tester);
-    expect(accounts.phone.allowedOwner, isNull);
+    final phone = accounts.phone;
+    accounts.auth.logoutError = Exception('offline');
+    final gate = phone.gate = Completer<void>();
+    await logOut(tester);
+    await tester.pump(const Duration(seconds: 1));
     expect(accounts.auth.current?.uid, 'uid-a');
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    expect(accounts.auth.current, isNull);
-    expect(notProtected(), findsNothing);
+    accounts.auth.logoutError = null;
+    await accounts.signOut();
+    await accounts.signIn(accounts.b);
+    phone.gate = null;
     gate.complete();
     await tester.pumpAndSettle();
-    expect(onPhone(), isEmpty);
+    expect(phone.allowedOwner, 'uid-b');
+    expect(onPhone(), contains('Hall B'));
+    expect(onPhone(), isNot(contains('Hall A')));
   });
 
   testWidgets('Not now keeps the student signed in and the app usable', (
@@ -300,11 +382,11 @@ void main() {
     accounts.phone.allowOnlyError = PlatformException(code: 'busy');
     await tapLogOut(tester);
     await tester.pumpAndSettle();
-    expect(notProtected(), findsOneWidget);
+    expect(notRestored(), findsOneWidget);
     await accounts.signOut();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('loginEmail')), findsOneWidget);
-    expect(notProtected(), findsNothing);
+    expect(notRestored(), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

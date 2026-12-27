@@ -373,6 +373,10 @@ void main() {
   group('protection without the app', () {
     final change = Object();
 
+    /// The change failed; [signedIn] is still there.
+    void fail(ReminderScheduler scheduler, {String? signedIn = 'a'}) =>
+        scheduler.accountChangeFailed(change, signedIn: signedIn).ignore();
+
     final planA = _plan('a', [_reminder('A1'), _reminder('A2', weekly: true)]);
     void deliverAll() => phone.alarms.keys.toList().forEach(phone.deliver);
     Set<String> visibleOwners() => {
@@ -409,6 +413,10 @@ void main() {
         await pumpEventQueue();
         if (finished) break;
         signedOut ? killedSignedOut++ : killedSignedIn++;
+
+        // A power loss can bring the channel back (SFP-57): nothing may be left
+        // that Android could show in it.
+        if (signedOut) expect(phone.titles, isEmpty, reason: '$calls calls');
 
         // The list was not saved either.
         phone
@@ -488,7 +496,7 @@ void main() {
         throwsStateError,
       );
       phone.allowOnlyError = null;
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       await scheduler.sync(planA);
       expect(phone.allowedOwner, 'a');
       expect(phone.titles, {'A1', 'A2'});
@@ -500,7 +508,7 @@ void main() {
       await scheduler.sync(planA);
       await scheduler.beforeAccountChange(change);
       expect(phone.titles, isEmpty);
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       await pumpEventQueue();
       expect(phone.allowedOwner, 'a');
       expect(phone.titles, {'A1', 'A2'});
@@ -508,10 +516,145 @@ void main() {
       // Never those of a student who has left.
       await scheduler.beforeAccountChange(change);
       await scheduler.switchAccount('b');
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       await pumpEventQueue();
       expect(phone.allowedOwner, 'b');
       expect(phone.titles, isEmpty);
+    });
+
+    // The clean-up is a condition of the sign-out (M1, 2026-12-27).
+    for (final (name, breaks) in [
+      ('fails', () => phone.cancelAllError = StateError('busy')),
+      (
+        'stops halfway',
+        () => phone
+          ..cancelAllError = StateError('busy')
+          ..cancelsPartly = true,
+      ),
+      ('leaves one behind', () => phone.stuck = phone.alarms.keys.first),
+    ]) {
+      test('a clean-up that $name confirms nothing, and the reminders come '
+          'back once', () async {
+        final scheduler = start()..switchAccount('a');
+        await scheduler.sync(planA);
+        final before = {...phone.alarms};
+        breaks();
+        for (var attempt = 0; attempt < 3; attempt++) {
+          await expectLater(
+            scheduler.beforeAccountChange(change),
+            throwsStateError,
+          );
+          expect(phone.allowedOwner, isNull);
+          await scheduler.accountChangeFailed(change, signedIn: 'a');
+          expect(phone.allowedOwner, 'a');
+          expect(phone.alarms, before, reason: 'none missing, none twice');
+        }
+
+        phone.cancelAllError = phone.stuck = null;
+        await scheduler.beforeAccountChange(change);
+        expect(phone.allowedOwner, isNull);
+        expect(phone.titles, isEmpty);
+      });
+    }
+
+    test('a clean-up that ends after the attempt failed does not remove what '
+        'was set again', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(planA);
+      final before = {...phone.alarms};
+      final late = phone.cancelAllGate = Completer();
+      final first = scheduler.beforeAccountChange(change)..ignore();
+      await pumpEventQueue();
+      fail(scheduler);
+      await pumpEventQueue();
+      expect(phone.titles, {'A1', 'A2'}, reason: 'nothing removed yet');
+      phone.cancelAllGate = null;
+      late.complete();
+      await expectLater(first, throwsStateError);
+      await pumpEventQueue();
+      expect(phone.allowedOwner, 'a');
+      expect(phone.alarms, before);
+    });
+
+    test(
+      'a clean-up that ends late does not confirm the next attempt',
+      () async {
+        final scheduler = start()..switchAccount('a');
+        await scheduler.sync(planA);
+        final late = phone.cancelAllGate = Completer();
+        scheduler.beforeAccountChange(change).ignore();
+        await pumpEventQueue();
+        fail(scheduler);
+        phone.cancelAllGate = null;
+        final retry = Object();
+        var confirmed = false;
+        final second = scheduler
+            .beforeAccountChange(retry)
+            .then((_) => confirmed = true);
+        await pumpEventQueue();
+        expect(confirmed, isFalse);
+        late.complete();
+        await second;
+        expect(phone.titles, isEmpty);
+        expect(phone.allowedOwner, isNull);
+        expect(phone.log.last, 'cancelAll', reason: 'not set again after it');
+      },
+    );
+
+    test('B who signs in while the reminders of A come back gets only their '
+        'own', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(planA);
+      await scheduler.beforeAccountChange(change);
+      final gate = phone.gate = Completer();
+      fail(scheduler);
+      await pumpEventQueue();
+      scheduler.switchAccount(null).ignore();
+      scheduler.switchAccount('b').ignore();
+      final done = scheduler.sync(_plan('b', [_reminder('of B')]));
+      phone.gate = null;
+      gate.complete();
+      await done;
+      expect(phone.allowedOwner, 'b');
+      expect(phone.titles, {'of B'});
+    });
+
+    for (final signedIn in [null, 'b']) {
+      test('nothing comes back when A may not be the one signed in '
+          '($signedIn)', () async {
+        final scheduler = start()..switchAccount('a');
+        await scheduler.sync(planA);
+        await scheduler.beforeAccountChange(change);
+        await expectLater(
+          scheduler.accountChangeFailed(change, signedIn: signedIn),
+          throwsStateError,
+        );
+        await scheduler.sync(planA);
+        await scheduler.cleanUpAgain();
+        expect(phone.allowedOwner, isNull);
+        expect(phone.titles, isEmpty);
+
+        // Until it is certain.
+        scheduler.switchAccount('a').ignore();
+        await scheduler.sync(planA);
+        expect(phone.allowedOwner, 'a');
+        expect(phone.titles, {'A1', 'A2'});
+      });
+    }
+
+    test('reports when the reminders could not be set again, and the next '
+        'plan does it', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(planA);
+      await scheduler.beforeAccountChange(change);
+      phone.scheduleError = StateError('busy');
+      await expectLater(
+        scheduler.accountChangeFailed(change, signedIn: 'a'),
+        throwsStateError,
+      );
+      phone.scheduleError = null;
+      await scheduler.cleanUpAgain();
+      expect(phone.titles, {'A1', 'A2'});
     });
 
     test('an older change that fails late does not undo a newer one', () async {
@@ -520,15 +663,15 @@ void main() {
       final old = Object();
       await scheduler.beforeAccountChange(old);
       final logout = scheduler.beforeAccountChange(change);
-      scheduler.accountChangeFailed(old);
+      scheduler.accountChangeFailed(old, signedIn: 'a').ignore();
       await logout;
       expect(phone.allowedOwner, isNull);
       // Also once the account has changed.
       await scheduler.switchAccount(null);
       await scheduler.switchAccount('b');
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       await scheduler.beforeAccountChange(Object());
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       await pumpEventQueue();
       expect(phone.allowedOwner, isNull);
     });
@@ -544,7 +687,7 @@ void main() {
       );
       await pumpEventQueue();
       phone.allowOnlyGate = null;
-      scheduler.accountChangeFailed(change);
+      fail(scheduler);
       first.complete();
       await failing;
       await pumpEventQueue();

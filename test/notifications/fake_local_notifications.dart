@@ -59,6 +59,15 @@ class FakeLocalNotifications implements LocalNotifications {
   Object? scheduleError;
   Object? cancelAllError;
 
+  /// [cancelAll] removes only the first alarm before [cancelAllError].
+  bool cancelsPartly = false;
+
+  /// Holds each [cancelAll] before it reaches Android.
+  Completer<void>? cancelAllGate;
+
+  /// Android keeps this one, whatever [cancelAll] answers.
+  int? stuck;
+
   /// An alarm that Android sent just before [cancelAll] and delivers after it.
   FakeAlarm? inFlight;
 
@@ -158,9 +167,13 @@ class FakeLocalNotifications implements LocalNotifications {
   @override
   Future<void> cancelAll() async {
     if (_death case final death?) await death;
-    if (cancelAllError case final error?) throw error;
+    await cancelAllGate?.future;
+    if (cancelAllError case final error?) {
+      if (cancelsPartly && alarms.isNotEmpty) alarms.remove(alarms.keys.first);
+      throw error;
+    }
     log.add('cancelAll');
-    alarms.removeWhere((id, _) => !untracked.contains(id));
+    alarms.removeWhere((id, _) => !untracked.contains(id) && id != stuck);
     visible.clear();
     if (inFlight case final alarm?) {
       inFlight = null;

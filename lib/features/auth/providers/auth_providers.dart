@@ -104,8 +104,13 @@ class AuthController extends Notifier<AsyncValue<void>> {
       }
       await action(auth);
     } catch (_) {
-      for (final guard in guards) {
-        guard.accountChangeFailed(change);
+      try {
+        await Future.wait([
+          for (final guard in guards) guard.accountChangeFailed(change),
+        ]).timeout(accountGuardLimit);
+      } catch (error) {
+        debugPrint('StudyFlow: account not restored (${error.runtimeType}).');
+        throw const AuthException(AuthErrorCode.remindersNotRestored);
       }
       rethrow;
     }

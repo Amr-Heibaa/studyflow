@@ -24,7 +24,7 @@ Account setup is idempotent: one transaction creates only the missing documents,
 `AuthController` runs one login, registration or logout at a time. Each one first asks every `AccountGuard`, and only then calls the repository.
 
 - **Success** means that the guards have confirmed the protection and the account has changed.
-- **An error, or no answer within 10 seconds** (`accountGuardLimit`): nothing changes, the guards undo their work, and the student sees `AuthErrorCode.accountNotProtected`. Logout offers Try again; on the login form the student submits again.
+- **An error, or no answer within 10 seconds** (`accountGuardLimit`): no sign-out or sign-in is started, the guards undo their work for the same account, and the student sees `AuthErrorCode.accountNotProtected`. For reminders this includes a clean-up that fails or takes more than 3 seconds. If undoing fails too, the student sees `AuthErrorCode.remindersNotRestored`. Logout offers Try again; on the login form the student submits again.
 - **A session that ended by itself** (revoked or disabled account) had no logout. The guards are asked again before the next login, so nobody gets in before the last account is protected.
 - **If Android keeps failing:** try again, restart the phone, then clear StudyFlow's storage in Android's app settings. This removes the login, the reminders and their channels together, and also changes that are not synced yet. Never add a logout that skips the guards.
 - **Log out in a screen:** call `confirmLogOut` or `logOut` (`presentation/widgets/log_out.dart`), which block the screen and handle the error.

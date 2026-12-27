@@ -13,18 +13,21 @@ const maxScheduledReminders = 300;
 /// it. An assumption from what was observed, not a guaranteed maximum.
 const _deliveryWindow = Duration(hours: 1);
 
-/// How long a logout waits for the clean-up after the protection is confirmed.
-/// Well below the limit for the whole logout (`accountGuardLimit`).
-const _clearLimit = Duration(seconds: 3);
+/// How long a logout waits for the clean-up, and after a failed one for the
+/// reminders to be back. Well below `accountGuardLimit`.
+const reminderCleanUpLimit = Duration(seconds: 3);
+
+const _clearPause = Duration(milliseconds: 100);
 
 /// Makes the phone's notifications match one student's [ReminderPlan]
 /// (SF-029, D-049).
 ///
 /// Android delivers and restores reminders without the app, so the protection
 /// of an account must not depend on the app still running:
-/// * [beforeAccountChange] stops Android from showing anyone's reminders, and
-///   only then a sign-out or sign-in begins. See
-///   [LocalNotifications.allowOnly].
+/// * [beforeAccountChange] stops Android from showing anyone's reminders and
+///   removes those of the signed-in student. Only then a sign-out begins. Both
+///   are needed: after a power loss Android can have forgotten the first
+///   (SFP-57). See [LocalNotifications.allowOnly].
 ///
 /// Everything else keeps the phone tidy, so nothing of another account is left:
 /// * [switchAccount] makes all earlier work stale at once, and removes every
@@ -96,8 +99,9 @@ class ReminderScheduler {
     return _enqueue(_prepare);
   }
 
-  /// Completes when Android refuses everyone's reminders, so it is safe to
-  /// sign out or in. An error means that it may not.
+  /// Completes when Android refuses everyone's reminders and those of the
+  /// signed-in student are removed, so it is safe to sign out or in. An error,
+  /// or no answer within [reminderCleanUpLimit], means that it may not.
   Future<void> beforeAccountChange(Object change) async {
     _change = change;
     _turn++;
@@ -105,18 +109,44 @@ class ReminderScheduler {
     // Undone or overtaken meanwhile, so nothing is confirmed.
     if (_owner != null) throw StateError('Reminders are allowed again.');
     if (_uid == null) return;
-    _mustClear = true;
-    // Protected already: this only leaves less behind, so it may be late.
-    await _enqueue(_prepare).timeout(_clearLimit, onTimeout: () {});
+    // In the queue, so one that ends too late still ends before whatever
+    // follows it: a new attempt, or the reminders that are set again.
+    await _step(() async {
+      if (_owner == null) await _clear();
+    }).timeout(reminderCleanUpLimit);
+    if (_owner != null) throw StateError('Reminders are allowed again.');
   }
 
   /// The account stays as it was. Its last plan is set again at once: a new
   /// one may not come while the student's data is loading or unavailable.
-  void accountChangeFailed(Object change) {
+  /// An error means that reminders may be missing; the next [sync] or
+  /// [cleanUpAgain] tries again.
+  ///
+  /// [signedIn] is the student who is signed in now. If that is not the one of
+  /// the plan, or not certain, nobody gets reminders until [switchAccount].
+  Future<void> accountChangeFailed(
+    Object change, {
+    required String? signedIn,
+  }) async {
     if (!identical(change, _change)) return;
     _change = null;
-    _notifications.allowOnly(_owner).ignore();
-    if (_plan case final plan?) sync(plan).ignore();
+    if (signedIn != _uid) {
+      _accountKnown = false;
+      _uid = _plan = null;
+      _mustClear = true;
+      _turn++;
+      _notifications.allowOnly(null).ignore();
+      _enqueue(_prepare).ignore();
+      throw StateError('Not certain who is signed in.');
+    }
+    final allowed = _notifications.allowOnly(_owner);
+    if (_uid == null) return allowed.ignore();
+    if (_plan case final plan?) {
+      allowed.ignore();
+      await _sync(plan).timeout(reminderCleanUpLimit);
+    } else {
+      await allowed.timeout(reminderCleanUpLimit);
+    }
   }
 
   /// False on a phone that cannot keep reminders to one account (Android 7):
@@ -130,9 +160,14 @@ class ReminderScheduler {
   /// A plan of anyone but the current student is ignored.
   Future<void> sync(ReminderPlan plan) {
     if (_uid == null || plan.uid != _uid) return _queue;
+    _sync(plan).ignore();
+    return _queue;
+  }
+
+  Future<void> _sync(ReminderPlan plan) {
     _plan = plan;
     final turn = ++_turn;
-    return _enqueue(() => _apply(plan, () => turn == _turn));
+    return _step(() => _apply(plan, () => turn == _turn));
   }
 
   /// Removes what does not belong to the current account. Call some time after
@@ -147,11 +182,21 @@ class ReminderScheduler {
     return _enqueue(_prepare);
   }
 
-  Future<void> _enqueue(Future<void> Function() work) =>
-      _queue = _queue.then((_) => work()).catchError((Object error) {
-        // The next plan, resume or start tries again. No student data here.
-        debugPrint('StudyFlow: reminders not updated (${error.runtimeType}).');
-      });
+  Future<void> _enqueue(Future<void> Function() work) {
+    _step(work).ignore();
+    return _queue;
+  }
+
+  /// Runs [work] after all earlier work and reports its error. The queue goes
+  /// on after one.
+  Future<void> _step(Future<void> Function() work) {
+    final done = _queue.then((_) => work());
+    _queue = done.catchError((Object error) {
+      // The next plan, resume or start tries again. No student data here.
+      debugPrint('StudyFlow: reminders not updated (${error.runtimeType}).');
+    });
+    return done;
+  }
 
   /// Limits the phone to the current account and removes what another one left.
   /// True if reminders can be added.
@@ -178,14 +223,23 @@ class ReminderScheduler {
       }
     }
     _ownerChecked = true;
-    if (!_mustClear) return;
+    if (_mustClear) await _clear();
+  }
+
+  /// Removes everything and checks that nothing is left.
+  Future<void> _clear() async {
     _set.clear();
-    await _notifications.cancelAll();
-    // One that Android was just delivering appears after the clean-up, and a
-    // weekly one is set again.
-    if ((await _notifications.scheduled()).isNotEmpty ||
-        (await _notifications.shown()).isNotEmpty) {
+    for (var tries = 1; ; tries++) {
       await _notifications.cancelAll();
+      // One that Android was just delivering appears after the clean-up, and a
+      // weekly one is set again.
+      if ((await _notifications.scheduled()).isEmpty &&
+          (await _notifications.shown()).isEmpty) {
+        break;
+      }
+      if (tries == 5) throw StateError('Reminders are left.');
+      // Android removes shown ones a moment after it has answered.
+      if (tries > 1) await Future<void>.delayed(_clearPause);
     }
     _mustClear = false;
   }
@@ -218,6 +272,7 @@ class ReminderScheduler {
       }
     }
 
+    var refused = 0;
     for (final MapEntry(key: id, value: (:reminder, :content))
         in wanted.entries) {
       if (!isCurrent()) return;
@@ -246,8 +301,10 @@ class ReminderScheduler {
       } catch (error) {
         // One refused reminder does not stop the others.
         debugPrint('StudyFlow: a reminder was not set (${error.runtimeType}).');
+        refused++;
       }
     }
+    if (refused > 0) throw StateError('$refused reminders are missing.');
   }
 }
 

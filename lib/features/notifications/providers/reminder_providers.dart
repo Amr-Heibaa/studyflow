@@ -83,6 +83,10 @@ final reminderSyncProvider = Provider<void>((ref) {
   final notifications = ref.watch(localNotificationsProvider);
   final guard = _ReminderGuard(
     scheduler,
+    signedIn: () {
+      final auth = ref.read(authStateProvider);
+      return auth.hasError ? null : auth.value?.uid;
+    },
     // The scheduler has set the last plan again. Some of its reminders may be
     // over, so make a new one too if the data is there.
     onFailed: () => ref.invalidate(reminderPlanProvider),
@@ -94,8 +98,8 @@ final reminderSyncProvider = Provider<void>((ref) {
   // Listens to the sign-in itself: its listeners run at once, while a derived
   // provider would wait for the next frame.
   ref.listen(authStateProvider, fireImmediately: true, (before, auth) {
-    // Not known yet: keep what is scheduled.
-    if (!auth.hasValue) return;
+    // Not known (yet): keep what is scheduled.
+    if (!auth.hasValue || auth.hasError) return;
     scheduler.switchAccount(auth.value?.uid);
     if (before?.value != null && before?.value?.uid != auth.value?.uid) {
       lateCheck?.cancel();
@@ -118,7 +122,9 @@ final reminderSyncProvider = Provider<void>((ref) {
     onHide: scheduler.cleanUpAgain,
     onResume: () {
       final auth = ref.read(authStateProvider);
-      if (auth.hasValue) scheduler.switchAccount(auth.value?.uid);
+      if (auth.hasValue && !auth.hasError) {
+        scheduler.switchAccount(auth.value?.uid);
+      }
       if (ref.read(reminderPlanProvider).hasError) {
         // This provider keeps the reads alive, so a failed one would stay.
         ref
@@ -140,9 +146,16 @@ final reminderSyncProvider = Provider<void>((ref) {
 });
 
 class _ReminderGuard implements AccountGuard {
-  _ReminderGuard(this._scheduler, {required this.onFailed});
+  _ReminderGuard(
+    this._scheduler, {
+    required this.signedIn,
+    required this.onFailed,
+  });
 
   final ReminderScheduler _scheduler;
+
+  /// Who is signed in now; null if nobody is or if it is not certain.
+  final String? Function() signedIn;
   final void Function() onFailed;
 
   @override
@@ -150,9 +163,12 @@ class _ReminderGuard implements AccountGuard {
       _scheduler.beforeAccountChange(change);
 
   @override
-  void accountChangeFailed(Object change) {
-    _scheduler.accountChangeFailed(change);
-    onFailed();
+  Future<void> accountChangeFailed(Object change) async {
+    try {
+      await _scheduler.accountChangeFailed(change, signedIn: signedIn());
+    } finally {
+      onFailed();
+    }
   }
 }
 

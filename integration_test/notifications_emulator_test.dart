@@ -1,4 +1,4 @@
-// SFP-33 (SF-029): reminders on a real Android device, with the real app,
+// SFP-33, SFP-34 (SF-029, SF-030): reminders on a real Android device, with the real app,
 // plugin and repositories against the local Firebase Emulator Suite.
 // Synthetic accounts only; never runs against the cloud.
 //
@@ -33,6 +33,8 @@ import 'package:studyflow/features/calendar/data/firebase_class_repository.dart'
 import 'package:studyflow/features/courses/data/firebase_course_repository.dart';
 import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
 import 'package:studyflow/features/settings/data/firebase_settings_repository.dart';
+import 'package:studyflow/features/planner/data/planner_firestore_codec.dart';
+import 'package:studyflow/features/planner/presentation/screens/plan_review_screen.dart';
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/models/models.dart';
 
@@ -87,8 +89,12 @@ void main() {
   }
 
   /// A class whose reminder is due in one to two minutes, a task, a quiz and
-  /// an accepted plan.
-  Future<({String uid, String email})> seed(String name) async {
+  /// an accepted plan. With [missed], also a session and a task whose time has
+  /// passed; their alerts are due in about a minute.
+  Future<({String uid, String email})> seed(
+    String name, {
+    bool missed = false,
+  }) async {
     final student = await register(name);
     final uid = student.uid;
     final now = DateTime.now().toUtc();
@@ -121,9 +127,12 @@ void main() {
         updatedAt: now,
       ),
     );
+    final ended = now.subtract(const Duration(minutes: 14));
     for (final (id, type) in [
       ('task-1', AcademicTaskType.assignment),
       ('quiz-1', AcademicTaskType.quiz),
+      if (missed) ('late-1', AcademicTaskType.project),
+      if (missed) ('late-2', AcademicTaskType.exam),
     ]) {
       await tasksOf(uid).add(
         AcademicTask(
@@ -131,7 +140,9 @@ void main() {
           courseId: 'course-1',
           title: '$name $id',
           type: type,
-          deadline: now.add(const Duration(days: 4)),
+          deadline: id.startsWith('late')
+              ? ended
+              : now.add(const Duration(days: 4)),
           priority: AcademicTaskPriority.high,
           estimatedMinutes: 50,
           remainingMinutes: 50,
@@ -160,6 +171,32 @@ void main() {
       clock: _clock,
     );
     await planner.acceptPlan(await planner.generateProposal());
+    if (missed) {
+      // The plan was accepted yesterday and had a session until [ended].
+      await db.doc('users/$uid/plannerState/current').update({
+        'lastAcceptedAt': Timestamp.fromDate(
+          now.subtract(const Duration(days: 1)),
+        ),
+      });
+      await db
+          .doc('users/$uid/studySessions/missed-1')
+          .set(
+            encodeNewSession(
+              StudySession(
+                id: 'missed-1',
+                taskId: 'task-1',
+                courseId: 'course-1',
+                startAt: ended.subtract(const Duration(minutes: 50)),
+                endAt: ended,
+                plannedMinutes: 50,
+                status: SessionStatus.planned,
+                isPinned: false,
+                planRevision: 1,
+              ),
+              now,
+            ),
+          );
+    }
     await auth.logout();
     return student;
   }
@@ -349,6 +386,98 @@ void main() {
       expect(tester.takeException(), isNull);
     },
     timeout: const Timeout(Duration(minutes: 10)),
+  );
+
+  testWidgets(
+    'Android shows a missed session and an overdue task once; the student '
+    'accepts the new plan and completes the task',
+    (tester) async {
+      final a = await seed('Gamma', missed: true);
+      final app = _App(tester, environment);
+      Future<Set<int>> ids(Future<List<KnownNotification>> all) async => {
+        for (final n in await all) n.id,
+      };
+      Future<Map<String, dynamic>> plan() async => {
+        for (final doc
+            in (await db.collection('users/${a.uid}/studySessions').get(server))
+                .docs)
+          doc.id: doc.data(),
+      };
+
+      await app.launch();
+      await app.login(a.email);
+      // By key: planned sessions that are still ahead have the same title.
+      final idOf = <String, int>{};
+      await app.waitUntil(() async {
+        for (final n in await phone.scheduled()) {
+          idOf[(jsonDecode(n.payload!) as Map)['key'] as String] = n.id;
+        }
+        return idOf.containsKey('missedSession/missed-1') &&
+            idOf.containsKey('overdue/late-1');
+      }, 'the alerts to be set');
+      final missed = idOf['missedSession/missed-1']!;
+      final overdue = idOf['overdue/late-1']!;
+      // The exam ended at the same time.
+      expect(idOf, isNot(contains('overdue/late-2')));
+      final before = await plan();
+      await app.waitUntil(
+        () async => (await ids(phone.shown())).containsAll({missed, overdue}),
+        'Android to deliver both alerts',
+        seconds: 180,
+      );
+      expect(
+        {for (final n in await phone.shown()) n.title},
+        containsAll(['Missed session: Gamma task-1', 'Overdue: Gamma late-1']),
+      );
+      Future<Set<int>> alertsIn(Future<List<KnownNotification>> all) async =>
+          (await ids(all)).intersection({missed, overdue});
+      expect(await alertsIn(phone.scheduled()), isEmpty);
+
+      // A new run of the app neither repeats nor removes them.
+      await app.launch();
+      await app.waitFor(find.byType(NavigationBar));
+      await app.waitUntil(
+        () async => (await phone.scheduled()).isNotEmpty,
+        'the other reminders',
+      );
+      await app.waitUntil(() async => true, 'one more frame');
+      expect(await alertsIn(phone.scheduled()), isEmpty);
+      expect(await alertsIn(phone.shown()), {missed, overdue});
+
+      // The Planner has a proposal; the accepted plan is still the old one.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Planner'),
+        ),
+      );
+      await app.waitFor(find.textContaining('You missed a study session'));
+      await app.waitFor(find.text('Review new plan'));
+      expect(await plan(), before);
+      expect(await alertsIn(phone.shown()), {missed, overdue});
+
+      await app.tap('plannerGenerate');
+      await app.tap('planAccept');
+      await app.waitUntil(
+        () async => find.byType(PlanReviewScreen).evaluate().isEmpty,
+        'the plan to be accepted',
+      );
+      await app.waitUntil(
+        () async => !(await ids(phone.shown())).contains(missed),
+        'the alert of the missed session to go',
+      );
+      expect(await alertsIn(phone.shown()), {overdue});
+      expect((await plan())['missed-1'], before['missed-1']);
+
+      await tasksOf(a.uid).complete('late-1');
+      await app.waitUntil(
+        () async => (await alertsIn(phone.shown())).isEmpty,
+        'the alert of the completed task to go',
+      );
+      await app.logout();
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 6)),
   );
 
   testWidgets(

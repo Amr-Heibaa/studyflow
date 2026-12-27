@@ -341,9 +341,16 @@ _Content _contentOf(String uid, Reminder reminder) => (
 );
 
 /// The account in a payload of [_contentOf]; null for anything else.
-String? _uidOf(String? payload) {
+String? _uidOf(String? payload) => _read(payload, 'uid');
+
+/// The [Reminder.key] in the payload of a notification of [uid]; null for
+/// anything else.
+String? reminderKeyOf(String payload, {required String uid}) =>
+    _uidOf(payload) == uid ? _read(payload, 'key') : null;
+
+String? _read(String? payload, String field) {
   try {
-    return (jsonDecode(payload ?? '') as Map)['uid'] as String?;
+    return (jsonDecode(payload ?? '') as Map)[field] as String?;
   } catch (_) {
     return null;
   }

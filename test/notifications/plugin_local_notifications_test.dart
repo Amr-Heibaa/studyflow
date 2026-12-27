@@ -25,6 +25,7 @@ void main() {
   late bool listIsOld;
   late bool deleteIsIgnored;
   late bool createIsIgnored;
+  Map<String, Object?>? launch;
 
   setUpAll(TimeZoneBootstrap.initialize);
   setUp(() {
@@ -36,10 +37,13 @@ void main() {
     listIsOld = false;
     deleteIsIgnored = false;
     createIsIgnored = false;
+    launch = null;
     messenger.setMockMethodCallHandler(plugin, (call) async {
       switch (call.method) {
         case 'initialize':
           return true;
+        case 'getNotificationAppLaunchDetails':
+          return launch;
         case 'getNotificationChannels':
           return [
             if (!android7 && !listIsOld)
@@ -107,6 +111,51 @@ void main() {
       android['channelAction'],
       AndroidNotificationChannelAction.update.index,
     );
+  });
+
+  group('a tap', () {
+    Map<String, Object?> response(String? payload) => {
+      'notificationId': 1,
+      'actionId': null,
+      'input': null,
+      'payload': payload,
+      'notificationResponseType':
+          NotificationResponseType.selectedNotification.index,
+    };
+    Future<void> tap(String? payload) => messenger.handlePlatformMessage(
+      plugin.name,
+      plugin.codec.encodeMethodCall(
+        MethodCall('didReceiveNotificationResponse', response(payload)),
+      ),
+      (_) {},
+    );
+
+    test('while the app runs is reported', () async {
+      final taps = <String>[];
+      await notifications.listenToTaps(taps.add);
+      expect(taps, isEmpty);
+      await tap('one');
+      await tap(null);
+      await tap('two');
+      expect(taps, ['one', 'two']);
+    });
+
+    test('that started the app is reported', () async {
+      final taps = <String>[];
+      launch = {
+        'notificationLaunchedApp': true,
+        'notificationResponse': response('first'),
+      };
+      await notifications.listenToTaps(taps.add);
+      expect(taps, ['first']);
+    });
+
+    test('on the app icon is none', () async {
+      final taps = <String>[];
+      launch = {'notificationLaunchedApp': false};
+      await notifications.listenToTaps(taps.add);
+      expect(taps, isEmpty);
+    });
   });
 
   test('scheduling for anyone but the current owner fails', () async {

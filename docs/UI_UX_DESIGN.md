@@ -37,7 +37,7 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S23 | Statistics | S05 | Statistics — M2 | SF-032 |
 | S24 | Profile | S05 | Profile — M1 | SF-010 |
 | S25 | Settings (theme, session/break, daily limit) | S24 | Settings — M1 | SF-023 |
-| S26 | Notification Preferences | S25 | Notifications — M3 | SF-029 |
+| S26 | Notification Preferences | S25 | Notifications — M3 | SF-029, SF-030 |
 
 ## Design tokens
 | Token | Value | Use |

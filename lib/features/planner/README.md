@@ -64,7 +64,7 @@ emulators running and an Android emulator connected,
 | S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16 and S13. Reschedules a future session (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal. Live pin status and eligible Unpin action; unpinning never changes the accepted plan |
 | Comparison | `domain/plan_diff.dart` | Pure `diffPlans`: added / moved / removed / kept |
 | Automatic replanning | `providers/replanning_provider.dart` | `adaptiveReplanProvider` (SF-026) fills `plannerProposalProvider` when `PlannerView.needsReplan`; S16 keeps it running and offers "Review new plan". It waits while S17 is open. `invalidSessionsProvider` flags accepted sessions that no longer fit, with the reason |
-| Screen data | `providers/planner_view_provider.dart` | `plannerViewProvider` derives `PlannerView` from the account-keyed streams (D-044) |
+| Screen data | `providers/planner_view_provider.dart` | `plannerViewProvider` derives `PlannerView` from the account-keyed streams (D-044). What counts as missed is in `domain/missed_sessions.dart`, shared with the missed-session alerts (SF-030) |
 
 Reasons are part of the proposal only (`StudySession` stores none), so S18 does
 not show them. Not here: session logging (SF-028).

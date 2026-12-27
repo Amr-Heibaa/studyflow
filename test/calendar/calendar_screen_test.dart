@@ -152,6 +152,19 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+void _leaveAndComeBack(WidgetTester tester) {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}
+
 Finder _event(String kind, String id) =>
     find.byKey(Key('calendarEvent-$kind-$id'));
 
@@ -484,20 +497,131 @@ void main() {
       final env = await open(tester);
       // The phone slept, so no timer ran.
       env.clock.time = DateTime.utc(2026, 12, 14, 21, 59, 30);
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
+      _leaveAndComeBack(tester);
       await tester.pumpAndSettle();
       expect(within(_event('studySession', 's1'), 'missed'), findsOneWidget);
       expect(within(_event('deadline', 't1'), 'verdue'), findsOneWidget);
     });
+  });
+
+  // SFP-42 (SF-038): only time passes, or the phone is set to another zone.
+  group('a new day', () {
+    Future<void> passTo(WidgetTester tester, _Env env, DateTime time) async {
+      final wait = time.difference(env.clock.time);
+      env.clock.time = time;
+      await tester.pump(wait);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('starts at the midnight of the student while the calendar is '
+        'open', (tester) async {
+      final env = _Env();
+      env.clock.time = DateTime.utc(2026, 12, 20, 21, 59); // Sunday, 23:59.
+      await _pump(tester, env);
+      expect(find.text('Sunday, December 20'), findsOneWidget);
+
+      await passTo(tester, env, DateTime.utc(2026, 12, 20, 21, 59, 59));
+      expect(find.text('Sunday, December 20'), findsOneWidget);
+      await passTo(tester, env, DateTime.utc(2026, 12, 20, 22));
+      expect(find.text('Monday, December 21'), findsOneWidget);
+      expect(find.text('Dec 21 – Dec 27, 2026 · this week'), findsOneWidget);
+
+      await _tap(tester, find.byTooltip('Add class'));
+      expect(find.textContaining('Repeats every Monday'), findsOneWidget);
+    });
+
+    testWidgets('is there when the student comes back to the app', (
+      tester,
+    ) async {
+      final env = _Env();
+      await _pump(tester, env);
+      expect(find.text('Monday, December 14'), findsOneWidget);
+      // The phone slept, so no timer ran.
+      env.clock.time = DateTime.utc(2026, 12, 15, 8);
+      _leaveAndComeBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Tuesday, December 15'), findsOneWidget);
+    });
+
+    testWidgets('keeps the day the student picked', (tester) async {
+      final env = _Env();
+      env.clock.time = DateTime.utc(2026, 12, 14, 21, 59);
+      await _pump(tester, env);
+      await _tap(tester, find.byKey(const Key('calendarDay-2026-12-17')));
+      await passTo(tester, env, DateTime.utc(2026, 12, 14, 22));
+      expect(find.text('Thursday, December 17'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('calendarToday')));
+      expect(find.text('Tuesday, December 15'), findsOneWidget);
+    });
+
+    // 10:30 UTC is the 13th in the first zone and the 15th in the second, so
+    // whatever zone this computer has, one of them is on another date.
+    for (final (zone, today, midnight) in [
+      (
+        'Pacific/Pago_Pago',
+        LocalDate(2026, 12, 13),
+        DateTime.utc(2026, 12, 14, 11),
+      ),
+      (
+        'Pacific/Kiritimati',
+        LocalDate(2026, 12, 15),
+        DateTime.utc(2026, 12, 15, 10),
+      ),
+    ]) {
+      testWidgets('date changes start today in $zone, not in the zone of the '
+          'phone', (tester) async {
+        AvailabilityOverride notAvailable(LocalDate date) =>
+            AvailabilityOverride(
+              localDate: date,
+              availableSlots: const [],
+              updatedAt: updatedAt,
+            );
+        final env = _Env(
+          timeZone: zone,
+          overrides: [
+            notAvailable(today.addDays(-1)),
+            notAvailable(today),
+            notAvailable(today.addDays(1)),
+          ],
+        );
+        env.clock.time = DateTime.utc(2026, 12, 14, 10, 30);
+        await _pump(tester, env);
+        await _tap(tester, find.byTooltip('Study availability'));
+        await _tap(tester, find.text('Date changes'));
+        Finder card(LocalDate date) =>
+            find.byKey(Key('override-${date.toIsoString()}'));
+        expect(card(today.addDays(-1)), findsNothing);
+        expect(card(today), findsOneWidget);
+        expect(card(today.addDays(1)), findsOneWidget);
+
+        // The next day, without a new start of the app.
+        await passTo(tester, env, midnight);
+        expect(card(today), findsNothing);
+        expect(card(today.addDays(1)), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('an unknown time zone in the profile shows a message, not a '
+      'broken screen', (tester) async {
+    final env = _Env(timeZone: 'Africa/Cairoo');
+    await _pump(tester, env);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('unknown time zone'), findsOneWidget);
+
+    // The other pages of the app bar still open.
+    await _tap(tester, find.byTooltip('Study availability'));
+    await _tap(tester, find.text('Date changes'));
+    expect(find.text('No date changes'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Corrected in the profile: the calendar comes back by itself.
+    await env.profiles.updateProfile(
+      buildStudentProfile().copyWith(timeZone: 'Africa/Cairo'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Monday, December 14'), findsOneWidget);
   });
 
   testWidgets('a profile load error shows a safe message', (tester) async {

@@ -126,6 +126,7 @@ SFP-33 adds `flutter_local_notifications 22.3.3` (exact version) and `desugar_jd
 SFP-17 adds `timezone ^0.11.2` under D-037. The IANA database is initialized
 once in `main.dart`; `lib/core/utils/time_zone_converter.dart` is the shared
 profile-zone conversion seam for task, calendar, planner and scanner code.
+`TimeZoneConverter.isKnown` tells whether it can convert dates in a zone (D-057).
 `flutter_timezone` remains unapproved/not added and device-zone detection is
 not part of SFP-17.
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/core/theme/app_theme.dart';
 import 'package:studyflow/core/utils/clock.dart';
+import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/calendar/presentation/screens/availability_override_screen.dart';
 import 'package:studyflow/features/calendar/presentation/screens/study_availability_screen.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
@@ -16,7 +17,7 @@ import 'package:studyflow/models/study_availability.dart';
 
 import '../models/calendar_fake_repositories.dart';
 
-final _now = DateTime(2026, 12, 10, 10);
+final _now = DateTime.utc(2026, 12, 10, 8);
 final _today = LocalDate(2026, 12, 10);
 
 Future<void> _pump(
@@ -40,6 +41,8 @@ Finder _inDay(int day, Finder matching) =>
     find.descendant(of: find.byKey(Key('day-$day')), matching: matching);
 
 void main() {
+  setUpAll(TimeZoneBootstrap.initialize);
+
   late FakeAvailabilityRepository repo;
 
   setUp(() => repo = FakeAvailabilityRepository(now: () => _now));

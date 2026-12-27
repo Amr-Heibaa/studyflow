@@ -81,17 +81,20 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(plugin, null));
 
-  Future<void> schedule(String owner, {bool weekly = false}) =>
-      notifications.schedule(
-        owner: owner,
-        id: 1,
-        at: DateTime.now().add(const Duration(days: 1)),
-        timeZoneId: 'Africa/Cairo',
-        weekly: weekly,
-        title: 'title',
-        body: 'body',
-        payload: '',
-      );
+  Future<void> schedule(
+    String owner, {
+    bool weekly = false,
+    String timeZoneId = 'Africa/Cairo',
+  }) => notifications.schedule(
+    owner: owner,
+    id: 1,
+    at: DateTime.now().add(const Duration(days: 1)),
+    timeZoneId: timeZoneId,
+    weekly: weekly,
+    title: 'title',
+    body: 'body',
+    payload: '',
+  );
 
   test('only the channel of the current owner exists', () async {
     expect(await notifications.allowOnly('a'), isTrue);
@@ -122,6 +125,18 @@ void main() {
       await schedule('a', weekly: weekly);
       final details = (scheduled.single.arguments as Map)['platformSpecifics'];
       expect((details as Map)['autoCancel'], isFalse);
+    }
+  });
+
+  test('a weekly reminder repeats in the zone of the student', () async {
+    await notifications.allowOnly('a');
+    for (final (zone, sent) in [
+      ('Africa/Cairo', 'Africa/Cairo'),
+      ('UTC', 'Etc/UTC'), // Its full name.
+    ]) {
+      scheduled.clear();
+      await schedule('a', weekly: true, timeZoneId: zone);
+      expect((scheduled.single.arguments as Map)['timeZoneName'], sent);
     }
   });
 

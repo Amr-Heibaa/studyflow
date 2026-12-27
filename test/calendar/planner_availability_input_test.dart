@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/core/utils/clock.dart';
+import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/planner/domain/planner_input.dart';
 import 'package:studyflow/features/planner/presentation/planner_availability_input.dart';
@@ -18,7 +19,7 @@ import 'package:studyflow/models/user_settings.dart';
 
 import '../models/calendar_fake_repositories.dart';
 
-final _now = DateTime(2026, 12, 10, 8);
+final _now = DateTime.utc(2026, 12, 10, 6);
 final _today = LocalDate(2026, 12, 10);
 
 StudyAvailability _weekly() => StudyAvailability(
@@ -31,6 +32,8 @@ StudyAvailability _weekly() => StudyAvailability(
 );
 
 void main() {
+  setUpAll(TimeZoneBootstrap.initialize);
+
   group('mapping', () {
     test('weekly availability keeps every weekday and slot', () {
       final stored = _weekly();

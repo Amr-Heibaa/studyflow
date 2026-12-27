@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/core/utils/clock.dart';
+import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/features/courses/domain/course_colors.dart';
@@ -32,6 +33,8 @@ StudentProfile _profile({String uid = 'u1', bool completed = false}) =>
     );
 
 void main() {
+  setUpAll(TimeZoneBootstrap.initialize);
+
   group('firstTimeSetupProvider', () {
     Future<FirstTimeSetup> resolve(
       Stream<StudentProfile?> Function() profile, {
@@ -221,6 +224,23 @@ void main() {
       }
       for (final zone in ['', 'Cairo', 'Africa/', 'GMT+2', 'Africa Cairo']) {
         expect(ProfileValidators.timeZone(zone), isNotNull, reason: zone);
+      }
+    });
+
+    test('time zone must be one the app can convert dates in', () {
+      for (final zone in [
+        'Africa/Cairoo',
+        'africa/cairo',
+        'Asia/Calcutta', // An outdated name of Asia/Kolkata.
+      ]) {
+        expect(
+          ProfileValidators.timeZone(zone),
+          'Unknown time zone. Use one like Africa/Cairo.',
+          reason: zone,
+        );
+      }
+      for (final zone in ['Asia/Kolkata', 'Asia/Riyadh', ' Africa/Cairo ']) {
+        expect(ProfileValidators.timeZone(zone), isNull, reason: zone);
       }
     });
 

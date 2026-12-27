@@ -93,6 +93,31 @@ void main() {
     );
   });
 
+  test('UTC is known and has no offset', () {
+    expect(TimeZoneConverter.isKnown('UTC'), isTrue);
+    final instant = DateTime.utc(2026, 7, 1, 23, 30);
+    final local = TimeZoneConverter.utcToLocal(instant, 'UTC');
+    expect((local.day, local.hour, local.minute), (1, 23, 30));
+    expect(
+      TimeZoneConverter.localToUtc(
+        timeZoneId: 'UTC',
+        year: 2026,
+        month: 7,
+        day: 1,
+        hour: 23,
+        minute: 30,
+      ),
+      instant,
+    );
+  });
+
+  test('knows only zones it can convert', () {
+    expect(TimeZoneConverter.isKnown('Africa/Cairo'), isTrue);
+    for (final zone in ['', 'Africa/Cairoo', 'Asia/Calcutta']) {
+      expect(TimeZoneConverter.isKnown(zone), isFalse, reason: zone);
+    }
+  });
+
   test('rejects invalid IANA identifiers without a fallback', () {
     expect(
       () => TimeZoneConverter.utcToLocal(DateTime.utc(2026), 'Not/A_Real_Zone'),

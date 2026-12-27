@@ -79,6 +79,7 @@ class _Planner implements PlannerProposalRepository {
 
   List<StudySession> sessions;
   PlanResult result = const PlanResult();
+  Exception? generateError;
   Exception? acceptError;
   Exception? moveError;
   Exception? unpinError;
@@ -104,6 +105,7 @@ class _Planner implements PlannerProposalRepository {
   @override
   Future<PlanProposal> generateProposal() async {
     generated++;
+    if (generateError case final error?) throw error;
     return PlanProposal(
       result: result,
       basedOnInputRevision: 1,
@@ -255,6 +257,21 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+/// Puts the app in the background and opens it again.
+Future<void> _leaveAndReturn(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
+}
+
 /// Saves with [key], presses Back while saving, then lets the save finish.
 Future<void> _backWhileSaving(
   WidgetTester tester,
@@ -399,6 +416,7 @@ void main() {
       await _tap(tester, 'plannerGenerate');
       await _tap(tester, 'planAccept');
 
+      expect(find.text('No plan was accepted'), findsOneWidget);
       expect(find.text('The proposal is stale.'), findsOneWidget);
       expect(find.byKey(const Key('planAccept')), findsNothing);
 
@@ -406,6 +424,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(planner.generated, 2);
       expect(find.byKey(const Key('planAccept')), findsOneWidget);
+    });
+
+    testWidgets('a failed generation is not called a failed accept', (
+      tester,
+    ) async {
+      final planner = withChanges()..generateError = Exception('offline');
+      await _pump(tester, planner);
+      await _tap(tester, 'plannerGenerate');
+
+      expect(find.text('Could not generate a plan'), findsOneWidget);
+      expect(find.text('No plan was accepted'), findsNothing);
     });
   });
 
@@ -697,6 +726,29 @@ void main() {
       await _pump(tester, planner);
       await _tap(tester, 'plannerGenerate');
       expect(planner.generated, 2);
+    });
+
+    testWidgets('a proposal that failed is tried again on resume', (
+      tester,
+    ) async {
+      final planner = _Planner(sessions: [_session('s1')])
+        ..state = changed
+        ..generateError = Exception('offline');
+      await _pump(tester, planner);
+      expect(planner.generated, 1);
+      expect(find.text('Generate plan'), findsOneWidget);
+
+      planner.generateError = null;
+      await _leaveAndReturn(tester);
+      expect(planner.generated, 2);
+      expect(find.text('Review new plan'), findsOneWidget);
+
+      // A rejected proposal does not come back.
+      await _tap(tester, 'plannerGenerate');
+      await _tap(tester, 'planReject');
+      await _leaveAndReturn(tester);
+      expect(planner.generated, 2);
+      expect(find.text('Generate plan'), findsOneWidget);
     });
 
     testWidgets('a missed session offers a new plan', (tester) async {

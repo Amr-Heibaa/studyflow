@@ -48,6 +48,32 @@ DateTime profileDayBoundary(LocalDate date, String zone) {
   throw StateError('Unable to resolve calendar day boundary.');
 }
 
+/// Wall-clock time from [from] for [days] days in which no session can be
+/// placed: the hour a clock change skips or repeats, and the minute before
+/// it, because a session may not end on that boundary either
+/// ([resolveProfileSlot]).
+List<TimeSlot> clockChangeSlots(LocalDate from, int days, String zone) {
+  // Zones change on a quarter hour. One day of margin covers any UTC offset.
+  final first = DateTime.utc(from.year, from.month, from.day - 1);
+  final last = first.add(Duration(days: days + 2));
+  const step = Duration(minutes: 15);
+  final result = <TimeSlot>[];
+  var offset = profileWallTime(first, zone).difference(first);
+  for (var at = first.add(step); !at.isAfter(last); at = at.add(step)) {
+    final next = profileWallTime(at, zone).difference(at);
+    if (next == offset) continue;
+    final forward = next > offset;
+    result.add(
+      TimeSlot(
+        at.add(forward ? offset : next).subtract(const Duration(minutes: 1)),
+        at.add(forward ? next : offset),
+      ),
+    );
+    offset = next;
+  }
+  return result;
+}
+
 /// A session's wall-clock interval must map to unambiguous actual instants
 /// with the SAME elapsed minutes. Do not silently move it over a DST jump.
 TimeSlot resolveProfileSlot(TimeSlot slot, String zone) {

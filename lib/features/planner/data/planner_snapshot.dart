@@ -114,13 +114,7 @@ final class PlannerSnapshot {
             ClassSlot(id: c.id, dayOfWeek: c.dayOfWeek, time: c.timeRange),
       ],
       weekly: WeeklyAvailability(availability.days),
-      overrides: {
-        for (final o in overrides)
-          o.localDate: DateOverride(
-            availableSlots: o.availableSlots,
-            blockedSlots: o.blockedSlots,
-          ),
-      },
+      overrides: _planningOverrides(),
       pinned: pins,
       ongoing: ongoing,
       logsToday: [
@@ -135,6 +129,39 @@ final class PlannerSnapshot {
       ],
       prefs: StudyPreferences.fromSettings(settings),
     );
+  }
+
+  /// The stored date changes, plus the time of a clock change as busy time.
+  /// Without it one session in that hour makes the whole plan unacceptable.
+  Map<LocalDate, DateOverride> _planningOverrides() {
+    final result = {
+      for (final o in overrides)
+        o.localDate: DateOverride(
+          availableSlots: o.availableSlots,
+          blockedSlots: o.blockedSlots,
+        ),
+    };
+    final changes = clockChangeSlots(readDay, PlanInput.horizonDays, timeZone);
+    for (final change in changes) {
+      for (
+        var date = LocalDate.fromDateTime(change.start);
+        date.midnightLike(change.end).isBefore(change.end);
+        date = date.addDays(1)
+      ) {
+        final midnight = date.midnightLike(change.end);
+        final start = change.start.difference(midnight).inMinutes;
+        final end = change.end.difference(midnight).inMinutes;
+        final stored = result[date];
+        result[date] = DateOverride(
+          availableSlots: stored?.availableSlots,
+          blockedSlots: [
+            ...?stored?.blockedSlots,
+            MinuteRange(start < 0 ? 0 : start, end > 1440 ? 1440 : end),
+          ],
+        );
+      }
+    }
+    return result;
   }
 
   StudySession _wallSession(StudySession session) => StudySession(

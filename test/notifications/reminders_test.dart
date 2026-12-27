@@ -10,6 +10,12 @@ import '../models/model_fixtures.dart';
 final _now = DateTime.utc(2026, 12, 7, 8);
 const _allOn = NotificationPreferences.allEnabled();
 
+/// Only what comes before an event. The alerts have their own group.
+final _reminders = _allOn.withType(
+  NotificationType.missedSession,
+  enabled: false,
+);
+
 AcademicTask _task({
   String id = 'task-1',
   AcademicTaskType type = AcademicTaskType.assignment,
@@ -42,19 +48,21 @@ StudySession _session({
 List<Reminder> _build({
   DateTime? now,
   String zone = 'Africa/Cairo',
-  NotificationPreferences preferences = _allOn,
+  NotificationPreferences? preferences,
   List<Course>? courses,
   List<TimetableClass> classes = const [],
   List<AcademicTask> tasks = const [],
   List<StudySession> sessions = const [],
+  DateTime? lastAcceptedAt,
 }) => buildReminders(
   now: now ?? _now,
   timeZoneId: zone,
-  preferences: preferences,
+  preferences: preferences ?? _reminders,
   courses: courses ?? [buildCourse()],
   classes: classes,
   tasks: tasks,
   sessions: sessions,
+  lastAcceptedAt: lastAcceptedAt,
 );
 
 void main() {
@@ -78,7 +86,7 @@ void main() {
       for (final minutes in NotificationPreferences.leadMinutesChoices) {
         for (final type in [AcademicTaskType.project, AcademicTaskType.quiz]) {
           final reminder = _build(
-            preferences: _allOn.withLeadMinutes(minutes),
+            preferences: _reminders.withLeadMinutes(minutes),
             tasks: [_task(type: type, deadline: deadline)],
           ).single;
           expect(
@@ -239,6 +247,163 @@ void main() {
     });
   });
 
+  group('alerts', () {
+    final session = _session(); // Ends on Tuesday 2026-12-08 at 16:50 UTC.
+    final open = _task();
+
+    /// The alerts among all reminders, by key.
+    Map<String, Reminder> alerts({
+      DateTime? now,
+      String zone = 'Africa/Cairo',
+      List<Course>? courses,
+      List<AcademicTask>? tasks,
+      List<StudySession>? sessions,
+      DateTime? lastAcceptedAt,
+    }) => {
+      for (final reminder in _build(
+        now: now,
+        zone: zone,
+        preferences: _allOn,
+        courses: courses,
+        tasks: tasks ?? [open],
+        sessions: sessions ?? [session],
+        lastAcceptedAt: lastAcceptedAt,
+      ))
+        if (reminder.type == NotificationType.missedSession)
+          reminder.key: reminder,
+    };
+    const missed = 'missedSession/session-1';
+    const overdue = 'overdue/task-1';
+
+    test('come 15 minutes after the session or deadline has passed', () {
+      final all = alerts();
+      expect(all.keys, [missed, overdue]);
+      expect(all[missed]!.fireAt, DateTime.utc(2026, 12, 8, 17, 5));
+      expect(all[missed]!.title, 'Missed session: Shared models');
+      expect(
+        all[missed]!.body,
+        'TEST-101 · Tue, Dec 8, 18:00–18:50 · No study time logged',
+      );
+      expect(all[overdue]!.fireAt, DateTime.utc(2026, 12, 14, 22, 14));
+      expect(all[overdue]!.title, 'Overdue: Shared models');
+      expect(all[overdue]!.body, 'TEST-101 · Due Mon, Dec 14, 23:59');
+      expect(all.values.any((r) => r.isWeekly), isFalse);
+      expect(
+        alerts(zone: 'Asia/Tokyo')[overdue]!.body,
+        'TEST-101 · Due Tue, Dec 15, 06:59',
+      );
+    });
+
+    test('stay the same around and after the 15 minutes, so none is set or '
+        'shown twice', () {
+      final before = alerts();
+      const ms = Duration(milliseconds: 1);
+      for (final (key, ended) in [
+        (missed, session.endAt),
+        (overdue, open.deadline),
+      ]) {
+        final due = ended.add(const Duration(minutes: 15));
+        for (final now in [
+          ended.subtract(ms),
+          ended,
+          ended.add(ms),
+          due.subtract(ms),
+          due,
+          due.add(ms),
+          DateTime.utc(2026, 12, 20),
+        ]) {
+          final alert = alerts(now: now)[key]!;
+          expect(alert.fireAt, due, reason: '$key at $now');
+          expect(alert.schedule, before[key]!.schedule);
+          expect(alert.title, before[key]!.title);
+          expect(alert.body, before[key]!.body);
+        }
+      }
+    });
+
+    test('show the times of the student\'s zone, at the same moment', () {
+      for (final (zone, missedAt, dueAt) in [
+        ('Africa/Cairo', 'Tue, Dec 8, 18:00–18:50', 'Mon, Dec 14, 23:59'),
+        ('Asia/Tokyo', 'Wed, Dec 9, 01:00–01:50', 'Tue, Dec 15, 06:59'),
+        ('America/New_York', 'Tue, Dec 8, 11:00–11:50', 'Mon, Dec 14, 16:59'),
+      ]) {
+        final all = alerts(zone: zone);
+        expect(all[missed]!.body, contains(missedAt));
+        expect(all[overdue]!.body, contains(dueAt));
+        expect(all[missed]!.fireAt, DateTime.utc(2026, 12, 8, 17, 5));
+        expect(all[overdue]!.fireAt, DateTime.utc(2026, 12, 14, 22, 14));
+      }
+    });
+
+    test('a session that is logged, cancelled or replaced has none', () {
+      for (final status in [SessionStatus.completed, SessionStatus.cancelled]) {
+        expect(alerts(sessions: [_session(status: status)]).keys, [
+          overdue,
+        ], reason: status.name);
+      }
+      // Accepted after the session ended: the student has seen the new plan.
+      final end = session.endAt;
+      expect(alerts(lastAcceptedAt: end).keys, [overdue]);
+      expect(
+        alerts(lastAcceptedAt: end.subtract(const Duration(minutes: 1))).keys,
+        [missed, overdue],
+      );
+    });
+
+    test('a session without work left has none', () {
+      expect(
+        alerts(tasks: [open.copyWith(remainingMinutes: 0)]).keys,
+        // Still not completed, so it can be overdue (D-025).
+        [overdue],
+      );
+      expect(alerts(tasks: []), isEmpty);
+    });
+
+    test('completed, deleted and archived ones have none', () {
+      for (final task in [
+        open.copyWith(
+          status: AcademicTaskStatus.completed,
+          completedAt: updatedAt,
+        ),
+        open.copyWith(deletedAt: updatedAt),
+      ]) {
+        expect(alerts(tasks: [task]), isEmpty);
+      }
+      expect(
+        alerts(courses: [buildCourse(isArchived: true, archivedAt: updatedAt)]),
+        isEmpty,
+      );
+    });
+
+    test('an exam or quiz is not called overdue, its session is missed', () {
+      for (final type in AcademicTaskType.values) {
+        final isExam =
+            type == AcademicTaskType.quiz || type == AcademicTaskType.exam;
+        expect(alerts(tasks: [_task(type: type)]).keys, [
+          missed,
+          if (!isExam) overdue,
+        ], reason: type.name);
+      }
+    });
+
+    test('a session that is gone has none, one that moves takes it along', () {
+      expect(alerts(sessions: []).keys, [overdue]);
+      final moved = alerts(
+        sessions: [_session(startAt: DateTime.utc(2026, 12, 8, 19))],
+      )[missed]!;
+      expect(moved.fireAt, DateTime.utc(2026, 12, 8, 20, 5));
+      expect(moved.schedule, isNot(alerts()[missed]!.schedule));
+    });
+
+    test('a deadline that moves takes its alert along', () {
+      final moved = alerts(
+        tasks: [_task(deadline: DateTime.utc(2026, 12, 20))],
+      )[overdue]!;
+      expect(moved.fireAt, DateTime.utc(2026, 12, 20, 0, 15));
+      expect(moved.schedule, isNot(alerts()[overdue]!.schedule));
+    });
+  });
+
   test('a type that is switched off gets no reminder', () {
     List<Reminder> build(NotificationPreferences preferences) => _build(
       preferences: preferences,
@@ -254,6 +419,8 @@ void main() {
       NotificationType.exam,
       NotificationType.classReminder,
       NotificationType.studySession,
+      // Missed sessions and overdue tasks.
+      NotificationType.missedSession,
     };
     expect({for (final r in build(_allOn)) r.type}, kinds);
     for (final type in kinds) {
@@ -261,15 +428,11 @@ void main() {
         for (final r in build(_allOn.withType(type, enabled: false))) r.type,
       }, kinds.difference({type}));
     }
-    // Missed-session alerts belong to SFP-34.
-    expect(
-      build(_allOn.withType(NotificationType.missedSession, enabled: false)),
-      hasLength(4),
-    );
   });
 
   test('are sorted by time with unique keys', () {
     final reminders = _build(
+      preferences: _allOn,
       classes: [buildTimetableClass(id: 'same')],
       tasks: [
         _task(id: 'same'),
@@ -277,7 +440,9 @@ void main() {
       ],
       sessions: [_session(id: 'same', taskId: 'b')],
     );
-    expect(reminders.map((r) => r.key).toSet(), hasLength(4));
+    // Four reminders, a missed session and two overdue tasks.
+    expect(reminders, hasLength(7));
+    expect(reminders.map((r) => r.key).toSet(), hasLength(7));
     for (var i = 1; i < reminders.length; i++) {
       expect(reminders[i].fireAt.isBefore(reminders[i - 1].fireAt), isFalse);
     }

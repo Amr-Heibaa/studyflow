@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/account_data.dart';
+import '../../../models/academic_enums.dart';
+import '../../../models/academic_task.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
 import '../../../models/study_session.dart';
@@ -104,8 +108,9 @@ final calendarOverridesProvider = Provider.autoDispose
 /// The seven [CalendarDay]s of the week starting on Monday [weekStart].
 ///
 /// Combines the live course, class, task, session and date-change streams,
-/// so any change to them updates the calendar. Loading until every stream has
-/// a value; the first error wins.
+/// so any change to them updates the calendar, and reads the clock again when
+/// the next session is missed or the next task is overdue. Loading until every
+/// stream has a value; the first error wins.
 final calendarWeekProvider = Provider.autoDispose
     .family<AsyncValue<List<CalendarDay>>, LocalDate>((ref, weekStart) {
       final zone = ref.watch(calendarTimeZoneProvider);
@@ -116,6 +121,21 @@ final calendarWeekProvider = Provider.autoDispose
       final sessions = ref.watch(
         calendarSessionsProvider(sessionWindowFor(weekStart)),
       );
+      final now = ref.watch(calendarClockProvider).now();
+      final next = [
+        for (final s in sessions.value ?? const <StudySession>[])
+          if (s.status == SessionStatus.planned && s.endAt.isAfter(now))
+            s.endAt,
+        // Not yet overdue at the deadline itself (D-025).
+        for (final t in tasks.value ?? const <AcademicTask>[])
+          if (t.status != AcademicTaskStatus.completed &&
+              !t.deadline.isBefore(now))
+            t.deadline.add(const Duration(milliseconds: 1)),
+      ].fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+      if (next != null) {
+        final timer = Timer(next.difference(now), ref.invalidateSelf);
+        ref.onDispose(timer.cancel);
+      }
 
       final sources = <AsyncValue<Object?>>[
         zone,
@@ -130,7 +150,7 @@ final calendarWeekProvider = Provider.autoDispose
         () => buildCalendarDays(
           from: weekStart,
           timeZoneId: zone.requireValue,
-          now: ref.watch(calendarClockProvider).now(),
+          now: now,
           courses: courses.requireValue,
           classes: classes.requireValue,
           tasks: tasks.requireValue,

@@ -1,4 +1,4 @@
-// SFP-33 (SF-029): the real app keeps the phone's reminders in step with the
+// SFP-33, SFP-34 (SF-029, SF-030): the real app keeps the phone's reminders in step with the
 // signed-in student (D-044, D-049). Two synthetic accounts, a fake phone.
 
 import 'dart:async';
@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studyflow/app/app_shell.dart';
+import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
 import 'package:studyflow/core/utils/time_zone_converter.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
@@ -41,14 +42,15 @@ void main() {
 
   setUp(() => accounts = TwoAccounts(signedIn: accountA));
 
-  /// Bodies of all reminders on the phone: classes are in "Hall A" or "Hall B".
-  String onPhone() => [
+  /// Bodies of all reminders on the phone, in no special order: classes are in
+  /// "Hall A" or "Hall B".
+  String onPhone() => ([
     for (final alarm in [
       ...accounts.phone.alarms.values,
       ...accounts.phone.visible.values,
     ])
       '${alarm.title} ${alarm.body} ${alarm.payload}',
-  ].join('\n');
+  ]..sort()).join('\n');
 
   void resume(WidgetTester tester) {
     for (final state in [
@@ -697,6 +699,396 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(onPhone(), isNot(contains('Hall A')));
+  });
+
+  group('missed and overdue alerts', () {
+    int idOf(String title) => accounts.phone.alarms.entries
+        .singleWhere((e) => e.value.title.startsWith(title))
+        .key;
+    ShellTab tab(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(StudyFlowApp)))
+            .read(shellTabProvider);
+
+    testWidgets('are set in advance, so Android shows them without the app', (
+      tester,
+    ) async {
+      await start(tester);
+      final session = isolationNow.add(const Duration(minutes: 30));
+      expect(
+        accounts.phone.alarms[idOf('Missed session')]!.at,
+        session.add(const Duration(minutes: 15)),
+      );
+      expect(
+        accounts.phone.alarms[idOf('Overdue')]!.at,
+        accounts.a.task.deadline.add(const Duration(minutes: 15)),
+      );
+    });
+
+    for (final (name, change) in [
+      ('logged', (AccountData a) => a.sessionStatus = SessionStatus.completed),
+      (
+        'replaced by a newly accepted plan',
+        (AccountData a) =>
+            a.lastAcceptedAt = isolationNow.add(const Duration(hours: 1)),
+      ),
+      (
+        'followed by switching the alerts off',
+        (AccountData a) => a.notifications = a.notifications.withType(
+          NotificationType.missedSession,
+          enabled: false,
+        ),
+      ),
+    ]) {
+      testWidgets('a missed session that is $name loses its alert, also a '
+          'shown one', (tester) async {
+        for (final shown in [false, true]) {
+          accounts = TwoAccounts(signedIn: accountA);
+          await start(tester);
+          if (shown) accounts.phone.deliver(idOf('Missed session'));
+          expect(onPhone(), contains('Missed session'));
+          change(accounts.a);
+          accounts.a.deliver();
+          await tester.pumpAndSettle();
+          expect(onPhone(), isNot(contains('Missed session')));
+          // The class is still reminded.
+          expect(onPhone(), contains('Hall A'));
+        }
+      });
+    }
+
+    for (final (name, change) in [
+      (
+        'completed',
+        (AccountData a) => a.taskEdit = (task) => task.copyWith(
+          status: AcademicTaskStatus.completed,
+          completedAt: isolationNow,
+        ),
+      ),
+      (
+        'deleted',
+        (AccountData a) =>
+            a.taskEdit = (task) => task.copyWith(deletedAt: isolationNow),
+      ),
+      (
+        'now a quiz',
+        (AccountData a) =>
+            a.taskEdit = (task) => task.copyWith(type: AcademicTaskType.quiz),
+      ),
+      (
+        'followed by switching the alerts off',
+        (AccountData a) => a.notifications = a.notifications.withType(
+          NotificationType.missedSession,
+          enabled: false,
+        ),
+      ),
+    ]) {
+      testWidgets('an overdue task that is $name loses its alert, also a shown '
+          'one', (tester) async {
+        for (final shown in [false, true]) {
+          accounts = TwoAccounts(signedIn: accountA);
+          await start(tester);
+          if (shown) accounts.phone.deliver(idOf('Overdue'));
+          expect(onPhone(), contains('Overdue'));
+          change(accounts.a);
+          accounts.a.deliver();
+          await tester.pumpAndSettle();
+          expect(onPhone(), isNot(contains('Overdue')));
+          expect(onPhone(), contains('Hall A'));
+        }
+      });
+    }
+
+    testWidgets('a new deadline removes the shown alert and sets the next', (
+      tester,
+    ) async {
+      await start(tester);
+      final id = idOf('Overdue');
+      accounts.now = accounts.a.task.deadline.add(const Duration(minutes: 20));
+      accounts.phone.deliver(id);
+      final deadline = accounts.now.add(const Duration(days: 3));
+      accounts.a.taskEdit = (task) => task.copyWith(deadline: deadline);
+      accounts.a.deliver();
+      await tester.pumpAndSettle();
+      expect(accounts.phone.visible, isNot(contains(id)));
+      expect(
+        accounts.phone.alarms[id]!.at,
+        deadline.add(const Duration(minutes: 15)),
+      );
+    });
+
+    // It gives no answer while a change made offline is not sent yet.
+    for (final mode in [ReadMode.waiting, ReadMode.failing]) {
+      testWidgets('all follow the data while the planner state is '
+          '${mode.name}', (tester) async {
+        await start(tester);
+        accounts.phone.deliver(idOf('Missed session'));
+        accounts.a
+          ..plannerStateMode = mode
+          ..notifications = accounts.a.notifications.withType(
+            NotificationType.classReminder,
+            enabled: false,
+          );
+        // A new run of the app. The Planner tab may be loading.
+        await start(tester, settle: false);
+        expect(onPhone(), isNot(contains('Lecture')));
+        expect(onPhone(), contains('Missed session'));
+        expect(onPhone(), contains('Overdue'));
+      });
+    }
+
+    testWidgets('what changed on another device applies at the next start or '
+        'resume', (tester) async {
+      for (final restarts in [true, false]) {
+        accounts = TwoAccounts(signedIn: accountA);
+        await start(tester);
+        accounts.phone.deliver(idOf('Overdue'));
+        // Android keeps showing it: this phone does not know yet.
+        accounts.a.taskEdit = (task) => task.copyWith(
+          status: AcademicTaskStatus.completed,
+          completedAt: isolationNow,
+        );
+        expect(onPhone(), contains('Overdue'));
+        if (restarts) {
+          await start(tester);
+        } else {
+          resume(tester);
+          accounts.a.deliver(); // Firestore connects again.
+          await tester.pumpAndSettle();
+        }
+        expect(onPhone(), isNot(contains('Overdue')), reason: '$restarts');
+        expect(onPhone(), isNot(contains('Missed session')));
+      }
+    });
+
+    testWidgets('one is set until its time, not afterwards', (tester) async {
+      final due = isolationNow.add(const Duration(minutes: 45));
+      for (final (now, isSet) in [
+        (due.subtract(const Duration(milliseconds: 1)), true),
+        (due, false),
+      ]) {
+        accounts = TwoAccounts(signedIn: accountA)..now = now;
+        await start(tester);
+        expect(
+          accounts.phone.titles.any((t) => t.startsWith('Missed session')),
+          isSet,
+          reason: '$now',
+        );
+      }
+    });
+
+    testWidgets('a new plan, new data and a new start repeat none', (
+      tester,
+    ) async {
+      int count(String title) => [
+        ...accounts.phone.alarms.values,
+        ...accounts.phone.visible.values,
+      ].where((alarm) => alarm.title.startsWith(title)).length;
+      await start(tester);
+      final missed = idOf('Missed session');
+      accounts
+        ..now = isolationNow.add(const Duration(hours: 1))
+        ..phone.deliver(missed);
+      for (var i = 0; i < 3; i++) {
+        accounts.a.deliver();
+        await tester.pumpAndSettle();
+        await start(tester);
+      }
+      expect(count('Missed session'), 1);
+      expect(count('Overdue'), 1);
+
+      // The student accepts a plan with a new session for the same task.
+      final next = accounts.now.add(const Duration(hours: 2));
+      accounts.a
+        ..lastAcceptedAt = accounts.now
+        ..newSessions = [accounts.a.sessionAt(next, id: 'session-new')]
+        ..deliver();
+      await tester.pumpAndSettle();
+      await start(tester);
+      expect(accounts.phone.visible, isEmpty);
+      expect(count('Missed session'), 1);
+      expect(count('Overdue'), 1);
+      expect(idOf('Missed session'), isNot(missed));
+      expect(
+        accounts.phone.alarms[idOf('Missed session')]!.at,
+        next.add(const Duration(minutes: 45)),
+      );
+    });
+
+    testWidgets('logout and a switch leave none of A, and its tap leads '
+        'nowhere for B', (tester) async {
+      await start(tester);
+      final phone = accounts.phone;
+      phone.deliver(idOf('Missed session'));
+      final shown = phone.visible.values.single;
+      expect(shown.payload, contains('uid-a'));
+      await accounts.signOut();
+      await tester.pumpAndSettle();
+      expect(onPhone(), isEmpty);
+      await accounts.signIn(accounts.b);
+      await tester.pumpAndSettle();
+      expect(onPhone(), contains('Missed session'));
+      expect(onPhone(), contains('Overdue'));
+      expect(onPhone(), isNot(contains('uid-a')));
+      // Android passed the tap on just before the clean-up.
+      phone.visible[1] = shown;
+      phone.tap(1);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.home);
+    });
+
+    testWidgets('one that was shown or tapped does not come again', (
+      tester,
+    ) async {
+      await start(tester);
+      final phone = accounts.phone;
+      final id = idOf('Missed session');
+      accounts.now = isolationNow.add(const Duration(hours: 1));
+      phone.deliver(id);
+      resume(tester);
+      await tester.pumpAndSettle();
+      expect(phone.visible, contains(id), reason: 'still missed');
+      phone.tap(id);
+      resume(tester);
+      await tester.pumpAndSettle();
+      await start(tester); // A new run of the app.
+      expect(onPhone(), isNot(contains('Missed session')));
+    });
+
+    testWidgets('a tap opens the Planner or the tasks', (tester) async {
+      await start(tester);
+      final phone = accounts.phone;
+      for (final (title, expected) in [
+        ('Missed session', ShellTab.planner),
+        ('Overdue', ShellTab.tasks),
+        // Every other reminder only opens the app.
+        ('Lecture', ShellTab.tasks),
+      ]) {
+        final id = idOf(title);
+        phone
+          ..deliver(id)
+          ..tap(id);
+        await tester.pumpAndSettle();
+        expect(tab(tester), expected, reason: title);
+      }
+      // The Planner may offer a plan. Nothing is stored without the student.
+      expect(accounts.a.writes, 0);
+    });
+
+    testWidgets('each of several shown together works by itself', (
+      tester,
+    ) async {
+      await start(tester);
+      final phone = accounts.phone;
+      final ids = [
+        for (final title in ['Missed session', 'Overdue', 'Lecture'])
+          idOf(title),
+      ];
+      ids.forEach(phone.deliver);
+      // A tap on the closed group of them only opens the app.
+      resume(tester);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.home);
+      expect(phone.visible.keys, unorderedEquals(ids));
+      phone.tap(ids[1]);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.tasks);
+      expect(phone.visible.keys, unorderedEquals([ids[0], ids[2]]));
+      phone.tap(ids[0]);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.planner);
+      expect(phone.visible.keys, [ids[2]]);
+      await accounts.signOut();
+      await tester.pumpAndSettle();
+      expect(onPhone(), isEmpty);
+    });
+
+    testWidgets('of two quick taps both alerts go and the last one leads', (
+      tester,
+    ) async {
+      await start(tester);
+      final phone = accounts.phone;
+      final ids = [idOf('Overdue'), idOf('Missed session')];
+      ids.forEach(phone.deliver);
+      ids.forEach(phone.tap);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.planner);
+      expect(phone.visible, isEmpty);
+    });
+
+    testWidgets('a tap with the app in the background opens the tab', (
+      tester,
+    ) async {
+      await start(tester);
+      final id = idOf('Overdue');
+      accounts.phone.deliver(id);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      accounts.phone.tap(id);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.tasks);
+    });
+
+    testWidgets('a tap that starts the app waits for the sign-in', (
+      tester,
+    ) async {
+      await start(tester);
+      final id = idOf('Missed session');
+      final shown = accounts.phone.alarms[id]!;
+      for (final (signedIn, expected) in [
+        (accountA, ShellTab.planner),
+        // B never follows a notification of A.
+        (accountB, ShellTab.home),
+      ]) {
+        accounts = TwoAccounts(signedIn: signedIn);
+        accounts.phone
+          ..visible[id] = shown
+          ..launchPayload = shown.payload;
+        await start(tester);
+        expect(accounts.phone.visible, isEmpty);
+        expect(find.byType(AppShell), findsOneWidget);
+        expect(tab(tester), expected, reason: signedIn.uid);
+      }
+    });
+
+    testWidgets('a tap is forgotten when nobody is signed in', (tester) async {
+      await start(tester);
+      final payload = accounts.phone.alarms[idOf('Missed session')]!.payload;
+      accounts = TwoAccounts();
+      accounts.phone.launchPayload = payload;
+      await start(tester);
+      await accounts.signIn(accounts.a);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.home);
+    });
+
+    testWidgets('a tap closes no open screen', (tester) async {
+      await start(tester);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+          );
+      await tester.pumpAndSettle();
+      final id = idOf('Missed session');
+      accounts.phone
+        ..deliver(id)
+        ..tap(id);
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(tab(tester), ShellTab.planner);
+    });
   });
 
   testWidgets('a refused permission blocks nothing and is asked for once', (

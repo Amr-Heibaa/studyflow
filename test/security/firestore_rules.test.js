@@ -22,7 +22,9 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 
-const RULES_PATH = new URL('../../firestore.rules', import.meta.url);
+// Optional local-only baseline file for the PR A equivalence run.
+const RULES_PATH = process.env.STUDYFLOW_TEST_RULES_PATH
+  ?? new URL('../../firestore.rules', import.meta.url);
 
 // The approved subcollections under /users/{uid} (docs/DATABASE_DESIGN.md).
 const ALLOWED_COLLECTIONS = [
@@ -176,5 +178,55 @@ describe('deny by default', () => {
 
   it('signed-in user cannot list all users', async () => {
     await assertFails(getDocs(collection(asUser(ALICE), 'users')));
+  });
+});
+
+// SFP-39 PR A: characterize the SF-002 policy before and after splitting
+// the wildcard match. Arbitrary payloads and owner deletes intentionally
+// remain permitted here; PR B/PR C replace these assertions where hardened.
+describe('per-collection baseline equivalence', () => {
+  for (const name of ALLOWED_COLLECTIONS) {
+    it(`preserves owner CRUD and list for ${name}`, async () => {
+      const db = asUser(ALICE);
+      const parent = collection(db, `users/${ALICE}/${name}`);
+      const ref = doc(parent, 'arbitrary-doc');
+      await assertSucceeds(setDoc(ref, { arbitrary: true }));
+      await assertSucceeds(getDoc(ref));
+      await assertSucceeds(getDocs(parent));
+      await assertSucceeds(updateDoc(ref, { arbitrary: 'changed' }));
+      await assertSucceeds(deleteDoc(ref));
+    });
+
+    it(`denies signed-out and cross-owner CRUD and list for ${name}`, async () => {
+      const path = `users/${BOB}/${name}`;
+      await seed(`${path}/existing`, { sample: true });
+      for (const db of [signedOut(), asUser(ALICE)]) {
+        const parent = collection(db, path);
+        const ref = doc(parent, 'existing');
+        await assertFails(getDoc(ref));
+        await assertFails(getDocs(parent));
+        await assertFails(setDoc(doc(parent, 'new-doc'), { sample: true }));
+        await assertFails(updateDoc(ref, { sample: false }));
+        await assertFails(deleteDoc(ref));
+      }
+    });
+  }
+
+  it('denies owner reads, lists, creates, updates and deletes on unapproved paths', async () => {
+    const db = asUser(ALICE);
+    for (const path of [
+      `users/${ALICE}/unknown`,
+      `users/${ALICE}/tasks/task1/nested`,
+      'outside',
+    ]) {
+      await seed(`${path}/existing`, { sample: true });
+      const parent = collection(db, path);
+      const ref = doc(parent, 'existing');
+      await assertFails(getDoc(ref));
+      await assertFails(getDocs(parent));
+      await assertFails(setDoc(doc(parent, 'new-doc'), { sample: true }));
+      await assertFails(updateDoc(ref, { sample: false }));
+      await assertFails(deleteDoc(ref));
+    }
   });
 });

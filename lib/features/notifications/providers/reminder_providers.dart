@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/shell_destinations.dart';
 import '../../../core/services/local_notifications.dart';
 import '../../../core/utils/account_data.dart';
 import '../../../core/utils/time_zone_converter.dart';
+import '../../../models/calendar_enums.dart';
+import '../../../models/local_date.dart';
 import '../../auth/domain/account_guard.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../calendar/providers/availability_providers.dart';
@@ -36,17 +39,21 @@ final reminderPlanProvider = Provider.autoDispose<AsyncValue<ReminderPlan>>((
   final uid = ref.watch(currentUidProvider);
   if (uid == null) return const AsyncLoading();
   final now = ref.watch(calendarClockProvider).now().toUtc();
-  final today = DateTime.utc(now.year, now.month, now.day);
   final zone = ref.watch(calendarTimeZoneProvider);
   final settings = ref.watch(userSettingsProvider);
   final courses = ref.watch(coursesProvider);
   final classes = ref.watch(timetableClassesProvider);
   final tasks = ref.watch(tasksProvider);
-  // Accepted sessions lie within seven days (rolling planner horizon).
+  // Not waited for: it gives nothing while a change made offline is not sent
+  // yet. Without it an alert can only stay too long; nothing is removed.
+  final lastAcceptedAt = ref.watch(plannerStateProvider).value?.lastAcceptedAt;
+  // The planner's window, so both share one stream and know the same missed
+  // sessions: two weeks back and the seven planned days.
+  final today = LocalDate.fromDateTime(now);
   final sessions = ref.watch(
     studySessionsProvider((
-      from: today.subtract(const Duration(days: 1)),
-      to: today.add(const Duration(days: 9)),
+      from: sessionWindowFor(today.addDays(-14)).from,
+      to: sessionWindowFor(today).to,
     )),
   );
   try {
@@ -62,6 +69,7 @@ final reminderPlanProvider = Provider.autoDispose<AsyncValue<ReminderPlan>>((
           classes: classes.requireValue,
           tasks: tasks.requireValue,
           sessions: sessions.requireValue,
+          lastAcceptedAt: lastAcceptedAt,
         ),
       ),
     );
@@ -95,6 +103,34 @@ final reminderSyncProvider = Provider<void>((ref) {
   var asked = false;
   Timer? lateCheck;
 
+  // A tapped reminder, until it is known who is signed in: a tap can start
+  // the app.
+  String? tapped;
+  void openTapped() {
+    if (!ref.mounted) return;
+    final auth = ref.read(authStateProvider);
+    final payload = tapped;
+    if (payload == null || !auth.hasValue || auth.hasError) return;
+    tapped = null;
+    final uid = auth.value?.uid;
+    if (uid == null) return;
+    // Only the tab: closing the screens above it could lose the student's
+    // input. The Planner proposes the new plan itself (SF-026).
+    final tab = switch (reminderKeyOf(payload, uid: uid)?.split('/').first) {
+      Reminder.overdueKey => ShellTab.tasks,
+      final kind when kind == NotificationType.missedSession.name =>
+        ShellTab.planner,
+      _ => null,
+    };
+    if (tab != null) ref.read(shellTabProvider.notifier).select(tab);
+  }
+
+  notifications.listenToTaps((id, payload) {
+    if (id != null) scheduler.removeTapped(id).ignore();
+    tapped = payload;
+    openTapped();
+  }).ignore();
+
   // Listens to the sign-in itself: its listeners run at once, while a derived
   // provider would wait for the next frame.
   ref.listen(authStateProvider, fireImmediately: true, (before, auth) {
@@ -105,6 +141,8 @@ final reminderSyncProvider = Provider<void>((ref) {
       lateCheck?.cancel();
       lateCheck = Timer(lateDeliveryCheck, scheduler.cleanUpAgain);
     }
+    // Not at once: the tab still has to follow the new account, to Home.
+    scheduleMicrotask(openTapped);
   });
   ref.listen(reminderPlanProvider, fireImmediately: true, (_, plan) {
     // Loading or failed: keep what is scheduled.
@@ -133,6 +171,7 @@ final reminderSyncProvider = Provider<void>((ref) {
           ..invalidate(coursesOf)
           ..invalidate(timetableClassesOf)
           ..invalidate(tasksOf)
+          ..invalidate(plannerStateOf)
           ..invalidate(studySessionsOf);
       }
       // Time has passed: a new day, and reminders that are over.

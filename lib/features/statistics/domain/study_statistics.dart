@@ -4,6 +4,8 @@ import '../../planner/data/planner_profile_time.dart' show profileDayBoundary;
 import 'course_progress.dart';
 
 enum StatisticsPeriod {
+  /// The dashboard card only (D-054); S23 offers the two periods below.
+  today(1),
   last7Days(7),
   last30Days(30);
 

@@ -58,10 +58,10 @@ Goal: Academic organizer, time management, engine baseline and OCR review
 | SFP-21 (SF-017) | Implement free-time and conflict validation engine | M4 Sayed Abdo | SFP-12 (SF-008), SFP-8 (SF-004), SFP-9 (SF-005) | 5 |
 | SFP-22 (SF-018) | Implement hybrid scoring and deadline protection | M4 Sayed Abdo | SFP-21 (SF-017), SFP-7 (SF-003), SFP-9 (SF-005) | 5 |
 | SFP-23 (SF-019) | Implement initial pure Dart rolling study plan generator | M4 Sayed Abdo | SFP-21 (SF-017), SFP-22 (SF-018), SFP-9 (SF-005) | 5 |
-| SFP-24 (SF-020) | Implement English image capture and on-device OCR | M5 George Bassem | SFP-10 (SF-006), SFP-11 (SF-007), SFP-12 (SF-008) | 5 |
-| SFP-25 (SF-021) | Implement Dart single-task parsing and editable review | M5 George Bassem | SFP-24 (SF-020), SFP-16 (SF-012), SFP-7 (SF-003) | 5 |
+| SFP-24 (SF-020) | Implement English image capture and on-device OCR | M1 Amr Heiba | SFP-10 (SF-006), SFP-11 (SF-007), SFP-12 (SF-008) | 5 |
+| SFP-25 (SF-021) | Implement Dart single-task parsing and editable review | M1 Amr Heiba | SFP-24 (SF-020), SFP-16 (SF-012), SFP-7 (SF-003) | 5 |
 | SFP-26 (SF-022) | Implement timer controller and manual study log input seam | M5 George Bassem | SFP-12 (SF-008), SFP-10 (SF-006), SFP-11 (SF-007) | 3 |
-| SFP-27 (SF-023) | Build settings and theme controls | M5 George Bassem | SFP-11 (SF-007), SFP-12 (SF-008), SFP-19 (SF-015), SFP-13 (SF-009) | 3 |
+| SFP-27 (SF-023) | Build settings and theme controls | M1 Amr Heiba | SFP-11 (SF-007), SFP-12 (SF-008), SFP-19 (SF-015), SFP-13 (SF-009) | 3 |
 
 ### StudyFlow Sprint 2 - Integration & Smart Features
 **2026-12-10 → 2026-12-15** (inclusive, Africa/Cairo) · Jira Workstream: SFP-3 · 12 tasks · 52 SP
@@ -79,7 +79,7 @@ Goal: Complete smart plan, tracking, analytics, reminders and integrated flows
 | SFP-34 (SF-030) | Integrate missed-session and overdue notifications | M3 Abdelrahman Selim | SFP-33 (SF-029), SFP-30 (SF-026) | 3 |
 | SFP-35 (SF-031) | Implement course details and progress aggregation | M4 Sayed Abdo | SFP-15 (SF-011), SFP-16 (SF-012), SFP-18 (SF-014), SFP-31 (SF-027) | 3 |
 | SFP-36 (SF-032) | Implement study statistics screen and derived analytics | M2 Abdallah ELSayed | SFP-31 (SF-027), SFP-28 (SF-024), SFP-35 (SF-031) | 5 |
-| SFP-37 (SF-033) | Implement reactive student dashboard and navigation shortcuts | M5 George Bassem | SFP-17 (SF-013), SFP-20 (SF-016), SFP-29 (SF-025), SFP-35 (SF-031), SFP-36 (SF-032), SFP-13 (SF-009) | 5 |
+| SFP-37 (SF-033) | Implement reactive student dashboard and navigation shortcuts | M1 Amr Heiba | SFP-17 (SF-013), SFP-20 (SF-016), SFP-29 (SF-025), SFP-35 (SF-031), SFP-36 (SF-032), SFP-13 (SF-009) | 5 |
 | SFP-38 (SF-034) | Integrate authentication, onboarding and all module routes | M1 Amr Heiba | SFP-14 (SF-010), SFP-17 (SF-013), SFP-20 (SF-016), SFP-25 (SF-021), SFP-29 (SF-025), SFP-32 (SF-028), SFP-33 (SF-029), SFP-36 (SF-032), SFP-37 (SF-033) | 5 |
 | SFP-39 (SF-035) | Harden task/course lifecycle and Firestore validation rules | M2 Abdallah ELSayed | SFP-16 (SF-012), SFP-28 (SF-024), SFP-31 (SF-027), SFP-35 (SF-031) | 3 |
 

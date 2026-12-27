@@ -27,11 +27,33 @@ import 'timetable_screen.dart';
 /// S13 Calendar (SF-016): day list and week grid of classes, deadlines,
 /// study sessions and busy periods, placed in the student's profile time zone.
 /// It reads the existing streams only; tapping an entry opens its own screen.
-class CalendarScreen extends ConsumerWidget {
+class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  /// Time has passed: perhaps a new day, a missed session or an overdue task.
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () => setState(() => ref.invalidate(calendarWeekProvider)),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final zone = ref.watch(calendarTimeZoneProvider);
     final selectedDay =
         ref.watch(calendarViewProvider).selected ??

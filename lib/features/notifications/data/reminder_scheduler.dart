@@ -80,6 +80,9 @@ class ReminderScheduler {
   /// that was force-stopped, but still lists them.
   final _set = <int, _Content>{};
 
+  /// Shown reminders that the student tapped, until they are removed.
+  final _tapped = <int>{};
+
   Future<void> _queue = Future.value();
 
   /// Call with every change of the signed-in student; null when signed out.
@@ -202,6 +205,15 @@ class ReminderScheduler {
     return _enqueue(_prepare);
   }
 
+  /// Removes the shown reminder [id] after the student tapped it: with the
+  /// latest plan, or the first one if the tap started the app. The plan is
+  /// needed because the removal also drops an alarm with the same [id].
+  Future<void> removeTapped(int id) {
+    _tapped.add(id);
+    final plan = _plan;
+    return plan == null ? _queue : sync(plan);
+  }
+
   Future<void> _enqueue(Future<void> Function() work) {
     _step(work).ignore();
     return _queue;
@@ -249,6 +261,7 @@ class ReminderScheduler {
   /// Removes everything and checks that nothing is left.
   Future<void> _clear() async {
     _set.clear();
+    _tapped.clear();
     for (var tries = 1; ; tries++) {
       await _notifications.cancelAll();
       // One that Android was just delivering appears after the clean-up, and a
@@ -277,12 +290,23 @@ class ReminderScheduler {
         if (!reminder.fireAt.isAfter(now) || ahead++ < maxScheduledReminders)
           id: (reminder: reminder, content: _contentOf(plan.uid, reminder)),
     };
+    // A plan from before a class reminder was due does not have its next time.
+    // The app makes a new plan when the student is back in it.
+    bool isTapped(int id) {
+      final reminder = wanted[id]?.reminder;
+      return _tapped.contains(id) &&
+          (reminder == null ||
+              !reminder.isWeekly ||
+              reminder.fireAt.isAfter(now));
+    }
+
     final scheduled = await _notifications.scheduled();
     final kept = {for (final known in scheduled) known.id};
     for (final known in [...scheduled, ...await _notifications.shown()]) {
       if (!isCurrent()) return;
       final content = wanted[known.id]?.content;
       if (content == null ||
+          isTapped(known.id) ||
           known.title != content.title ||
           known.body != content.body ||
           (known.payload != null && known.payload != content.payload)) {
@@ -291,6 +315,8 @@ class ReminderScheduler {
         await _notifications.cancel(known.id);
       }
     }
+    if (!isCurrent()) return;
+    _tapped.removeWhere(isTapped);
 
     var refused = 0;
     for (final MapEntry(key: id, value: (:reminder, :content))
@@ -341,9 +367,16 @@ _Content _contentOf(String uid, Reminder reminder) => (
 );
 
 /// The account in a payload of [_contentOf]; null for anything else.
-String? _uidOf(String? payload) {
+String? _uidOf(String? payload) => _read(payload, 'uid');
+
+/// The [Reminder.key] in the payload of a notification of [uid]; null for
+/// anything else.
+String? reminderKeyOf(String payload, {required String uid}) =>
+    _uidOf(payload) == uid ? _read(payload, 'key') : null;
+
+String? _read(String? payload, String field) {
   try {
-    return (jsonDecode(payload ?? '') as Map)['uid'] as String?;
+    return (jsonDecode(payload ?? '') as Map)[field] as String?;
   } catch (_) {
     return null;
   }

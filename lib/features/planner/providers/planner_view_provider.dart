@@ -17,6 +17,7 @@ import '../../study_tracking/providers/study_tracking_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import '../data/planner_profile_time.dart';
 import '../data/planner_snapshot.dart';
+import '../domain/missed_sessions.dart';
 import '../domain/planner_input.dart';
 import '../domain/time_slot.dart';
 import 'planner_providers.dart';
@@ -68,9 +69,7 @@ class PlannerView {
   ];
 
   /// Planned but its time has passed (display only, nothing is written).
-  bool isMissed(StudySession s) =>
-      s.status == SessionStatus.missed ||
-      (s.status == SessionStatus.planned && !s.endAt.isAfter(now));
+  bool isMissed(StudySession s) => isSessionMissed(s, now);
 
   /// [sessionsOn] without missed sessions: what the day still counts.
   List<StudySession> activeSessionsOn(LocalDate date) => [
@@ -93,9 +92,11 @@ class PlannerView {
   List<StudySession> get missedSessions => [
     for (final s in sessions)
       if (isMissed(s) &&
-          s.endAt.isAfter(state.lastAcceptedAt ?? s.startAt) &&
-          tasks[s.taskId]?.status != AcademicTaskStatus.completed &&
-          (tasks[s.taskId]?.remainingMinutes ?? 0) > 0)
+          missingNeedsNewPlan(
+            s,
+            task: tasks[s.taskId],
+            lastAcceptedAt: state.lastAcceptedAt,
+          ))
         s,
   ];
 

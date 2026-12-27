@@ -1,4 +1,4 @@
-// SFP-33 (SF-029): Notification Preferences (S26) with in-memory settings and
+// SFP-33, SFP-34 (SF-029, SF-030): Notification Preferences (S26) with in-memory settings and
 // a fake phone.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,11 +75,10 @@ void main() {
     NotificationType.exam,
     NotificationType.classReminder,
     NotificationType.studySession,
+    NotificationType.missedSession,
   ];
 
-  testWidgets('shows what is stored, without missed-session alerts', (
-    tester,
-  ) async {
+  testWidgets('shows what is stored', (tester) async {
     settings.stored = settings.stored.copyWith(
       notifications: settings.stored.notifications
           .withType(NotificationType.classReminder, enabled: false)
@@ -90,7 +89,20 @@ void main() {
       expect(isOn(tester, type), type != NotificationType.classReminder);
     }
     expect(lead(tester), 2880);
-    expect(find.byType(SwitchListTile), findsNWidgets(4));
+    expect(find.byType(SwitchListTile), findsNWidgets(types.length));
+    // One switch for both alerts, so it has to name both.
+    expect(find.text('Missed session and overdue task alerts'), findsOneWidget);
+    expect(
+      find.text(
+        'About 15 minutes after a session ends without a log or a task passes '
+        'its deadline',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Quizzes and exams get no overdue alert.'),
+      findsOneWidget,
+    );
     for (final label in ['1 hour', '1 day', '2 days', '1 week']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -221,6 +233,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(isOn(tester, NotificationType.exam), isTrue);
     expect(find.textContaining('Could not save your reminders'), findsOne);
+    // On the first page of the screen, where the switches are.
+    expect(find.textContaining('Could not save').hitTestable(), findsOne);
     settings.manual = false;
     await tap(tester, 'notify-exam');
     expect(isOn(tester, NotificationType.exam), isFalse);
@@ -234,7 +248,7 @@ void main() {
     settings.readError = null;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNWidgets(4));
+    expect(find.byType(SwitchListTile), findsNWidgets(types.length));
   });
 
   group('permission', () {

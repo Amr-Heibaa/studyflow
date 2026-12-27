@@ -13,8 +13,7 @@ import '../../domain/reminders.dart';
 import '../../providers/notification_preferences_controller.dart';
 import '../../providers/reminder_providers.dart';
 
-/// S26 — Notification Preferences (SF-029), opened from Settings (S25).
-/// Missed-session and overdue alerts follow in SF-030.
+/// S26 — Notification Preferences (SF-029, SF-030), opened from Settings (S25).
 class NotificationPreferencesScreen extends ConsumerWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -51,87 +50,98 @@ class _Preferences extends ConsumerWidget {
     final shown = edit.change?.call(stored) ?? stored;
     final hint = Theme.of(context).textTheme.bodySmall;
     final supported = ref.watch(remindersSupportedProvider).value ?? true;
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
-      children: [
-        if (supported)
-          const _PermissionCard()
-        else
-          const _WarningCard(
-            key: Key('remindersUnsupported'),
-            message:
-                'Reminders need Android 8 or later, so this phone will not '
-                'show any. Everything else works as usual.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (supported)
+            const _PermissionCard()
+          else
+            const _WarningCard(
+              key: Key('remindersUnsupported'),
+              message:
+                  'Reminders need Android 8 or later, so this phone will not '
+                  'show any. Everything else works as usual.',
+            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: StudyFlowSpacing.sectionGap),
+            child: Text(
+              'Reminder times are approximate. Android can deliver a reminder '
+              'late, even after a class or study session has started.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: StudyFlowSpacing.sectionGap),
-          child: Text(
-            'Reminder times are approximate. Android can deliver a reminder '
-            'late, even after a class or study session has started.',
-            style: Theme.of(context).textTheme.bodyMedium,
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (type, title, subtitle) in const [
+                  (
+                    NotificationType.deadline,
+                    'Assignment reminders',
+                    'Before assignment and project deadlines',
+                  ),
+                  (
+                    NotificationType.exam,
+                    'Exam reminders',
+                    'Before quizzes and exams',
+                  ),
+                  (
+                    NotificationType.classReminder,
+                    'Class reminders',
+                    'About $classReminderMinutes minutes before each class',
+                  ),
+                  (
+                    NotificationType.studySession,
+                    'Study session reminders',
+                    'About $sessionReminderMinutes minutes before a planned session',
+                  ),
+                  (
+                    NotificationType.missedSession,
+                    'Missed session and overdue task alerts',
+                    'About $alertDelayMinutes minutes after a session ends '
+                        'without a log or a task passes its deadline',
+                  ),
+                ])
+                  SwitchListTile(
+                    key: Key('notify-${type.name}'),
+                    title: Text(title),
+                    subtitle: Text(subtitle),
+                    value: shown.isEnabled(type),
+                    onChanged: edit.saving
+                        ? null
+                        : (on) => controller.setEnabled(type, enabled: on),
+                  ),
+              ],
+            ),
           ),
-        ),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final (type, title, subtitle) in const [
-                (
-                  NotificationType.deadline,
-                  'Assignment reminders',
-                  'Before assignment and project deadlines',
-                ),
-                (
-                  NotificationType.exam,
-                  'Exam reminders',
-                  'Before quizzes and exams',
-                ),
-                (
-                  NotificationType.classReminder,
-                  'Class reminders',
-                  'About $classReminderMinutes minutes before each class',
-                ),
-                (
-                  NotificationType.studySession,
-                  'Study session reminders',
-                  'About $sessionReminderMinutes minutes before a planned session',
-                ),
-              ])
-                SwitchListTile(
-                  key: Key('notify-${type.name}'),
-                  title: Text(title),
-                  subtitle: Text(subtitle),
-                  value: shown.isEnabled(type),
-                  onChanged: edit.saving
-                      ? null
-                      : (on) => controller.setEnabled(type, enabled: on),
-                ),
-            ],
+          // Between the switches and the lead time, so it is seen from both.
+          if (edit.saving)
+            Semantics(liveRegion: true, child: Text('Saving…', style: hint)),
+          if (edit.failed)
+            const SaveErrorText(
+              'Could not save your reminders. Check your connection and try '
+              'again.',
+            ),
+          const SizedBox(height: StudyFlowSpacing.sectionGap),
+          MinuteChoiceGroup(
+            label: 'Deadline reminder lead time',
+            keyPrefix: 'leadChip',
+            choices: NotificationPreferences.leadMinutesChoices,
+            selected: shown.leadMinutes(NotificationType.deadline),
+            format: _leadLabel,
+            onSelected: edit.saving ? null : controller.setLeadMinutes,
           ),
-        ),
-        const SizedBox(height: StudyFlowSpacing.sectionGap),
-        MinuteChoiceGroup(
-          label: 'Deadline reminder lead time',
-          keyPrefix: 'leadChip',
-          choices: NotificationPreferences.leadMinutesChoices,
-          selected: shown.leadMinutes(NotificationType.deadline),
-          format: _leadLabel,
-          onSelected: edit.saving ? null : controller.setLeadMinutes,
-        ),
-        if (edit.saving)
-          Semantics(liveRegion: true, child: Text('Saving…', style: hint)),
-        if (edit.failed)
-          const SaveErrorText(
-            'Could not save your reminders. Check your connection and try '
-            'again.',
+          const SizedBox(height: StudyFlowSpacing.sm),
+          Text(
+            'The lead time applies to assignment and exam reminders. A deadline '
+            'closer than that gets no reminder. Quizzes and exams get no overdue '
+            'alert.',
+            style: hint,
           ),
-        const SizedBox(height: StudyFlowSpacing.sm),
-        Text(
-          'The lead time applies to assignment and exam reminders. A deadline '
-          'closer than that gets no reminder.',
-          style: hint,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

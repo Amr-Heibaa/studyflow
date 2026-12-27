@@ -1,4 +1,5 @@
-/// Pure rules for which reminders a student gets, and when (SF-029, D-049).
+/// Pure rules for which reminders and alerts a student gets, and when (SF-029,
+/// SF-030, D-049).
 ///
 /// Reads the same records as the calendar and stores nothing. No Flutter or
 /// Firebase imports.
@@ -16,6 +17,7 @@ import '../../../models/timetable_class.dart';
 import '../../../models/user_settings.dart';
 import '../../calendar/domain/calendar_events.dart';
 import '../../calendar/domain/timetable.dart';
+import '../../planner/domain/missed_sessions.dart';
 
 /// Minutes before a class starts (D-049).
 const classReminderMinutes = 15;
@@ -23,7 +25,12 @@ const classReminderMinutes = 15;
 /// Minutes before a planned study session starts (D-049).
 const sessionReminderMinutes = 10;
 
-/// One reminder of a task, class or study session.
+/// Minutes between the end of a session or a deadline and its alert (SF-030):
+/// time to log the session or complete the task first.
+const alertDelayMinutes = 15;
+
+/// One reminder of a task, class or study session, or an alert that a session
+/// was missed or a task is overdue.
 final class Reminder {
   const Reminder({
     required this.type,
@@ -33,8 +40,10 @@ final class Reminder {
     required this.title,
     required this.body,
     this.isWeekly = false,
+    this.isOverdue = false,
   });
 
+  /// The switch on S26 that turns it off.
   final NotificationType type;
 
   /// ID of the task, class or session.
@@ -51,8 +60,13 @@ final class Reminder {
   final String body;
   final bool isWeekly;
 
+  /// An overdue task. It shares the switch of missed sessions.
+  final bool isOverdue;
+
   /// Unique among one student's reminders and stable while the source exists.
-  String get key => '${type.name}/$sourceId';
+  String get key => '${isOverdue ? overdueKey : type.name}/$sourceId';
+
+  static const overdueKey = 'overdue';
 
   /// Changes exactly when the reminder has to be set at another time. A
   /// weekly one stays the same from week to week.
@@ -71,13 +85,20 @@ final class ReminderPlan {
   final List<Reminder> reminders;
 }
 
-/// The reminders of everything that is still ahead at [now], soonest first.
+/// The reminders of everything that is still ahead at [now], and the alerts of
+/// what is ahead or already missed or overdue, soonest first.
+///
+/// An alert is set in advance, so the student gets it with the app closed, and
+/// goes away when it no longer applies: the session is logged or cancelled, a
+/// new plan is accepted, the task is completed or its deadline moved.
 ///
 /// * Archived or unknown courses are left out with their tasks, classes and
 ///   sessions, as in the calendar.
 /// * Completed or deleted tasks, sessions that are not planned any more or
 ///   whose task is finished, and types switched off get no reminder.
-/// * Quizzes count as exams.
+/// * Quizzes count as exams. They get no overdue alert: it would arrive while
+///   the student is sitting in the exam.
+/// * [lastAcceptedAt] is when the student accepted the current plan.
 /// * All times shown are in [timeZoneId], never in the device's zone.
 List<Reminder> buildReminders({
   required DateTime now,
@@ -87,6 +108,7 @@ List<Reminder> buildReminders({
   required Iterable<TimetableClass> classes,
   required Iterable<AcademicTask> tasks,
   required Iterable<StudySession> sessions,
+  DateTime? lastAcceptedAt,
 }) {
   final courseById = {
     for (final course in courses)
@@ -107,13 +129,16 @@ List<Reminder> buildReminders({
     return '${isoWeekdayShortNames[date.isoWeekday]}, ${shortDateLabel(date)}';
   }
 
+  String sessionTime(StudySession session) =>
+      '${day(session.startAt)}, '
+      '${clock(session.startAt)}–${clock(session.endAt)}';
+
   final reminders = <Reminder>[];
   for (final task in openTasks.values) {
     final course = courseById[task.courseId];
-    final type = switch (task.type) {
-      AcademicTaskType.exam || AcademicTaskType.quiz => NotificationType.exam,
-      _ => NotificationType.deadline,
-    };
+    final type = _isExam(task.type)
+        ? NotificationType.exam
+        : NotificationType.deadline;
     if (course == null ||
         !preferences.isEnabled(type) ||
         !task.deadline.isAfter(now)) {
@@ -182,9 +207,55 @@ List<Reminder> buildReminders({
           ),
           timeZoneId: timeZoneId,
           title: 'Study session: ${task.title}',
+          body: '${courseLabel(course)} · ${sessionTime(session)}',
+        ),
+      );
+    }
+  }
+
+  if (preferences.isEnabled(NotificationType.missedSession)) {
+    const delay = Duration(minutes: alertDelayMinutes);
+    for (final session in sessions) {
+      final course = courseById[session.courseId];
+      final task = openTasks[session.taskId];
+      if (course == null ||
+          task == null ||
+          session.status == SessionStatus.completed ||
+          session.status == SessionStatus.cancelled ||
+          !missingNeedsNewPlan(
+            session,
+            task: task,
+            lastAcceptedAt: lastAcceptedAt,
+          )) {
+        continue;
+      }
+      reminders.add(
+        Reminder(
+          type: NotificationType.missedSession,
+          sourceId: session.id,
+          fireAt: session.endAt.toUtc().add(delay),
+          timeZoneId: timeZoneId,
+          title: 'Missed session: ${task.title}',
           body:
-              '${courseLabel(course)} · ${day(session.startAt)}, '
-              '${clock(session.startAt)}–${clock(session.endAt)}',
+              '${courseLabel(course)} · ${sessionTime(session)} · '
+              'No study time logged',
+        ),
+      );
+    }
+    for (final task in openTasks.values) {
+      final course = courseById[task.courseId];
+      if (course == null || _isExam(task.type)) continue;
+      reminders.add(
+        Reminder(
+          type: NotificationType.missedSession,
+          isOverdue: true,
+          sourceId: task.id,
+          fireAt: task.deadline.toUtc().add(delay),
+          timeZoneId: timeZoneId,
+          title: 'Overdue: ${task.title}',
+          body:
+              '${courseLabel(course)} · '
+              'Due ${day(task.deadline)}, ${clock(task.deadline)}',
         ),
       );
     }
@@ -195,6 +266,9 @@ List<Reminder> buildReminders({
     return byTime != 0 ? byTime : a.key.compareTo(b.key);
   });
 }
+
+bool _isExam(AcademicTaskType type) =>
+    type == AcademicTaskType.exam || type == AcademicTaskType.quiz;
 
 String _taskHeading(AcademicTaskType type) => switch (type) {
   AcademicTaskType.assignment => 'Assignment due',

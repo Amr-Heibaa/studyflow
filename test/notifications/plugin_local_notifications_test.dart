@@ -25,6 +25,7 @@ void main() {
   late bool listIsOld;
   late bool deleteIsIgnored;
   late bool createIsIgnored;
+  Map<String, Object?>? launch;
 
   setUpAll(TimeZoneBootstrap.initialize);
   setUp(() {
@@ -36,10 +37,13 @@ void main() {
     listIsOld = false;
     deleteIsIgnored = false;
     createIsIgnored = false;
+    launch = null;
     messenger.setMockMethodCallHandler(plugin, (call) async {
       switch (call.method) {
         case 'initialize':
           return true;
+        case 'getNotificationAppLaunchDetails':
+          return launch;
         case 'getNotificationChannels':
           return [
             if (!android7 && !listIsOld)
@@ -77,16 +81,17 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(plugin, null));
 
-  Future<void> schedule(String owner) => notifications.schedule(
-    owner: owner,
-    id: 1,
-    at: DateTime.now().add(const Duration(days: 1)),
-    timeZoneId: 'Africa/Cairo',
-    weekly: false,
-    title: 'title',
-    body: 'body',
-    payload: '',
-  );
+  Future<void> schedule(String owner, {bool weekly = false}) =>
+      notifications.schedule(
+        owner: owner,
+        id: 1,
+        at: DateTime.now().add(const Duration(days: 1)),
+        timeZoneId: 'Africa/Cairo',
+        weekly: weekly,
+        title: 'title',
+        body: 'body',
+        payload: '',
+      );
 
   test('only the channel of the current owner exists', () async {
     expect(await notifications.allowOnly('a'), isTrue);
@@ -107,6 +112,66 @@ void main() {
       android['channelAction'],
       AndroidNotificationChannelAction.update.index,
     );
+  });
+
+  test('Android removes none by itself after a tap, so a tap on a closed '
+      'group of them removes none', () async {
+    await notifications.allowOnly('a');
+    for (final weekly in [false, true]) {
+      scheduled.clear();
+      await schedule('a', weekly: weekly);
+      final details = (scheduled.single.arguments as Map)['platformSpecifics'];
+      expect((details as Map)['autoCancel'], isFalse);
+    }
+  });
+
+  group('a tap', () {
+    Map<String, Object?> response(String? payload) => {
+      'notificationId': 7,
+      'actionId': null,
+      'input': null,
+      'payload': payload,
+      'notificationResponseType':
+          NotificationResponseType.selectedNotification.index,
+    };
+    Future<void> tap(String? payload) => messenger.handlePlatformMessage(
+      plugin.name,
+      plugin.codec.encodeMethodCall(
+        MethodCall('didReceiveNotificationResponse', response(payload)),
+      ),
+      (_) {},
+    );
+
+    test('while the app runs is reported', () async {
+      final taps = <(int?, String)>[];
+      await notifications.listenToTaps(
+        (id, payload) => taps.add((id, payload)),
+      );
+      expect(taps, isEmpty);
+      await tap('one');
+      await tap(null);
+      await tap('two');
+      expect(taps, [(7, 'one'), (7, 'two')]);
+    });
+
+    test('that started the app is reported', () async {
+      final taps = <(int?, String)>[];
+      launch = {
+        'notificationLaunchedApp': true,
+        'notificationResponse': response('first'),
+      };
+      await notifications.listenToTaps(
+        (id, payload) => taps.add((id, payload)),
+      );
+      expect(taps, [(7, 'first')]);
+    });
+
+    test('on the app icon is none', () async {
+      final taps = <String>[];
+      launch = {'notificationLaunchedApp': false};
+      await notifications.listenToTaps((_, payload) => taps.add(payload));
+      expect(taps, isEmpty);
+    });
   });
 
   test('scheduling for anyone but the current owner fails', () async {

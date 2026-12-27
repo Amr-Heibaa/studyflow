@@ -32,6 +32,11 @@ abstract interface class LocalNotifications {
   /// Opens this app's page in the notification settings of the phone.
   Future<void> openSettings();
 
+  /// Calls [onTap] with the ID and payload of every notification the student
+  /// taps, also of the one that started the app. It stays until [cancel]. A
+  /// later call replaces [onTap].
+  Future<void> listenToTaps(void Function(int? id, String payload) onTap);
+
   /// Lets Android show notifications of [owner] only, or of nobody (null), and
   /// removes the shown ones of others. Once this has completed it holds
   /// without the app, also for a notification that this app has lost track of,
@@ -83,6 +88,7 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
+  void Function(int? id, String payload)? _onTap;
 
   /// Set at once by [allowOnly]. Compared right before each call that adds
   /// something: calls reach Android in order, so a removal that follows wins.
@@ -98,12 +104,19 @@ final class PluginLocalNotifications implements LocalNotifications {
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_notification'),
         ),
+        onDidReceiveNotificationResponse: _tapped,
       ));
     } catch (_) {
       _ready = null;
       rethrow;
     }
     return _plugin;
+  }
+
+  void _tapped(NotificationResponse? response) {
+    if (response?.payload case final payload?) {
+      _onTap?.call(response!.id, payload);
+    }
   }
 
   Future<AndroidFlutterLocalNotificationsPlugin?> _android() async =>
@@ -123,6 +136,17 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<void> openSettings() async =>
       (await _open()).openAppNotificationSettings();
+
+  @override
+  Future<void> listenToTaps(
+    void Function(int? id, String payload) onTap,
+  ) async {
+    _onTap = onTap;
+    final launch = await (await _open()).getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _tapped(launch?.notificationResponse);
+    }
+  }
 
   @override
   Future<bool> allowOnly(String? owner) async {
@@ -229,6 +253,10 @@ final class PluginLocalNotifications implements LocalNotifications {
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.reminder,
+          // Android groups two or more, and a tap on the closed group would
+          // remove them all unread if it could remove each of them by itself.
+          // The app removes the tapped one instead: see [listenToTaps].
+          autoCancel: false,
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

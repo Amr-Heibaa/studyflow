@@ -67,6 +67,82 @@ void main() {
     expect(phone.titles, {'next'});
   });
 
+  group('removeTapped', () {
+    test('removes that one only', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(_plan('a', [_reminder('t1'), _reminder('t2')]));
+      final [first, second] = phone.alarms.keys.toList();
+      phone
+        ..deliver(first)
+        ..deliver(second);
+      await scheduler.removeTapped(first);
+      expect(phone.visible.keys, [second]);
+    });
+
+    test('waits for the plan if the tap started the app', () async {
+      final plan = _plan('a', [_reminder('t1')]);
+      await (start()..switchAccount('a')).sync(plan);
+      final id = phone.alarms.keys.single;
+      phone.deliver(id);
+      final scheduler = start(_now.add(const Duration(hours: 2)));
+      await scheduler.removeTapped(id);
+      await scheduler.switchAccount('a');
+      expect(phone.visible.keys, [id]);
+      await scheduler.sync(plan);
+      expect(phone.visible, isEmpty);
+    });
+
+    test('keeps the new alarm of a changed reminder', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(_plan('a', [_reminder('t1')]));
+      final id = phone.alarms.keys.single;
+      phone.deliver(id);
+      // The deadline moves while the student taps the old alert.
+      final synced = scheduler.sync(
+        _plan('a', [
+          _reminder('t1', after: const Duration(hours: 5), title: 'new time'),
+        ]),
+      );
+      final removed = scheduler.removeTapped(id);
+      await (synced, removed).wait;
+      expect(phone.visible, isEmpty);
+      expect(phone.alarms[id]!.at, _now.add(const Duration(hours: 5)));
+    });
+
+    test('a class reminder comes again next week', () async {
+      final clock = _MutableClock(_now);
+      final scheduler = ReminderScheduler(phone, clock)..switchAccount('a');
+      await scheduler.sync(_plan('a', [_reminder('c1', weekly: true)]));
+      final id = phone.alarms.keys.single;
+      phone.deliver(id);
+      clock.time = _now.add(const Duration(hours: 1, minutes: 1));
+      // This plan does not know next week's time: removing it now would leave
+      // the student without that one.
+      await scheduler.removeTapped(id);
+      expect(phone.visible.keys, [id]);
+      expect(phone.alarms.keys, [id]);
+      const nextWeek = Duration(days: 7, hours: 1);
+      await scheduler.sync(
+        _plan('a', [_reminder('c1', weekly: true, after: nextWeek)]),
+      );
+      expect(phone.visible, isEmpty);
+      expect(phone.alarms[id]!.at, _now.add(nextWeek));
+    });
+
+    test('does not remove what is shown later under the same ID', () async {
+      final scheduler = start()..switchAccount('a');
+      await scheduler.sync(_plan('a', [_reminder('t1')]));
+      final id = phone.alarms.keys.single;
+      phone.deliver(id);
+      await scheduler.removeTapped(id);
+      final again = _plan('a', [_reminder('t1', title: 'again')]);
+      await scheduler.sync(again);
+      phone.deliver(id);
+      await scheduler.sync(again);
+      expect(phone.visible.keys, [id]);
+    });
+  });
+
   test('a changed time replaces the reminder under the same ID', () async {
     final scheduler = start()..switchAccount('a');
     await scheduler.sync(_plan('a', [_reminder('t1')]));
@@ -841,4 +917,13 @@ void main() {
       expect(ids.keys.toSet(), {0x7fffffff, 0, 1});
     });
   });
+}
+
+class _MutableClock implements Clock {
+  _MutableClock(this.time);
+
+  DateTime time;
+
+  @override
+  DateTime now() => time;
 }

@@ -35,6 +35,9 @@ import 'package:studyflow/features/scanner/providers/task_review_providers.dart'
 import 'package:studyflow/features/tasks/domain/task_form_input.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'package:studyflow/features/statistics/domain/study_statistics.dart';
+import 'package:studyflow/features/statistics/providers/statistics_providers.dart';
+
 import 'account_fixtures.dart';
 
 /// A provider under test and how to tell whose value it holds.
@@ -102,6 +105,13 @@ final _direct = <String, _Case>{
 };
 
 final _derived = <String, _Case>{
+  'studyStatisticsProvider': (
+    provider: studyStatisticsProvider((
+      period: StatisticsPeriod.last7Days,
+      courseId: null,
+    )),
+    owner: (v) => (v! as StudyStatistics).studiedMinutes == 30 ? 'A' : 'B',
+  ),
   'visibleClassesProvider': (
     provider: visibleClassesProvider,
     owner: (v) => _byText((v! as List<TimetableClass>).single.location!),
@@ -174,7 +184,10 @@ String _taskOwner(Object? v) =>
 
 ProviderContainer _container(TwoAccounts accounts) {
   final container = ProviderContainer(
-    overrides: accounts.overrides,
+    overrides: [
+      ...accounts.overrides,
+      statisticsClockProvider.overrideWithValue(FixedClock(isolationNow)),
+    ],
     // Two fast automatic retries, then a final error.
     retry: (count, error) =>
         error is Exception && error is! ProviderException && count < 2
@@ -272,6 +285,11 @@ void main() {
 
           accounts.b.deliver();
           await _settle();
+          // The statistics session read starts after its profile resolves.
+          if (name == 'studyStatisticsProvider') {
+            accounts.b.deliver();
+            await _settle();
+          }
           expect(holds(), 'B', reason: 'B loaded');
           expect(seen, everyElement('B'), reason: 'no A value was notified');
         });
@@ -290,6 +308,11 @@ void main() {
 
           accounts.b.deliver();
           await _settle();
+          // The statistics session read starts after its profile resolves.
+          if (name == 'studyStatisticsProvider') {
+            accounts.b.deliver();
+            await _settle();
+          }
           expect(holds(), 'B', reason: 'B recovered');
         });
       }
@@ -354,7 +377,10 @@ void main() {
       final accounts = TwoAccounts(signedIn: accountA);
       accounts.a.mode = ReadMode.failing;
       final container = ProviderContainer(
-        overrides: accounts.overrides,
+        overrides: [
+          ...accounts.overrides,
+          statisticsClockProvider.overrideWithValue(FixedClock(isolationNow)),
+        ],
         retry: (_, _) => const Duration(minutes: 1),
       );
       addTearDown(container.dispose);

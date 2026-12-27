@@ -31,3 +31,11 @@ times on real Firestore, that Android refuses a due reminder of an account that 
 not signed in, then waits for Android to deliver a reminder and checks
 logout, an account switch and a disabled account. It needs the same emulators and about 4 minutes.
 Allow notifications when Android asks, or use the `adb` command at the top of the file.
+
+SFP-36: `flutter test integration_test/statistics_emulator_test.dart` uses the
+same local Auth/Firestore emulators. It renders S23 using real repositories,
+checks persisted session/log totals, historical log attribution, reactive log
+updates, repository idempotency, attribution after a task moves between courses,
+and A/B/A account switching. Study logs are recorded through the actual
+atomic study-log repository, not direct document writes. Never use cloud accounts. See the
+statistics feature README for the SFP-37 public provider contract.

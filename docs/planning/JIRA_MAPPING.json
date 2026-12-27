@@ -23,7 +23,7 @@
   },
   "roles": {
     "M1": {
-      "scope": "Team lead · scaffold, app shell/theme, auth, integration, release, code review & merges",
+      "scope": "Team lead · scaffold, app shell/theme, auth, OCR scanner and parser, settings, dashboard, integration, release, code review & merges",
       "label": "m1-core-auth",
       "assignee": "Amr Heiba",
       "shortName": "Amr Heiba",
@@ -52,7 +52,7 @@
       "github": null
     },
     "M5": {
-      "scope": "OCR scanner, focus timer & study logging, settings, dashboard, Android QA",
+      "scope": "OCR feasibility, focus timer & study logging, Android QA",
       "label": "m5-ocr-tracking",
       "assignee": "George George Bassem Maurice Mikhael",
       "shortName": "George Bassem",
@@ -460,7 +460,7 @@
       "jiraKey": "SFP-24",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-24",
       "sprint": "S1",
-      "owner": "M5",
+      "owner": "M1",
       "blockedBy": [
         "SF-006",
         "SF-007",
@@ -472,15 +472,19 @@
         "SFP-11",
         "SFP-12"
       ],
-      "assignee": "George George Bassem Maurice Mikhael",
+      "assignee": "Amr Heiba",
       "plannedRole": "M5",
-      "reassigned": false
+      "reassigned": true,
+      "ownershipHistory": [
+        { "owner": "M5", "assignee": "George George Bassem Maurice Mikhael", "from": "2026-12-01" },
+        { "owner": "M1", "assignee": "Amr Heiba", "from": "2026-12-24" }
+      ]
     },
     "SF-021": {
       "jiraKey": "SFP-25",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-25",
       "sprint": "S1",
-      "owner": "M5",
+      "owner": "M1",
       "blockedBy": [
         "SF-020",
         "SF-012",
@@ -492,9 +496,13 @@
         "SFP-16",
         "SFP-7"
       ],
-      "assignee": "George George Bassem Maurice Mikhael",
+      "assignee": "Amr Heiba",
       "plannedRole": "M5",
-      "reassigned": false
+      "reassigned": true,
+      "ownershipHistory": [
+        { "owner": "M5", "assignee": "George George Bassem Maurice Mikhael", "from": "2026-12-01" },
+        { "owner": "M1", "assignee": "Amr Heiba", "from": "2026-12-24" }
+      ]
     },
     "SF-022": {
       "jiraKey": "SFP-26",
@@ -520,7 +528,7 @@
       "jiraKey": "SFP-27",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-27",
       "sprint": "S1",
-      "owner": "M5",
+      "owner": "M1",
       "blockedBy": [
         "SF-007",
         "SF-008",
@@ -534,9 +542,13 @@
         "SFP-19",
         "SFP-13"
       ],
-      "assignee": "George George Bassem Maurice Mikhael",
+      "assignee": "Amr Heiba",
       "plannedRole": "M1",
-      "reassigned": true
+      "reassigned": true,
+      "ownershipHistory": [
+        { "owner": "M5", "assignee": "George George Bassem Maurice Mikhael", "from": "2026-12-01" },
+        { "owner": "M1", "assignee": "Amr Heiba", "from": "2026-12-24" }
+      ]
     },
     "SF-024": {
       "jiraKey": "SFP-28",
@@ -738,7 +750,7 @@
       "jiraKey": "SFP-37",
       "url": "https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-37",
       "sprint": "S2",
-      "owner": "M5",
+      "owner": "M1",
       "blockedBy": [
         "SF-013",
         "SF-016",
@@ -756,9 +768,13 @@
         "SFP-36",
         "SFP-13"
       ],
-      "assignee": "George George Bassem Maurice Mikhael",
+      "assignee": "Amr Heiba",
       "plannedRole": "M1",
-      "reassigned": true
+      "reassigned": true,
+      "ownershipHistory": [
+        { "owner": "M5", "assignee": "George George Bassem Maurice Mikhael", "from": "2026-12-01" },
+        { "owner": "M1", "assignee": "Amr Heiba", "from": "2026-12-24" }
+      ]
     },
     "SF-034": {
       "jiraKey": "SFP-38",
@@ -971,5 +987,5 @@
       "M5": "m5-ocr-tracking"
     }
   },
-  "ownershipNote": "tasks[].owner/assignee = current owner (matches Jira assignee, set 2026-12-01). tasks[].plannedRole = role in the original backlog snapshot and in the Jira description 'Role' line, which is kept unchanged by decision."
+  "ownershipNote": "tasks[].owner/assignee = current owner (matches Jira assignee; set 2026-12-01, SF-020, SF-021, SF-023 and SF-033 moved from M5 to M1 on 2026-12-24). tasks[].reassigned = true when the task has had an owner other than plannedRole at any time, even if it later returned to that role. tasks[].ownershipHistory = Jira assignee changes, listed only where the owner changed after 2026-12-01. tasks[].plannedRole = role in the original backlog snapshot and in the Jira description 'Role' line, which is kept unchanged by decision."
 }

@@ -5,6 +5,7 @@ import 'package:studyflow/app/app_shell.dart';
 import 'package:studyflow/app/auth_gate.dart';
 import 'package:studyflow/app/shell_destinations.dart';
 import 'package:studyflow/app/studyflow_app.dart';
+import 'package:studyflow/core/services/local_notifications.dart';
 import 'package:studyflow/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
@@ -16,6 +17,7 @@ import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart'
 
 import '../auth/fake_auth_repository.dart';
 
+import '../notifications/fake_local_notifications.dart';
 import 'test_harness.dart';
 
 const _labels = ['Home', 'Courses', 'Tasks', 'Calendar', 'Planner'];
@@ -41,6 +43,9 @@ void main() {
           overrides: [
             authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
             authStatusProvider.overrideWithValue(AuthStatus.unknown),
+            localNotificationsProvider.overrideWithValue(
+              FakeLocalNotifications(),
+            ),
           ],
           child: const StudyFlowApp(),
         ),

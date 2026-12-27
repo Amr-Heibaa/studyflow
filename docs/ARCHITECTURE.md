@@ -61,7 +61,7 @@ What the next tasks need:
 | SFP-29 (SF-025) planner screens | Read `plannerAvailabilityInputProvider` as an `AsyncValue` (no `.future`). An unaccepted proposal is student data: keep it in a controller that watches `currentUidProvider`. Retry the source families |
 | SFP-30 (SF-026) replanning | A replan started for A must read and write through A's repositories only and drop its result after a switch |
 | SFP-31 (SF-027) study logs | Key log streams by repository. `StudyLogController` and `FocusTimerController` already bind a save to one account; keep that when the transaction repository replaces the in-memory one. Implemented by SF-027: `studyLogsOf(repository)` backs `studyLogsProvider` (in `test/account_isolation/`); both controllers read `studyLogRepositoryProvider` before their first `await` and drop late results |
-| SFP-33 (SF-029) notifications | Scheduled reminders live outside Riverpod: cancel them at sign-out |
+| SFP-33 (SF-029) notifications | **Done.** Scheduled reminders live outside Riverpod. `reminderSyncProvider` (watched by `StudyFlowApp`) passes each account change and the current `reminderPlanProvider` to `ReminderScheduler`, which removes everything of the previous account first (D-049). Whatever keeps student data outside the app adds an `AccountGuard` to `accountGuardsProvider`: `AuthController` waits for it, at most 10 seconds, before every logout, login and registration, and changes nothing if it fails. A guard also removes what the signed-in account left, and puts it back if the change fails. Never call `AuthRepository` directly for these. Add new kinds of reminders to `buildReminders`; never call the plugin directly |
 | SFP-36, SFP-37 (SF-032, SF-033) statistics, dashboard | Derive with `combineAccountData`. Course progress and study time come from `CourseProgress.of` (D-050, `lib/features/statistics/README.md`) |
 | SFP-38 (SF-034) route integration | Keep routes inside the keyed `MaterialApp`. No `GlobalKey<NavigatorState>`, overlay or router that outlives it; one that does must be reset per uid |
 
@@ -119,7 +119,9 @@ Providers: auth state, profile, courses, tasks, classes, availability, settings,
 
 ## Dependencies
 In `pubspec.yaml` (foundation baseline): `flutter_riverpod ^3.0.0`, `material_ui ^1.11.1` (Material widgets; Flutter 3.47+ no longer ships them in `package:flutter/material.dart`), `firebase_core ^5.2.0`, `firebase_auth ^7.1.0`, `cloud_firestore ^7.2.0` (D-018), `google_mlkit_text_recognition ^1.0.3`, `image_picker ^1.2.4` (D-033); dev: `flutter_lints ^6.0.0`, `integration_test` (SDK, D-033).
-Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `flutter_local_notifications`, `flutter_timezone` (SF-029), `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
+
+SFP-33 adds `flutter_local_notifications 22.3.3` (exact version) and `desugar_jdk_libs` 2.1.4 under D-049; `minSdk` and `compileSdk` are unchanged.
 
 SFP-17 adds `timezone ^0.11.2` under D-037. The IANA database is initialized
 once in `main.dart`; `lib/core/utils/time_zone_converter.dart` is the shared

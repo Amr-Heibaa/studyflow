@@ -105,6 +105,15 @@ String formatClock(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:'
     '${(minute % 60).toString().padLeft(2, '0')}';
 
+const _monthShortNames = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "Dec 7".
+String shortDateLabel(LocalDate date) =>
+    '${_monthShortNames[date.month - 1]} ${date.day}';
+
 /// Orders entries by start time, then classes, sessions, busy periods and
 /// deadlines, then by source ID so the order never changes between rebuilds.
 int compareCalendarEvents(CalendarEvent a, CalendarEvent b) {

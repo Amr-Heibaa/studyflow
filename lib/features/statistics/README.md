@@ -37,7 +37,17 @@ CourseProgress.of(String courseId,
 
 - **Inputs:** pass the whole lists of `tasksProvider` and `studyLogsProvider`;
   it filters by course and ignores deleted tasks. For a period, pass only the
-  logs of that period. Each log is one document, so each counts once.
+  logs of that period.
+- **Unique-log invariant:** `CourseProgress.of` does not deduplicate logs. The
+  study-log repository guarantees one persisted document per log ID through
+  deterministic session IDs, stable standalone IDs and an idempotent atomic
+  transaction. Pass the provider's logs through without a second deduplication
+  step; period/course filtering is allowed, but no second aggregation formula.
+- **Historical attribution:** `StudyLog.courseId` is the course at recording
+  time. Moving a task to another course never rewrites old logs; new logs use
+  its current course. Task completion and workload follow the current task
+  course, while studied minutes follow each log's persisted course ID, even
+  after the task has moved or been deleted.
 - **Many courses:** call it once per course. Take courses from
   `taskCoursesProvider` to include archived ones, or `coursesProvider` for
   active ones only.
@@ -60,3 +70,43 @@ CourseProgress.of(String courseId,
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 
 Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.
+
+## S23 and Dashboard handoff (SFP-36, M1 approved 2026-12-27)
+
+M1 allocated D-052 to SFP-36; see the approved metric definitions in
+`docs/DECISIONS.md`.
+D-049 is reserved for notifications; D-050 and D-051 are already recorded
+by SFP-35 and SFP-30 respectively in PR #46.
+
+- `studyStatisticsProvider((period: StatisticsPeriod.last7Days, courseId: null))`
+  returns `AsyncValue<StudyStatistics>`. `null` course means all courses,
+  including archived courses. Pass a course ID for a single-course scope.
+  No `.future`, extra repository, or persisted aggregate is introduced.
+- `completion`, `overdueRate`: current non-deleted tasks, independent of the
+  activity window. Completed status counts; overdue follows D-025 (strictly
+  after deadline and not completed/deleted). Overall rate is weighted by total
+  eligible tasks via `CourseProgress.of`, not an average of course percentages.
+- `studiedMinutes`, `dailyMinutes`, `byCourse`: unique persisted study logs
+  attributed by profile-local studiedAt date and persisted courseId, including
+  logs linked to moved or deleted tasks, without deduplication in analytics.
+  `byCourse` uses `CourseProgress.of` with the
+  current task scope and activity-window logs. Never infer actual minutes
+  from task estimates, remaining work or planned duration.
+- `plannedSessions`, `completedSessions`, `sessionCompletion`: persisted
+  accepted non-cancelled sessions with startAt in the window; missed and future
+  accepted sessions today count in the denominator. No proposals; pin and
+  conflict state do not exclude sessions. Crossing midnight counts once.
+- Rates with zero denominators are null, not zero. `isEmpty` means no eligible
+  tasks, study minutes or accepted sessions in scope. Last 7 Days (default)
+  and Last 30 Days use inclusive local midnight start and exclusive tomorrow
+  boundary with D-035/D-037; DST days are not assumed to be 24 hours.
+- D-044: derived provider combines current-account facades; retry calls
+  `retryStudyStatistics(ref)` to invalidate the owner-keyed source families.
+  `statisticsNowProvider` shares one event-driven clock while observed: it
+  schedules the next profile-local midnight or the next eligible task
+  deadline (strictly after the deadline under D-025), and reschedules on
+  task, profile-zone or account changes. No per-second polling. On application
+  resume invalidate it (S23 already does so).
+- SFP-37: reuse this exact provider for shared metrics and do not implement
+  a second formula. SFP-38 owns route integration; use `StatisticsScreen()`
+  inside the account-keyed MaterialApp. No navigation changes in SFP-36.

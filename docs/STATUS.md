@@ -284,6 +284,11 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **NOT VERIFIED:** a physical phone and manufacturer battery limits, battery saver, Android 7 to 14 and 16 (Android 7 only with automated tests), a real week or clock change, a delivery at the end of a 1-hour window.
 - **Known limits:** `lib/features/notifications/README.md`.
 
+## SFP-40 (SF-036) scheduling regression (2026-12-27, not merged)
+- **Result:** TC-01 to TC-18 and the extra scenarios pass. Commands and counts: `docs/TEST_RESULTS.md`.
+- **Fixed:** in a clock-change week, a plan with a session in the skipped or repeated hour could not be accepted (D-P21, needs M1 approval).
+- **Open:** SFP-39 is not finished, so the Firebase suites must run again with its final rules before SFP-40 is closed. Not run on a physical device.
+
 ## SFP-34 (SF-030) missed-session and overdue alerts (2026-12-27, M3's Windows 11 machine, not merged)
 - **Implemented (D-055, approved by M1):** an alert 15 minutes after a planned session ended without a log, and after the deadline of an open task (not exams and quizzes). Android gets them in advance, so they come with the app closed. They go when the session is logged or replaced by a new plan, or the task is completed, deleted or moved. One new switch on S26 for both. A tap opens the Planner or the Tasks tab. S13 now shows a session as missed and a task as overdue while it is open and when the app is resumed. No schema, rules, permission or dependency change.
 - **Shared code touched:** the Planner's rule for missed sessions moved, unchanged, to `lib/features/planner/domain/missed_sessions.dart`, so the alerts use the same one. `LocalNotifications` has a new method, `listenToTaps`. `MainActivity` drops an old tap when Android creates the app again. All reminders of SFP-33 are now removed by the app after a tap, not by Android (`autoCancel` off).

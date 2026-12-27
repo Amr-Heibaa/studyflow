@@ -15,7 +15,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 | `presentation/screens/availability_override_screen.dart` | Add/edit one date: Usual (+ busy times), Different times, or Not available (`[]`) |
 | `presentation/widgets/time_range_editor.dart` | Chip list + start/end dialog; overlapping ranges are merged and the student is told; end 00:00 = midnight |
 
-Open S15 with `Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudyAvailabilityScreen()))` (Planner S16, Settings S25, first-time setup S04). The planner reads the same data through `plannerAvailabilityInputProvider` (`lib/features/planner/presentation/planner_availability_input.dart`).
+Open S15 with `Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudyAvailabilityScreen()))` (from Calendar S13, Planner S16, Settings S25 and the set-up card on Home S05; first-time setup S04 has its own step). The planner reads the same data through `plannerAvailabilityInputProvider` (`lib/features/planner/presentation/planner_availability_input.dart`).
 
 ## Timetable (SF-014, SFP-18)
 | File | Role |

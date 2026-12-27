@@ -8,7 +8,8 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 
 ## S19 image capture and OCR (SFP-24)
 
-**Entry point:** Tasks → "Scan task" (`TasksScreen.onScanTask`, D-038), wired in
+**Entry points:** Tasks → "Scan task" (`TasksScreen.onScanTask`, D-038) and Home →
+"Scan task" (S05), both wired in
 `lib/app/shell_destinations.dart`. S19 is a pushed route; there is no route name.
 
 | File | Role |
@@ -85,7 +86,7 @@ S20 starts a new scan. Without the callback S19 only shows the text.
 ## S20 parsing and review (SFP-25)
 
 `openTaskScanner(context)` runs the whole flow: S19 → S20 → `TaskRepository.add`
-→ back to Tasks. Discarding a review returns to an empty S19 and saves nothing.
+→ back to the tab it was opened from (Tasks or Home). Discarding a review returns to an empty S19 and saves nothing.
 
 | File | Role |
 |---|---|

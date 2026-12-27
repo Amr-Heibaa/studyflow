@@ -28,6 +28,9 @@ class FakeAuthRepository implements AuthRepository {
   Object? logoutError;
   int logoutCalls = 0;
 
+  /// Holds [ensureAccountInitialized], as while the documents are created.
+  Completer<void>? setupGate;
+
   /// Completes login/register; tests can hold it to observe loading.
   Completer<void>? gate;
 
@@ -88,6 +91,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> ensureAccountInitialized(AuthUser user) async {
+    await setupGate?.future;
     if (failSetupTimes > 0) {
       failSetupTimes--;
       throw const AuthException(AuthErrorCode.accountSetupFailed);

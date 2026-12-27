@@ -61,13 +61,13 @@ emulators running and an Android emulator connected,
 |---|---|---|
 | S16 Study planner | `presentation/screens/planner_screen.dart` | Planner tab: seven days from today in the profile time zone, day totals, "plan is out of date" notice, Generate. Without study time (`planningSetupProvider`) it links to S15 instead of generating |
 | S17 Review | `presentation/screens/plan_review_screen.dart` | Shows `plannerProposalProvider`: counts, warnings, Changes / Current / Suggested with reasons. Only Accept saves; Reject and Back drop the proposal. After a failed accept it reads the plan again and generates a new proposal |
-| S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16 and S13. Reschedules a future session (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal. Live pin status and eligible Unpin action; unpinning never changes the accepted plan |
+| S18 Session details | `presentation/screens/session_details_screen.dart` | `SessionDetailsScreen(session:)`, opened from S16, S13 and Home (S05). Reschedules a future session whose task is still open and in the same active course (a refused move shows the repository's reason), opens S21. Moving a pinned session opens a new proposal. Live pin status and eligible Unpin action; unpinning never changes the accepted plan |
 | Comparison | `domain/plan_diff.dart` | Pure `diffPlans`: added / moved / removed / kept |
 | Automatic replanning | `providers/replanning_provider.dart` | `adaptiveReplanProvider` (SF-026) fills `plannerProposalProvider` when `PlannerView.needsReplan`; S16 keeps it running and offers "Review new plan". It waits while S17 is open. `invalidSessionsProvider` flags accepted sessions that no longer fit, with the reason |
 | Screen data | `providers/planner_view_provider.dart` | `plannerViewProvider` derives `PlannerView` from the account-keyed streams (D-044). What counts as missed is in `domain/missed_sessions.dart`, shared with the missed-session alerts (SF-030) |
 
 Reasons are part of the proposal only (`StudySession` stores none), so S18 does
-not show them. Not here: session logging (SF-028).
+not show them. S18 opens the timer (S21) and the manual log (S22) for its session (SF-028).
 
 ## Jira tasks touching this folder (key — owner — title)
 

@@ -20,6 +20,7 @@ Rules to keep:
   - **Later clean-ups** at every account change, 30 seconds after it and when the app is hidden only keep the phone tidy.
   - **One step at a time:** a clean-up that ends late still ends before the reminders that are set again, and before the next attempt.
 - **Backups:** `android/app/src/main/res/xml/` keeps the plugin's stored reminders out of Android backups, so a reinstall cannot bring back another student's.
+- **A new account:** `reminderPlanProvider` reads nothing while `accountSetupProvider` runs, because the planner state does not exist before (SFP-38). If it fails, as in a start without a connection, the stored data still sets the reminders.
 - **Loading or failed data changes nothing.** Reminders are removed only when loaded data says so.
 - **Approximate:** no exact alarms (follow-up SFP-52). Never promise a delivery time or a maximum delay. Write the day and absolute times in the text ("Mon, 09:00–10:30"), never "in 15 minutes": it can appear late, even on another day.
 - **Tests that start `StudyFlowApp`** override `localNotificationsProvider` with `FakeLocalNotifications`, or Android's permission question opens over the app. Only `notifications_emulator_test.dart` uses the real plugin.

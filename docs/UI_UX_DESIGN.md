@@ -15,29 +15,34 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S01 | Splash | app start | Auth — M1 | SF-007, SF-009 |
 | S02 | Login | S01 | Auth — M1 | SF-009 |
 | S03 | Register | S02 | Auth — M1 | SF-009 |
-| S04 | First-Time Setup (profile, courses, weekly availability, preferences; skip) | after register | Onboarding — M1 | SF-010 |
+| S04 | First-Time Setup (profile, courses, weekly availability, preferences; skip). Its steps are its own; it does not open S08 or S15 | after register, or at the next start if not finished | Onboarding — M1 | SF-010 |
 | S05 | Home dashboard | tab | Dashboard — M1 | SF-033 |
 | S06 | Courses | tab | Courses — M2 | SF-011 |
 | S07 | Course Details | S06, S09 | Courses — M4 | SF-031 |
-| S08 | Add/Edit Course | S06, S07, S04, S05 setup | Courses — M2 | SF-011 |
+| S08 | Add/Edit Course | S06, S07, S05 setup | Courses — M2 | SF-011 |
 | S09 | Archived Courses | S06 | Courses — M2 | SF-011 |
 | S10 | Tasks | tab | Tasks — M2 | SF-013 |
 | S11 | Task Details | S10, S05, S07, S13 | Tasks — M2 | SF-013 |
-| S12 | Add/Edit Task | S05, S07, S10, S20 (prefilled) | Tasks — M2 | SF-013 |
+| S12 | Add/Edit Task | S05, S07, S10, S11 (edit) | Tasks — M2 | SF-013 |
 | S13 | Calendar (daily detail + weekly) | tab | Calendar — M3 | SF-016 |
-| S14 | Add/Edit Academic Class | S07, S13, S05 setup | Calendar — M3 | SF-014 |
-| S15 | Study Availability (weekly + overrides) | S16, S25, S04, S05 setup | Calendar — M3 | SF-015 |
+| S14 | Add/Edit Academic Class | S07, S13 (also through its Timetable list), S05 setup | Calendar — M3 | SF-014 |
+| S15 | Study Availability (weekly + overrides) | S13, S16, S25, S05 setup | Calendar — M3 | SF-015 |
 | S16 | Study Planner | tab | Planner — M4 | SF-025 |
-| S17 | Proposed Plan Review (accept/reject) | S16 | Planner — M4 | SF-025 |
+| S17 | Proposed Plan Review (accept/reject) | S16, S18 (moving a pinned session) | Planner — M4 | SF-025 |
 | S18 | Study Session Details (move, unpin, start timer, log) | S16, S13, S05 | Planner — M4 / Tracking — M5 | SF-025, SF-028, SFP-50 |
 | S19 | Academic Scanner | S05 quick action, S10 | Scanner — M5 | SF-020 |
-| S20 | Extracted Task Review | S19 | Scanner — M5 | SF-021 |
+| S20 | Extracted Task Review (saves the task itself; it does not open S12) | S19 | Scanner — M5 | SF-021 |
 | S21 | Focus Timer | S18 | Tracking — M5 | SF-022, SF-028 |
 | S22 | Manual Study Log | S18, S11 | Tracking — M5 | SF-022, SF-028 |
 | S23 | Statistics | S05 | Statistics — M2 | SF-032 |
-| S24 | Profile | S05 | Profile — M1 | SF-010 |
+| S24 | Profile | S05, S10, S13, S16 (avatar) | Profile — M1 | SF-010 |
 | S25 | Settings (theme, session/break, daily limit) | S24 | Settings — M1 | SF-023 |
 | S26 | Notification Preferences | S25 | Notifications — M3 | SF-029, SF-030 |
+
+Two more screens belong to these views and have no number: the weekly Timetable list
+(from S13) and the form for one date change (from S15). One way into every
+view is checked in the running app by `test/app/route_reachability_test.dart` and
+`integration_test/app_smoke_emulator_test.dart` (SFP-38).
 
 ## Design tokens
 | Token | Value | Use |

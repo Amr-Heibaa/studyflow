@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/academic_scanner_screen.dart';
 import 'screens/extracted_task_review_screen.dart';
 
-/// Tasks → S19 → S20 → Tasks (D-038).
+/// Tasks or Home → S19 → S20 → back (D-038).
 ///
 /// Discarding S20 returns to an empty S19 for another scan; a saved task
 /// closes both and is confirmed where the scan was started.

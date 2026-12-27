@@ -321,3 +321,28 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **Known limits:** the guard covers tab switches, not pushed screens. A pushed screen takes touches while it slides in, as everywhere in the app, so a double tap on "Open session" can also press a button of S18; the review saw the focus timer open, not started, and Back closes it. If a task moves to another course after a plan was accepted, its session keeps the old course on Home, as on S16 and S18; if that course is archived, Home leaves the session out. The set-up card counts active courses and classes only, so it comes back when a student archives them all, and it stays for a student without a timetable. Its availability step uses the planner's seven days, which are read once per app process with the phone's date (existing behaviour of `calendarTodayProvider`).
 - **NOT VERIFIED:** a physical phone, TalkBack by hand, and the release APK at runtime (it uses the cloud project, D-013).
 - **Expected conflict:** the open branch `docs/SFP-37-ownership-corrections` changes the Home row of `lib/app/README.md`, which this change also rewrites. Keep the row that says **done:** `DashboardScreen`. In a trial merge its other files had no conflict.
+
+## SFP-38 (SF-034) Whole-app integration (2026-12-27, lead's Windows 11 machine, not merged)
+- **Baseline:** `develop` 6c2dbd4. All nine blockers were Done in Jira, merged and approved. No schema, rules, dependency or repository contract changed.
+- **Most of the integration was already there:** all tabs and pushed screens came with their features. This change adds the one missing way in (S11 → S22), checks the whole, and fixes what the checks found (D-056):
+
+| Found | Effect | Fix |
+|---|---|---|
+| Reminders read a new account's planner state before it existed | After registration Home said "Could not load your plan" and the Planner did not work until a retry or an app restart | Reminders wait while the account is set up |
+| Reading the profile again opened the splash | A Retry on Home, Planner or Statistics, or a short read error, closed the open screens and lost typed text | The gate keeps its answer |
+| A session could not be logged after its task moved to another course | The study time was refused for good | The log belongs to the task's course now; the timer names that course |
+| S18 offered Reschedule for sessions that can never move | The student always got an error | The button is hidden |
+| S22 had an empty course for a session of an archived course | Unclear form | Archived courses are read for session logs |
+
+- **Every view and its entry points:** `docs/INTEGRATION_HANDOFF.md`, with the start information for SFP-41 to SFP-44.
+- **Host checks** (Flutter 3.50.1): format and analyze clean; `flutter test` 1457 passed in one run (1431 on the baseline). New: `test/app/` (all 26 views from their buttons in four size and theme combinations, the gate, one Firebase set-up), two account-switch tests with waiting and failing reads, S11 → S22.
+- **Android 17 emulator with the local Auth and Firestore emulators**, each file run separately on the final app code: 21 files, 97 passed. This includes `app_smoke_emulator_test.dart` (a student's whole journey through all 26 views, a restart, A → B → A) and `notifications_emulator_test.dart`.
+- **By hand on the same emulator** (debug build, synthetic student): login; the session is restored after a force-stop and after Android ended the process; background and resume keep the tab; after a logout, Back leaves the app and a cold start shows the login with nothing of the student; Home in the dark theme with text 130%.
+- **Firestore rules** (unchanged): 37 passed. **Builds:** debug and release APKs built with JDK 21.
+- **Independent AI review** (a separate read-only agent, two rounds; it does not replace the human review): no critical or high finding. Three medium ones: reminders were not set again when the account set-up fails (caused by the first version of the fix above, fixed), a smoke test that failed on some weekdays (fixed), and the first limit below (it existed before).
+- **Known limits, all from before this change:**
+  - If a student's profile never loads, the splash stays about 38 seconds; then the tabs open, and a later read shows the splash again.
+  - A signed-in student cannot start the app without a connection: the account set-up needs the server (D-035).
+  - Back during a save hides its result on S08, S12, S14 and S22, and Back drops typed text without a question on S08, S12, S22, the date-change form and the profile edit.
+- **Flaky scanner test** ("never runs two recognitions at once", SFP-58): unchanged; it passed in the runs above.
+- **NOT VERIFIED:** a physical phone, the real camera and gallery, the Android permission dialogs, TalkBack, a real tap on a reminder, and the release APK at runtime (it uses the cloud project, D-013).

@@ -672,6 +672,25 @@ void main() {
       expect(logs.recordCalls, 0);
     });
 
+    testWidgets('SFP-38 a session of an archived course names its course', (
+      tester,
+    ) async {
+      await courses.archive('course-1');
+      await _openScreen(
+        tester,
+        overrides: overrides(),
+        screen: const ManualStudyLogScreen(
+          initialCourseId: 'course-1',
+          initialTaskId: 'task-1',
+          initialMinutes: 25,
+          sessionId: 's-1',
+        ),
+      );
+
+      expect(find.text(buildCourse().name), findsOneWidget);
+      expect(find.byKey(const Key('manualLogNoCoursesMessage')), findsNothing);
+    });
+
     testWidgets('a session manual log is locked to the session task', (
       tester,
     ) async {

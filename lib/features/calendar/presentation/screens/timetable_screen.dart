@@ -11,9 +11,8 @@ import '../../providers/timetable_providers.dart';
 import '../widgets/time_range_editor.dart';
 import 'class_form_screen.dart';
 
-/// Weekly timetable list (SF-014). A simple stand-in until the calendar
-/// (S13, SF-016) shows classes in its daily and weekly views; it opens S14
-/// to add, edit or delete a class.
+/// Weekly timetable list (SF-014). Opened from the calendar (S13);
+/// it opens S14 to add, edit or delete a class.
 class TimetableScreen extends ConsumerWidget {
   const TimetableScreen({super.key});
 

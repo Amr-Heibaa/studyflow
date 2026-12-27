@@ -14,8 +14,7 @@ import '../widgets/exhausted_estimate.dart';
 /// S21 Focus Timer (SF-022). Counts down [targetMinutes] for one task and
 /// logs the focused time only when the student explicitly finishes.
 ///
-/// Reached from S18 (planned session, SF-028) once navigation is integrated
-/// (SF-034); callers pass the task, its course and the planned length.
+/// Reached from S18 (planned session, SF-028); callers pass the task, its course and the planned length.
 /// Pops with `true` after a log was stored.
 class FocusTimerScreen extends ConsumerStatefulWidget {
   const FocusTimerScreen({

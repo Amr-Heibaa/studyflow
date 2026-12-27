@@ -38,6 +38,13 @@ final reminderPlanProvider = Provider.autoDispose<AsyncValue<ReminderPlan>>((
 ) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) return const AsyncLoading();
+  // A new account has no planner state until its setup is done. Reading it
+  // before that ends in an error that this provider would keep alive for Home
+  // and the Planner too (SFP-38).
+  // Only while it runs: after a failed setup (a start without a connection)
+  // the stored data still sets the reminders.
+  final setup = ref.watch(accountSetupProvider(uid));
+  if (setup.isLoading && !setup.hasValue) return const AsyncLoading();
   final now = ref.watch(calendarClockProvider).now().toUtc();
   final zone = ref.watch(calendarTimeZoneProvider);
   final settings = ref.watch(userSettingsProvider);

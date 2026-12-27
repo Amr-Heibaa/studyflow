@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../domain/auth_validators.dart';
-import 'log_out.dart';
 
 /// Labelled form field matching the prototype (label above the input).
 class AuthTextField extends StatelessWidget {
@@ -214,24 +213,6 @@ class AuthSubmitButton extends StatelessWidget {
               ),
             )
           : Text(label),
-    );
-  }
-}
-
-/// App-bar action that signs the student out after confirmation.
-///
-/// Hosted by the shell placeholders until the Profile/Settings screens
-/// (SF-010, SF-023) take it over.
-class SignOutButton extends StatelessWidget {
-  const SignOutButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      key: const Key('signOutButton'),
-      tooltip: 'Log out',
-      icon: const Icon(Icons.logout),
-      onPressed: () => confirmLogOut(context),
     );
   }
 }

@@ -2,6 +2,17 @@
 
 End-to-end flows on emulator/device (SF-034, SF-037, SF-038, SF-040). Use the Firebase Emulator and demo accounts only. Run: `flutter test integration_test` with a connected Android device/emulator. `ocr_smoke_test.dart` and `scanner_ocr_test.dart` use the real ML Kit recognizer and need no Firebase.
 
+Run the files one at a time: they share the device and the sign-in.
+
+SFP-38: `flutter test integration_test/app_smoke_emulator_test.dart` starts the app with its
+real `main()` and follows one student through all 26 views: registration, set-up, course,
+class, study time, task, plan, focus timer, manual log, statistics, settings, restart,
+scan, logout, a wrong password, a second student and back to the first. Only the photo picker is replaced; the text
+recognition is real. About 4 minutes, with the Auth and Firestore emulators. Allow
+notifications first (`adb` command in `notifications_emulator_test.dart`), or Android's question covers
+the app. `demo_fixtures_emulator_test.dart` checks the synthetic students in
+`support/`; how to keep one for a demo: `docs/INTEGRATION_HANDOFF.md`.
+
 SFP-28: run `flutter test integration_test/planner_repository_emulator_test.dart`
 with the local Auth/Firestore emulators started as documented in
 `docs/GETTING_STARTED.md` (JDK 21). The suite creates isolated synthetic accounts,

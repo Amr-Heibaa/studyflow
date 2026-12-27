@@ -65,9 +65,9 @@ One log per action: a timer run and an opened manual form each get **one** log
 ID that every retry reuses, and a second request while one is saving sends
 nothing (`busy`). Cancel, discard and "Keep going" never record.
 
-Not in SF-022: entry points from S18 / S11 (SF-028, SF-034), workload update
-and planner revision (SF-027), planned-session IDs (`StudyLog.idForSession`,
-SF-028). Manual logs always need a task, because `StudyLog.taskId` is
+S18 opens both screens for its session (SF-028). S11 opens S22 for its task
+("Log study time", SF-034). A session can still be logged after its task moved
+to another course; the log then belongs to the task's course. Manual logs always need a task, because `StudyLog.taskId` is
 required (the prototype's "General study" choice is not offered).
 
 ## Jira tasks touching this folder (key — owner — title)

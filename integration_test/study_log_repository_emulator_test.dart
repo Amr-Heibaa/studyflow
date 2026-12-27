@@ -258,6 +258,48 @@ void main() {
     expect(await inputRevision(s.uid), before + 1);
   });
 
+  test('SFP-38 a session is logged after its task changed course', () async {
+    final s = await student();
+    await FirebaseCourseRepository(db, clock, uid: s.uid).add(
+      Course(
+        id: 'course-2',
+        name: 'Operating Systems',
+        difficulty: CourseDifficulty.medium,
+        color: '#635BDB',
+        isArchived: false,
+        createdAt: createdAt,
+        updatedAt: createdAt,
+      ),
+    );
+    final session = userDoc(s.uid).collection('studySessions').doc('session-1');
+    await session.set({
+      'taskId': 'task-1',
+      'courseId': 'course-1',
+      'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),
+      'endAt': Timestamp.fromDate(now),
+      'plannedMinutes': 60,
+      'status': 'planned',
+      'isPinned': false,
+      'planRevision': 0,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': Timestamp.fromDate(createdAt),
+    });
+    final task = (await s.tasks.watchTasks().first).single;
+    await s.tasks.update(task.copyWith(courseId: 'course-2'));
+
+    // S18 sends the task's current course.
+    expect(
+      await s.logs.recordStudySession(
+        log(sessionId: 'session-1', courseId: 'course-2'),
+      ),
+      StudyLogWriteResult.recorded,
+    );
+    final stored = (await session.get()).data()!;
+    expect(stored['status'], 'completed');
+    expect(stored['courseId'], 'course-1', reason: 'history is kept');
+    expect((await taskData(s.uid, 'task-1'))['remainingMinutes'], 35);
+  });
+
   test('remaining never goes negative', () async {
     final s = await student(remainingMinutes: 20);
 

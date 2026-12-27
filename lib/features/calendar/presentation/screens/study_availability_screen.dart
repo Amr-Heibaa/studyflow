@@ -13,8 +13,8 @@ import '../widgets/time_range_editor.dart';
 import 'availability_override_screen.dart';
 
 /// S15 — Study Availability (SF-015): the weekly schedule and dated
-/// overrides. Opened from Calendar for now; Planner (S16), Settings (S25)
-/// and first-time setup (S04) link here when they exist.
+/// overrides. Opened from Calendar (S13), Planner (S16), Settings (S25) and the
+/// set-up card on Home (S05).
 class StudyAvailabilityScreen extends StatelessWidget {
   const StudyAvailabilityScreen({super.key});
 

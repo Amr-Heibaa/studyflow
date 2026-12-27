@@ -16,7 +16,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 | `data/firebase_auth_repository.dart` | Firebase implementation; error-code mapping |
 | `data/initial_account_documents.dart` | The three documents a new account starts with (profile, default settings, `plannerState/current` at 0). No academic data |
 | `providers/auth_providers.dart` | `authRepositoryProvider`, `authStateProvider`, `currentUidProvider` (user-scoping rule), `accountSetupProvider`, `accountGuardsProvider`, `authControllerProvider` |
-| `presentation/` | `AuthFlowScreen` (Login S02 ⇄ Register S03, swapped in place), shared auth form widgets, `SignOutButton` |
+| `presentation/` | `AuthFlowScreen` (Login S02 ⇄ Register S03, swapped in place), shared auth form widgets, `logOut`/`confirmLogOut` |
 
 Account setup is idempotent: one transaction creates only the missing documents, so it is safe to retry and runs on every sign-in (D-P13). Tests: `test/auth/` (fake: `test/auth/fake_auth_repository.dart`), emulator: `integration_test/auth_emulator_test.dart`.
 

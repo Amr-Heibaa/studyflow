@@ -270,8 +270,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
                         key: const Key('classNoCourses'),
                         icon: Icons.info_outline,
                         text:
-                            'Classes belong to a course. Add a course first '
-                            '(Courses tab or first-time setup).',
+                            'Classes belong to a course. Add a course in the '
+                            'Courses tab first.',
                         color: theme.colorScheme.secondaryContainer,
                         onColor: theme.colorScheme.onSecondaryContainer,
                       ),

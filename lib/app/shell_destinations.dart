@@ -33,15 +33,10 @@ class ShellDestination {
   final WidgetBuilder builder;
 }
 
-/// Registry of the tab root screens (SF-007 integration point).
-///
-/// **How a feature owner plugs in a tab screen** (one-line change, in the PR
-/// that delivers the screen):
-/// replace the `builder` of your tab below with your screen, e.g.
-/// `builder: (_) => const CoursesScreen()` for SF-011. Keep labels, icons and
-/// order unchanged (they follow the approved design). Secondary screens are
-/// pushed with `Navigator.of(context).push(...)` from your tab — do not add
-/// them here. Tests may override this provider with fake screens.
+/// Registry of the tab root screens (SF-007, SF-034). Labels, icons and order
+/// follow the approved design. Secondary screens are pushed with
+/// `Navigator.of(context).push(...)` from a tab; do not add them here. Tests may
+/// override this provider with fake screens.
 final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
   void select(ShellTab tab) => ref.read(shellTabProvider.notifier).select(tab);
   return [

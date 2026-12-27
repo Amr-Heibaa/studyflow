@@ -202,7 +202,9 @@ final class FirebaseStudyLogRepository implements StudyLogRepository {
       );
     }
     final session = decodeStudySession(snapshot.id, data);
-    if (session.taskId != log.taskId || session.courseId != log.courseId) {
+    // Not the course: the task may have moved to another one since the plan
+    // was accepted, and the log follows the task (SFP-38).
+    if (session.taskId != log.taskId) {
       throw const StudyLogRepositoryFailure(
         StudyLogRepositoryError.mismatchedLog,
       );

@@ -19,7 +19,7 @@ import '../../providers/planner_view_provider.dart';
 import '../widgets/planner_widgets.dart';
 import 'plan_review_screen.dart';
 
-/// S18 Study Session Details (SF-025), opened from S16 and S13. Moves a
+/// S18 Study Session Details (SF-025), opened from S16, S13 and Home. Moves a
 /// future session, opens the focus timer (S21) and the manual log (S22) for
 /// this session (SF-028). Both log with `StudyLog.idForSession`, so the
 /// session is recorded at most once and becomes completed; S18 then closes,
@@ -250,6 +250,16 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
         task != null &&
         task.status != AcademicTaskStatus.completed;
 
+    // The repository refuses to move a session whose work is no longer planned
+    // (SFP-38); the banner above says why.
+    final canMove =
+        view.canMove(session) &&
+        task != null &&
+        task.status != AcademicTaskStatus.completed &&
+        task.courseId == session.courseId &&
+        course != null &&
+        !course.isArchived;
+
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: StudyFlowSpacing.sm),
       child: Row(
@@ -342,7 +352,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
                         taskId: task.id,
                         courseId: task.courseId,
                         taskTitle: task.title,
-                        courseName: course?.name,
+                        courseName: view.courses[task.courseId]?.name,
                         targetMinutes: session.plannedMinutes,
                         remainingMinutes: task.remainingMinutes,
                         sessionId: session.id,
@@ -370,7 +380,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             ),
             const SizedBox(height: StudyFlowSpacing.sm),
           ],
-          if (view.canMove(session))
+          if (canMove)
             OutlinedButton.icon(
               key: const Key('sessionMove'),
               onPressed: isSaving ? null : () => _startMoving(view, session),

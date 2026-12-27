@@ -184,6 +184,8 @@ Future<void> _pump(
   Brightness brightness = Brightness.light,
   Clock? clock,
   FakeStudyLogRepository? logs,
+  bool isCourseArchived = false,
+  AcademicTask Function(AcademicTask task)? taskEdit,
   List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -221,17 +223,25 @@ Future<void> _pump(
         courseRepositoryProvider.overrideWithValue(
           FakeCourseRepository(
             now: () => _now,
-            seed: [buildCourse(id: 'c1')],
+            seed: [
+              buildCourse(id: 'c1').copyWith(
+                isArchived: isCourseArchived,
+                archivedAt: isCourseArchived ? _now : null,
+              ),
+              buildCourse(id: 'c2').copyWith(name: 'Other course'),
+            ],
           ),
         ),
         taskRepositoryProvider.overrideWithValue(
           FakeTaskRepository(
             now: () => _now,
             seed: [
-              buildAcademicTask(id: 't1').copyWith(
-                courseId: 'c1',
-                title: 'Lab report',
-                deadline: _now.add(const Duration(days: 10)),
+              (taskEdit ?? (task) => task)(
+                buildAcademicTask(id: 't1').copyWith(
+                  courseId: 'c1',
+                  title: 'Lab report',
+                  deadline: _now.add(const Duration(days: 10)),
+                ),
               ),
             ],
           ),
@@ -609,6 +619,23 @@ void main() {
       expect(timer.sessionId, 's1'); // SF-028: logged once, as this session
     });
 
+    testWidgets('SFP-38 the timer names the course that gets the log', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _Planner(sessions: [_session('s1')]),
+        taskEdit: (task) => task.copyWith(courseId: 'c2'),
+      );
+      await _tap(tester, 'plannerSession-s1');
+      await _tap(tester, 'sessionStartTimer');
+      final timer = tester.widget<FocusTimerScreen>(
+        find.byType(FocusTimerScreen),
+      );
+      expect(timer.courseId, 'c2');
+      expect(timer.courseName, 'Other course');
+    });
+
     testWidgets('SF-028 logs the session by hand and closes S18', (
       tester,
     ) async {
@@ -649,6 +676,40 @@ void main() {
       expect(find.byType(PlannerScreen), findsOneWidget);
       expect(find.text('Study time logged for this session.'), findsOneWidget);
     });
+
+    // SFP-38: the repository refuses all of these moves (D-041).
+    for (final (reason, isArchived, edit)
+        in <(String, bool, AcademicTask Function(AcademicTask))>[
+          (
+            'task is completed',
+            false,
+            (task) => task.copyWith(
+              status: AcademicTaskStatus.completed,
+              completedAt: _now,
+              remainingMinutes: 0,
+            ),
+          ),
+          (
+            'task moved to another course',
+            false,
+            (task) => task.copyWith(courseId: 'c2'),
+          ),
+          ('course is archived', true, (task) => task),
+        ]) {
+      testWidgets('SFP-38 Reschedule is not offered when the $reason', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _Planner(sessions: [_session('s1')]),
+          isCourseArchived: isArchived,
+          taskEdit: edit,
+        );
+        await _tap(tester, 'plannerSession-s1');
+        expect(find.byType(SessionDetailsScreen), findsOneWidget);
+        expect(find.byKey(const Key('sessionMove')), findsNothing);
+      });
+    }
 
     testWidgets('a missed session cannot be moved or started', (tester) async {
       await _pump(tester, _Planner(sessions: [_session('s1', utcHour: 6)]));

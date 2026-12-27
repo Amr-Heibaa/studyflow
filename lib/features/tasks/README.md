@@ -39,6 +39,9 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
   `remainingMinutes = 0`. An untouched repeated-hour deadline keeps its exact
   stored UTC instant; changed ambiguous/nonexistent wall times are rejected.
 
+- S11 opens the manual study log (S22) for an open task of an active course
+  (SFP-38).
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts

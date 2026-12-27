@@ -33,8 +33,14 @@ final firstTimeSetupProvider = Provider<FirstTimeSetup>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) return FirstTimeSetup.checking;
   final profile = ref.watch(studentProfileProvider);
-  if (profile.isLoading) return FirstTimeSetup.checking;
-  final value = profile.hasError ? null : profile.value;
+  // A profile that is read again keeps its answer: the splash would take away
+  // the open screens and whatever was typed in them (SFP-38). Known limit: a
+  // profile that never loaded has no answer to keep.
+  if (profile.isLoading && profile.value?.uid != uid) {
+    return FirstTimeSetup.checking;
+  }
+  final failed = profile.hasError && !profile.isLoading;
+  final value = failed ? null : profile.value;
   return value != null && value.uid == uid && !value.onboardingCompleted
       ? FirstTimeSetup.required
       : FirstTimeSetup.done;

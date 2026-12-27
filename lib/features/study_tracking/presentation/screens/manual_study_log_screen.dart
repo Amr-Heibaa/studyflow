@@ -16,9 +16,9 @@ import '../widgets/exhausted_estimate.dart';
 
 /// S22 Manual Study Log (SF-022): record time studied without the timer.
 ///
-/// Reached from S18 / S11 once navigation is integrated (SF-028, SF-034);
-/// callers may prefill the course, task and minutes. Pops with `true` after a
-/// log was stored, `false` or `null` when cancelled. Cancelling never records.
+/// Reached from S18 (SF-028) and S11 (SF-034). Callers may prefill the course,
+/// task and minutes. Pops with `true` after a log was stored, `false` or `null`
+/// when cancelled. Cancelling never records.
 class ManualStudyLogScreen extends ConsumerStatefulWidget {
   const ManualStudyLogScreen({
     super.key,
@@ -85,7 +85,11 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final courses = ref.watch(coursesProvider);
+    // A session's course is fixed, and may have been archived since (SFP-38).
+    final fixedCourse = widget.sessionId != null;
+    final courses = ref.watch(
+      fixedCourse ? taskCoursesProvider : coursesProvider,
+    );
     final tasks = ref.watch(tasksProvider);
     final saving = ref.watch(studyLogControllerProvider).isLoading;
     // Keeps the exhausted-estimate "Mark complete" save alive.
@@ -95,7 +99,7 @@ class _ManualStudyLogScreenState extends ConsumerState<ManualStudyLogScreen> {
       body: switch ((courses, tasks)) {
         (AsyncError(), _) => ErrorView(
           message: 'Could not load your courses. Please try again.',
-          onRetry: () => ref.invalidate(coursesOf),
+          onRetry: () => ref.invalidate(fixedCourse ? allCoursesOf : coursesOf),
         ),
         (_, AsyncError()) => ErrorView(
           message: 'Could not load your tasks. Please try again.',

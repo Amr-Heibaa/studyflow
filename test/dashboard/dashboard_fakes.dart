@@ -11,6 +11,8 @@ import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/data/course_repository.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
 import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
+import 'package:studyflow/features/planner/domain/plan_result.dart';
+import 'package:studyflow/features/planner/domain/planner_repository.dart';
 import 'package:studyflow/features/planner/providers/planner_providers.dart';
 import 'package:studyflow/features/profile/data/student_repository.dart';
 import 'package:studyflow/features/profile/providers/profile_providers.dart';
@@ -132,12 +134,18 @@ class DashboardData {
   late final List<Override> overridesList = [
     currentUidProvider.overrideWithValue('student-1'),
     localNotificationsProvider.overrideWithValue(FakeLocalNotifications()),
+    studentRepositoryProvider.overrideWithValue(_Students(this)),
+    ...dataOverrides,
+  ];
+
+  /// Clocks and stored data without the account itself, for tests that sign in
+  /// through the auth gate.
+  late final List<Override> dataOverrides = [
     calendarClockProvider.overrideWithValue(clock),
     plannerClockProvider.overrideWithValue(clock),
     statisticsClockProvider.overrideWithValue(clock),
     taskClockProvider.overrideWithValue(clock),
     courseClockProvider.overrideWithValue(clock),
-    studentRepositoryProvider.overrideWithValue(_Students(this)),
     settingsRepositoryProvider.overrideWithValue(_Settings(this)),
     availabilityRepositoryProvider.overrideWithValue(_Availability(this)),
     classRepositoryProvider.overrideWithValue(_Classes(this)),
@@ -252,6 +260,13 @@ class _Logs extends _ReadOnly implements StudyLogRepository {
 
 class _Planner extends _ReadOnly implements PlannerProposalRepository {
   _Planner(super.data);
+  @override
+  Future<PlanProposal> generateProposal() async => PlanProposal(
+    result: const PlanResult(),
+    basedOnInputRevision: data.planner.value.inputRevision,
+    basedOnPlanRevision: data.planner.value.planRevision,
+    generatedAt: data.clock.now(),
+  );
   @override
   Stream<PlannerState> watchPlannerState() => data.planner.watch();
   @override

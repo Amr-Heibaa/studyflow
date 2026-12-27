@@ -7,6 +7,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../models/academic_enums.dart';
 import '../../../../models/academic_task.dart';
 import '../../../../models/course.dart';
+import '../../../study_tracking/presentation/screens/manual_study_log_screen.dart';
 import '../../data/task_repository_failure.dart';
 import '../../providers/task_providers.dart';
 import '../widgets/task_labels.dart';
@@ -63,6 +64,12 @@ class TaskDetailsScreen extends ConsumerWidget {
             currentTask,
             _courseName(values, currentTask.courseId),
             saving,
+            // S22 lists only open tasks of active courses.
+            canLogTime:
+                currentTask.status != AcademicTaskStatus.completed &&
+                values.any(
+                  (c) => c.id == currentTask.courseId && !c.isArchived,
+                ),
           ),
         );
       },
@@ -74,8 +81,9 @@ class TaskDetailsScreen extends ConsumerWidget {
     WidgetRef ref,
     AcademicTask task,
     String courseName,
-    bool saving,
-  ) {
+    bool saving, {
+    bool canLogTime = false,
+  }) {
     String deadlineValue;
     try {
       final localDeadline = TimeZoneConverter.utcToLocal(
@@ -143,6 +151,24 @@ class TaskDetailsScreen extends ConsumerWidget {
               label: const Text('Mark completed'),
             ),
           const SizedBox(height: StudyFlowSpacing.sm),
+          if (canLogTime) ...[
+            OutlinedButton.icon(
+              key: const Key('logTimeButton'),
+              onPressed: saving
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<bool>(
+                        builder: (_) => ManualStudyLogScreen(
+                          initialCourseId: task.courseId,
+                          initialTaskId: task.id,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.edit_note_outlined),
+              label: const Text('Log study time'),
+            ),
+            const SizedBox(height: StudyFlowSpacing.sm),
+          ],
           OutlinedButton.icon(
             key: const Key('deleteTaskButton'),
             onPressed: saving ? null : () => _delete(context, ref, task),

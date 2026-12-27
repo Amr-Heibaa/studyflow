@@ -836,6 +836,30 @@ void main() {
       });
     }
 
+    testWidgets('what changed on another device applies at the next start or '
+        'resume', (tester) async {
+      for (final restarts in [true, false]) {
+        accounts = TwoAccounts(signedIn: accountA);
+        await start(tester);
+        accounts.phone.deliver(idOf('Overdue'));
+        // Android keeps showing it: this phone does not know yet.
+        accounts.a.taskEdit = (task) => task.copyWith(
+          status: AcademicTaskStatus.completed,
+          completedAt: isolationNow,
+        );
+        expect(onPhone(), contains('Overdue'));
+        if (restarts) {
+          await start(tester);
+        } else {
+          resume(tester);
+          accounts.a.deliver(); // Firestore connects again.
+          await tester.pumpAndSettle();
+        }
+        expect(onPhone(), isNot(contains('Overdue')), reason: '$restarts');
+        expect(onPhone(), isNot(contains('Missed session')));
+      }
+    });
+
     testWidgets('one is set until its time, not afterwards', (tester) async {
       final due = isolationNow.add(const Duration(minutes: 45));
       for (final (now, isSet) in [
@@ -950,6 +974,47 @@ void main() {
       expect(accounts.a.writes, 0);
     });
 
+    testWidgets('each of several shown together works by itself', (
+      tester,
+    ) async {
+      await start(tester);
+      final phone = accounts.phone;
+      final ids = [
+        for (final title in ['Missed session', 'Overdue', 'Lecture'])
+          idOf(title),
+      ];
+      ids.forEach(phone.deliver);
+      // A tap on the closed group of them only opens the app.
+      resume(tester);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.home);
+      expect(phone.visible.keys, unorderedEquals(ids));
+      phone.tap(ids[1]);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.tasks);
+      expect(phone.visible.keys, unorderedEquals([ids[0], ids[2]]));
+      phone.tap(ids[0]);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.planner);
+      expect(phone.visible.keys, [ids[2]]);
+      await accounts.signOut();
+      await tester.pumpAndSettle();
+      expect(onPhone(), isEmpty);
+    });
+
+    testWidgets('of two quick taps both alerts go and the last one leads', (
+      tester,
+    ) async {
+      await start(tester);
+      final phone = accounts.phone;
+      final ids = [idOf('Overdue'), idOf('Missed session')];
+      ids.forEach(phone.deliver);
+      ids.forEach(phone.tap);
+      await tester.pumpAndSettle();
+      expect(tab(tester), ShellTab.planner);
+      expect(phone.visible, isEmpty);
+    });
+
     testWidgets('a tap with the app in the background opens the tab', (
       tester,
     ) async {
@@ -979,15 +1044,19 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      final payload = accounts.phone.alarms[idOf('Missed session')]!.payload;
+      final id = idOf('Missed session');
+      final shown = accounts.phone.alarms[id]!;
       for (final (signedIn, expected) in [
         (accountA, ShellTab.planner),
         // B never follows a notification of A.
         (accountB, ShellTab.home),
       ]) {
         accounts = TwoAccounts(signedIn: signedIn);
-        accounts.phone.launchPayload = payload;
+        accounts.phone
+          ..visible[id] = shown
+          ..launchPayload = shown.payload;
         await start(tester);
+        expect(accounts.phone.visible, isEmpty);
         expect(find.byType(AppShell), findsOneWidget);
         expect(tab(tester), expected, reason: signedIn.uid);
       }

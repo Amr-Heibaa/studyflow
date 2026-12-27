@@ -125,7 +125,8 @@ final reminderSyncProvider = Provider<void>((ref) {
     if (tab != null) ref.read(shellTabProvider.notifier).select(tab);
   }
 
-  notifications.listenToTaps((payload) {
+  notifications.listenToTaps((id, payload) {
+    if (id != null) scheduler.removeTapped(id).ignore();
     tapped = payload;
     openTapped();
   }).ignore();

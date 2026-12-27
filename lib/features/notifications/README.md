@@ -30,7 +30,8 @@ Rules to keep:
 - **When they go,** also if already shown: the session is logged or cancelled, a new plan is accepted after it ended, its task has no work left; the task is completed, deleted or gets another deadline; the course is archived; the switch "Missed session and overdue task alerts" on S26 is off (`NotificationType.missedSession`, one switch for both).
 - **Missed** is decided by `lib/features/planner/domain/missed_sessions.dart`, shared with the Planner, so an alert and the Planner's "You missed a study session" never disagree. Nothing is written (D-051). **Overdue** follows D-025.
 - **Exams and quizzes** get no overdue alert: it would arrive during the exam. A missed study session for one is alerted.
-- **A tap** opens the Planner tab (missed) or the Tasks tab (overdue), also when it starts the app. It is ignored unless its student is signed in. The Planner then offers the new plan itself (SF-026); only the student accepts it. Screens that are open stay open, so no input is lost: the tab is behind them. `MainActivity` drops an old tap when Android creates the app again, so the icon does not open that tab a second time.
+- **A tap** opens the Planner tab (missed) or the Tasks tab (overdue), also when it starts the app. It is ignored unless its student is signed in. The Planner then offers the new plan itself (SF-026); only the student accepts it. Screens that are open stay open, so no input is lost: the tab is behind them. `MainActivity` drops an old tap when Android creates the app again, so the icon does not open that tab a second time. A new tap reaches the app separately and is never dropped.
+- **Several at once:** Android groups two or more notifications of the app. If it could remove each of them by itself after a tap (`autoCancel`), a tap on the closed group would remove them all unread. So `autoCancel` is off for every reminder, and the app removes the tapped one (`ReminderScheduler.removeTapped`). For a class reminder that also sets next week's again.
 - **The planner state is not waited for.** It gives nothing while a change made offline is not sent yet, and class and deadline reminders must go on without it.
 
 ### Known limits (follow-up SFP-55; timing SFP-52)
@@ -49,11 +50,13 @@ Rules to keep:
 | Failed logout | Reminders were already shown when it began | They do not come back; scheduled ones do | None; the items stay in the app |
 | Missing channel looks like Android 7 | Android has not listed any channel since the app started, and does not create the student's | S26 says that the phone gets no reminders | None needed: the next plan, or leaving and opening the app, tries again |
 | Still studying | The focus timer of a session runs more than 15 minutes past its planned end | The alert says that no study time is logged, which is true until the student finishes | Finish the timer: the alert goes |
-| Several at once | Android groups two or more StudyFlow notifications, and the student taps the closed group | Android opens the app on Home and removes the whole group | Open the group first, then tap one |
+| Closed group | Android groups two or more StudyFlow notifications, and the student taps the closed group | The app opens on Home, not on Planner or Tasks: Android makes the group and does not say what was tapped. All notifications stay | Open the group, then tap one |
+| Tapped one stays a moment | The tap has to start the app | The notification goes when the app has the student's data, not at once | None needed |
+| Another device | The student logs a session, completes a task or accepts a plan on another device while this phone's app is closed | Accepted limit (M1): Android runs no app code when it delivers, so this phone can still show the old alert | Open the app: it checks every alert at the start, on resume and whenever the student's data changes |
 | Not seen yet | A session was planned or a deadline passed before this phone had the data | No alert is made afterwards. The Planner and the calendar show it | None needed |
 | Android 7 | Always | No reminders: it has no channels to keep them to one account. S26 says so | None |
 
-Also: a change made on another device reaches this phone when the app is next opened. Until then the old reminders continue. An app version from before SFP-33 removes `leadMinutes` when it saves settings; the default then applies.
+Also: other reminders follow a change made on another device in the same way, when the app is next opened. An app version from before SFP-33 removes `leadMinutes` when it saves settings; the default then applies.
 
 ## Jira tasks touching this folder (key — owner — title)
 

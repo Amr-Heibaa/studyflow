@@ -81,16 +81,17 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(plugin, null));
 
-  Future<void> schedule(String owner) => notifications.schedule(
-    owner: owner,
-    id: 1,
-    at: DateTime.now().add(const Duration(days: 1)),
-    timeZoneId: 'Africa/Cairo',
-    weekly: false,
-    title: 'title',
-    body: 'body',
-    payload: '',
-  );
+  Future<void> schedule(String owner, {bool weekly = false}) =>
+      notifications.schedule(
+        owner: owner,
+        id: 1,
+        at: DateTime.now().add(const Duration(days: 1)),
+        timeZoneId: 'Africa/Cairo',
+        weekly: weekly,
+        title: 'title',
+        body: 'body',
+        payload: '',
+      );
 
   test('only the channel of the current owner exists', () async {
     expect(await notifications.allowOnly('a'), isTrue);
@@ -113,9 +114,20 @@ void main() {
     );
   });
 
+  test('Android removes none by itself after a tap, so a tap on a closed '
+      'group of them removes none', () async {
+    await notifications.allowOnly('a');
+    for (final weekly in [false, true]) {
+      scheduled.clear();
+      await schedule('a', weekly: weekly);
+      final details = (scheduled.single.arguments as Map)['platformSpecifics'];
+      expect((details as Map)['autoCancel'], isFalse);
+    }
+  });
+
   group('a tap', () {
     Map<String, Object?> response(String? payload) => {
-      'notificationId': 1,
+      'notificationId': 7,
       'actionId': null,
       'input': null,
       'payload': payload,
@@ -131,29 +143,33 @@ void main() {
     );
 
     test('while the app runs is reported', () async {
-      final taps = <String>[];
-      await notifications.listenToTaps(taps.add);
+      final taps = <(int?, String)>[];
+      await notifications.listenToTaps(
+        (id, payload) => taps.add((id, payload)),
+      );
       expect(taps, isEmpty);
       await tap('one');
       await tap(null);
       await tap('two');
-      expect(taps, ['one', 'two']);
+      expect(taps, [(7, 'one'), (7, 'two')]);
     });
 
     test('that started the app is reported', () async {
-      final taps = <String>[];
+      final taps = <(int?, String)>[];
       launch = {
         'notificationLaunchedApp': true,
         'notificationResponse': response('first'),
       };
-      await notifications.listenToTaps(taps.add);
-      expect(taps, ['first']);
+      await notifications.listenToTaps(
+        (id, payload) => taps.add((id, payload)),
+      );
+      expect(taps, [(7, 'first')]);
     });
 
     test('on the app icon is none', () async {
       final taps = <String>[];
       launch = {'notificationLaunchedApp': false};
-      await notifications.listenToTaps(taps.add);
+      await notifications.listenToTaps((_, payload) => taps.add(payload));
       expect(taps, isEmpty);
     });
   });

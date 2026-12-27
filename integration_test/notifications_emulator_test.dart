@@ -16,6 +16,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +90,7 @@ void main() {
   }
 
   /// A class whose reminder is due in one to two minutes, a task, a quiz and
-  /// an accepted plan. With [missed], also a session and a task whose time has
+  /// an accepted plan. With [missed], also a session and tasks whose time has
   /// passed; their alerts are due in about a minute.
   Future<({String uid, String email})> seed(
     String name, {
@@ -133,6 +134,7 @@ void main() {
       ('quiz-1', AcademicTaskType.quiz),
       if (missed) ('late-1', AcademicTaskType.project),
       if (missed) ('late-2', AcademicTaskType.exam),
+      if (missed) ('late-3', AcademicTaskType.assignment),
     ]) {
       await tasksOf(uid).add(
         AcademicTask(
@@ -389,8 +391,8 @@ void main() {
   );
 
   testWidgets(
-    'Android shows a missed session and an overdue task once; the student '
-    'accepts the new plan and completes the task',
+    'Android shows a missed session and overdue tasks once; a tap removes only '
+    'its own; the student accepts the new plan and completes a task',
     (tester) async {
       final a = await seed('Gamma', missed: true);
       final app = _App(tester, environment);
@@ -408,21 +410,29 @@ void main() {
       await app.login(a.email);
       // By key: planned sessions that are still ahead have the same title.
       final idOf = <String, int>{};
+      final payloadOf = <int, String>{};
       await app.waitUntil(() async {
         for (final n in await phone.scheduled()) {
           idOf[(jsonDecode(n.payload!) as Map)['key'] as String] = n.id;
+          payloadOf[n.id] = n.payload!;
         }
         return idOf.containsKey('missedSession/missed-1') &&
-            idOf.containsKey('overdue/late-1');
+            idOf.containsKey('overdue/late-1') &&
+            idOf.containsKey('overdue/late-3') &&
+            idOf.containsKey('classReminder/class-1');
       }, 'the alerts to be set');
       final missed = idOf['missedSession/missed-1']!;
       final overdue = idOf['overdue/late-1']!;
+      final tapped = idOf['overdue/late-3']!;
+      final lecture = idOf['classReminder/class-1']!;
       // The exam ended at the same time.
       expect(idOf, isNot(contains('overdue/late-2')));
       final before = await plan();
       await app.waitUntil(
-        () async => (await ids(phone.shown())).containsAll({missed, overdue}),
-        'Android to deliver both alerts',
+        () async =>
+            (await ids(phone.shown()))
+                .containsAll({missed, overdue, tapped, lecture}),
+        'Android to deliver the alerts and the class reminder',
         seconds: 180,
       );
       expect(
@@ -430,7 +440,7 @@ void main() {
         containsAll(['Missed session: Gamma task-1', 'Overdue: Gamma late-1']),
       );
       Future<Set<int>> alertsIn(Future<List<KnownNotification>> all) async =>
-          (await ids(all)).intersection({missed, overdue});
+          (await ids(all)).intersection({missed, overdue, tapped});
       expect(await alertsIn(phone.scheduled()), isEmpty);
 
       // A new run of the app neither repeats nor removes them.
@@ -442,7 +452,42 @@ void main() {
       );
       await app.waitUntil(() async => true, 'one more frame');
       expect(await alertsIn(phone.scheduled()), isEmpty);
+      expect(await alertsIn(phone.shown()), {missed, overdue, tapped});
+
+      // The plugin reports a tap like this. Android itself removes none.
+      Future<void> tap(int id) async {
+        final shown = await phone.shown();
+        final known = shown.singleWhere((n) => n.id == id);
+        final payload = known.payload ?? payloadOf[id];
+        ServicesBinding.instance.channelBuffers.push(
+          'dexterous.com/flutter/local_notifications',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('didReceiveNotificationResponse', {
+              'notificationId': id,
+              'payload': payload,
+              'notificationResponseType': 0,
+            }),
+          ),
+          (_) {},
+        );
+        await app.waitUntil(
+          () async => !(await ids(phone.shown())).contains(id),
+          'the tapped one to go',
+        );
+      }
+
+      int? tab() => tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .selectedIndex;
+      await tap(tapped);
+      expect(tab(), 2, reason: 'Tasks');
+      expect(await ids(phone.shown()), containsAll({missed, overdue, lecture}));
+      await tap(lecture);
       expect(await alertsIn(phone.shown()), {missed, overdue});
+      await app.waitUntil(
+        () async => (await ids(phone.scheduled())).contains(lecture),
+        "next week's class reminder",
+      );
 
       // The Planner has a proposal; the accepted plan is still the old one.
       await tester.tap(

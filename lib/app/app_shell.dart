@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,11 +13,39 @@ import 'shell_destinations.dart';
 /// tab returns to Home before the app closes. The shell is only built for a
 /// signed-in student (`AuthGate`), and is torn down on logout, so no widget
 /// state survives into another account.
-class AppShell extends ConsumerWidget {
+///
+/// Switching tabs pushes no route, so the second tap of a double tap on a
+/// shortcut would press whatever the new tab shows there, for example
+/// "Generate plan" (D-054). The page ignores touches for that short time.
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  Timer? _justSwitched;
+
+  @override
+  void dispose() {
+    _justSwitched?.cancel();
+    super.dispose();
+  }
+
+  void _ignoreSecondTap() {
+    _justSwitched?.cancel();
+    setState(() {
+      _justSwitched = Timer(
+        kDoubleTapTimeout,
+        () => setState(() => _justSwitched = null),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(shellTabProvider, (_, _) => _ignoreSecondTap());
     final destinations = ref.watch(shellDestinationsProvider);
     final current = ref.watch(shellTabProvider);
     final index = destinations
@@ -27,15 +58,18 @@ class AppShell extends ConsumerWidget {
         if (!didPop) ref.read(shellTabProvider.notifier).select(ShellTab.home);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: index,
-          children: [
-            for (final d in destinations)
-              KeyedSubtree(
-                key: ValueKey(d.tab),
-                child: Builder(builder: d.builder),
-              ),
-          ],
+        body: AbsorbPointer(
+          absorbing: _justSwitched != null,
+          child: IndexedStack(
+            index: index,
+            children: [
+              for (final d in destinations)
+                KeyedSubtree(
+                  key: ValueKey(d.tab),
+                  child: Builder(builder: d.builder),
+                ),
+            ],
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,

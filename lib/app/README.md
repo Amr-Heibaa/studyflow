@@ -4,16 +4,15 @@
 |---|---|
 | `studyflow_app.dart` | `StudyFlowApp`: `MaterialApp` with `AppTheme.light()/dark()`, `themeModeProvider` (`lib/features/settings/`, SF-023), home = `AuthGate`. `main.dart` runs `ProviderScope(child: StudyFlowApp())`. SF-002 adds Firebase init in `main.dart` only |
 | `auth_gate.dart` | `authStatusProvider` (`unknown` / `signedOut` / `needsSetup` / `signedIn`) → splash (S01), auth flow (S02–S03), first-time setup (S04, SF-010) or `AppShell`. Derived from `authStateProvider` + `accountSetupProvider` (SF-009); a failed account setup shows a retry screen. Also starts the clean-up of abandoned scan images (`scanImageCleanupProvider`, SF-020) |
-| `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home |
+| `app_shell.dart` | `NavigationBar` + `IndexedStack`; tab state is preserved; Android back on a non-Home tab returns to Home; after a tab switch the page ignores touches for 300 ms, so a double tap on a Home shortcut presses nothing on the new tab (D-054) |
 | `shell_destinations.dart` | `ShellTab` enum, `shellDestinationsProvider` (the 5 tab root screens), `shellTabProvider` (selected tab) |
-| `placeholder_tab_screen.dart` | Temporary tab screen that says which task delivers the real one |
 
 ## Plugging in your tab screen (feature owners)
 In the PR that delivers your tab's root screen, change **only** your entry's `builder` in `shell_destinations.dart`:
 
 | Tab | Task | Replace with |
 |---|---|---|
-| Home | SF-033 (M5) | dashboard screen |
+| Home | SF-033 (M1) | **done:** `DashboardScreen` (S05, `lib/features/dashboard/`); the shell gives it the callbacks that switch tabs and open the scanner |
 | Courses | SF-011 (M2) | courses screen |
 | Tasks | SF-013 (M2) | **done:** `TasksScreen` (S10); its `onScanTask` opens S19 (`AcademicScannerScreen`, SF-020) |
 | Calendar | SF-016 (M3) | **done:** `CalendarScreen` (S13, `lib/features/calendar/presentation/screens/calendar_screen.dart`) |
@@ -29,6 +28,6 @@ In the PR that delivers your tab's root screen, change **only** your entry's `bu
 - The SF-007 development preview switch is **removed**; sign in with a synthetic account on the Firebase Emulator instead.
 - **User-scoped state (SFP-48):** UI state and controllers `ref.watch(currentUidProvider)` (`shellTabProvider` does this). Stored data from a stream or future needs more, because a rebuilt provider keeps its previous value while loading and after an error: use `watchAccountData` (`lib/core/utils/account_data.dart`, see `docs/ARCHITECTURE.md`).
 - `StudyFlowApp` keys `MaterialApp` by the uid, so every account gets a new navigator: pushed screens, dialogs and typed input never outlive their session. A `GlobalKey`, overlay or static variable outside `MaterialApp` would escape this; do not keep student data there.
-- Log out lives on Profile (S24) and Settings (S25). Placeholder and Calendar app bars show `ProfileButton` (`lib/features/profile/presentation/widgets/profile_button.dart`, initials avatar → `ProfileScreen`). Tests that pump the whole app get an in-memory profile per account from `pumpStudyFlowApp` (`setupCompleted`, `profiles`).
+- Log out lives on Profile (S24) and Settings (S25). Home, Tasks, Calendar and Planner show `ProfileButton` (`lib/features/profile/presentation/widgets/profile_button.dart`, initials avatar → `ProfileScreen`). Tests that pump the whole app get an in-memory profile per account from `pumpStudyFlowApp` (`setupCompleted`, `profiles`).
 - Widget tests use `FakeAuthRepository` (`test/auth/fake_auth_repository.dart`; `pumpStudyFlowApp(tester, auth: ...)`) or override the status:
   `ProviderScope(overrides: [authStatusProvider.overrideWithValue(AuthStatus.signedIn)], child: const StudyFlowApp())`.

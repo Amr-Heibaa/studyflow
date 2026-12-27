@@ -11,6 +11,8 @@ import 'package:studyflow/features/auth/domain/auth_user.dart';
 import 'package:studyflow/features/auth/presentation/screens/auth_flow_screen.dart';
 import 'package:studyflow/features/auth/providers/auth_providers.dart';
 import 'package:studyflow/features/courses/presentation/screens/courses_screen.dart';
+import 'package:studyflow/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:studyflow/features/scanner/presentation/screens/academic_scanner_screen.dart';
 import 'package:studyflow/features/planner/presentation/screens/planner_screen.dart';
 import 'package:studyflow/features/settings/providers/theme_providers.dart';
 import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart';
@@ -93,15 +95,45 @@ void main() {
         } else if (label == 'Planner') {
           expect(find.byType(PlannerScreen), findsOneWidget);
         } else {
-          expect(
-            find.text('$label is not implemented yet'),
-            findsOneWidget,
-            reason: '$label tab',
-          );
+          expect(find.byType(DashboardScreen), findsOneWidget);
         }
         final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
         expect(bar.selectedIndex, _labels.indexOf(label));
       }
+    });
+
+    testWidgets('Home shortcuts open their tabs, and Back returns to Home', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 4200);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      await pumpStudyFlowApp(tester, overrides: signedIn);
+
+      for (final (shortcut, tab) in [
+        ('dashboardPlan', 'Planner'),
+        ('dashboardClassesLink', 'Calendar'),
+        ('dashboardUpcomingLink', 'Tasks'),
+      ]) {
+        await tester.tap(find.byKey(Key(shortcut)));
+        await tester.pumpAndSettle();
+        NavigationBar bar() =>
+            tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(bar().selectedIndex, _labels.indexOf(tab), reason: shortcut);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(bar().selectedIndex, 0);
+      }
+
+      // A double tap opens one scanner.
+      final scan = tester.getCenter(find.byKey(const Key('dashboardScan')));
+      await tester.tapAt(scan);
+      await tester.tapAt(scan);
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(AcademicScannerScreen, skipOffstage: false),
+        findsOneWidget,
+      );
     });
 
     testWidgets('keeps each tab state while switching (IndexedStack)', (

@@ -18,6 +18,8 @@ import 'package:studyflow/features/calendar/providers/calendar_providers.dart';
 import 'package:studyflow/features/calendar/providers/timetable_providers.dart';
 import 'package:studyflow/features/courses/providers/course_details_provider.dart';
 import 'package:studyflow/features/courses/providers/course_providers.dart';
+import 'package:studyflow/features/dashboard/domain/dashboard.dart';
+import 'package:studyflow/features/dashboard/providers/dashboard_providers.dart';
 import 'package:studyflow/features/notifications/domain/reminders.dart';
 import 'package:studyflow/features/notifications/providers/notification_preferences_controller.dart';
 import 'package:studyflow/features/notifications/providers/reminder_providers.dart';
@@ -108,6 +110,50 @@ final _direct = <String, _Case>{
 };
 
 final _derived = <String, _Case>{
+  'studyStatisticsProvider (today)': (
+    provider: studyStatisticsProvider((
+      period: StatisticsPeriod.today,
+      courseId: null,
+    )),
+    owner: (v) => (v! as StudyStatistics).studiedMinutes == 30 ? 'A' : 'B',
+  ),
+  'dashboardHeaderProvider': (
+    provider: dashboardHeaderProvider,
+    owner: (v) => (v! as DashboardHeader).firstName == 'Amina' ? 'A' : 'B',
+  ),
+  'dashboardClassesProvider': (
+    provider: dashboardClassesProvider,
+    owner: (v) {
+      final item = (v! as DashboardClasses).today.single;
+      return {
+        item.course.name[0],
+        item.timetableClass.id.split('-').last,
+      }.join('+');
+    },
+  ),
+  'dashboardDeadlinesProvider': (
+    provider: dashboardDeadlinesProvider,
+    owner: (v) {
+      final d = v! as DashboardDeadlines;
+      final item = [...d.overdue, ...d.upcoming].single;
+      return {item.course.name[0], item.task.id.split('-').last}.join('+');
+    },
+  ),
+  'dashboardPlanProvider': (
+    provider: dashboardPlanProvider,
+    owner: (v) {
+      final next = (v! as DashboardPlan).next!;
+      return {
+        next.session.id.split('-').last,
+        next.task.id.split('-').last,
+        next.course.name[0],
+      }.join('+');
+    },
+  ),
+  'dashboardSetupProvider': (
+    provider: dashboardSetupProvider,
+    owner: (v) => (v! as DashboardSetup).hasStudyTime ? 'A' : 'B',
+  ),
   'studyStatisticsProvider': (
     provider: studyStatisticsProvider((
       period: StatisticsPeriod.last7Days,
@@ -243,6 +289,10 @@ void main() {
 
       Future<void> start({required bool listened}) async {
         accounts = TwoAccounts(signedIn: accountA);
+        if (name == 'dashboardClassesProvider') {
+          // Both have a class today, so today's list names its owner.
+          accounts.a.classDay = accounts.b.classDay = isolationNow.weekday;
+        }
         container = _container(accounts);
         seen = [];
         if (listened) {
@@ -300,7 +350,7 @@ void main() {
           accounts.b.deliver();
           await _settle();
           // The statistics session read starts after its profile resolves.
-          if (name == 'studyStatisticsProvider') {
+          if (name.startsWith('studyStatisticsProvider')) {
             accounts.b.deliver();
             await _settle();
           }
@@ -323,7 +373,7 @@ void main() {
           accounts.b.deliver();
           await _settle();
           // The statistics session read starts after its profile resolves.
-          if (name == 'studyStatisticsProvider') {
+          if (name.startsWith('studyStatisticsProvider')) {
             accounts.b.deliver();
             await _settle();
           }

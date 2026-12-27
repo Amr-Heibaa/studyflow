@@ -39,6 +39,8 @@ Weekly only (D-P15): the prototype's one-off classes are not built. The planner 
 
 SF-024 connects accepted sessions through the shared planner facade. Retry invalidates `studySessionsOf` as well as the existing account-keyed calendar families. `calendarWeekProvider` combines the account data through `combineAccountData`.
 
+Missed sessions and overdue tasks (SF-030): `calendarWeekProvider` reads the clock again when the next session ends or the next deadline passes, and S13 when the app is resumed. The accepted plan and logged sessions arrive through the streams.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-8 (SF-004) — M3 Abdelrahman Selim — Define calendar, availability and settings contracts

@@ -53,6 +53,9 @@ final class AccountData {
   /// When set, classes answer with this instead of [mode].
   ReadMode? classesMode;
 
+  /// When set, the planner state answers with this instead of [mode].
+  ReadMode? plannerStateMode;
+
   /// Open reads, to deliver late answers.
   final _open = <MultiStreamController<Object?>, Object? Function()>{};
 
@@ -67,6 +70,16 @@ final class AccountData {
     writes++;
     await writeGate?.future;
   }
+
+  /// The stored study session, and when the current plan was accepted.
+  SessionStatus sessionStatus = SessionStatus.planned;
+  DateTime? lastAcceptedAt;
+
+  /// Sessions of a newly accepted plan, besides the stored one.
+  List<StudySession> newSessions = const [];
+
+  /// Changes the stored task, as after an edit.
+  AcademicTask Function(AcademicTask task)? taskEdit;
 
   /// False shows first-time setup.
   bool setupDone = true;
@@ -110,7 +123,27 @@ final class AccountData {
   );
 
   Course get course => buildCourse(name: '$tag course');
-  AcademicTask get task => buildAcademicTask(id: 'task-$tag');
+  AcademicTask get task {
+    final stored = buildAcademicTask(id: 'task-$tag');
+    return taskEdit?.call(stored) ?? stored;
+  }
+
+  /// A session of [task] that takes half an hour.
+  StudySession sessionAt(
+    DateTime start, {
+    required String id,
+    SessionStatus status = SessionStatus.planned,
+  }) => StudySession(
+    id: id,
+    taskId: task.id,
+    courseId: course.id,
+    startAt: start,
+    endAt: start.add(const Duration(minutes: 30)),
+    plannedMinutes: 30,
+    status: status,
+    isPinned: false,
+    planRevision: 1,
+  );
   StudyLog get studyLog => StudyLog(
     id: 'log-$tag',
     taskId: 'task-$tag',
@@ -278,7 +311,9 @@ final class _Planner implements PlannerProposalRepository {
       inputRevision: data.isA ? 1 : 2,
       planRevision: 0,
       generatedFromInputRevision: 0,
+      lastAcceptedAt: data.lastAcceptedAt,
     ),
+    as: data.plannerStateMode,
   );
   @override
   Stream<List<StudySession>> watchSessions({
@@ -286,17 +321,12 @@ final class _Planner implements PlannerProposalRepository {
     required DateTime to,
   }) => data.read(
     () => [
-      StudySession(
+      data.sessionAt(
+        isolationNow,
         id: 'session-${data.tag}',
-        taskId: data.task.id,
-        courseId: data.course.id,
-        startAt: isolationNow,
-        endAt: isolationNow.add(const Duration(minutes: 30)),
-        plannedMinutes: 30,
-        status: SessionStatus.planned,
-        isPinned: false,
-        planRevision: 1,
+        status: data.sessionStatus,
       ),
+      ...data.newSessions,
     ],
   );
   @override
@@ -322,6 +352,13 @@ final class _Logs implements StudyLogRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+final class _PhoneClock implements Clock {
+  _PhoneClock(this.accounts);
+  final TwoAccounts accounts;
+  @override
+  DateTime now() => accounts.now;
+}
+
 /// Accounts A and B behind one fake sign-in.
 final class TwoAccounts {
   TwoAccounts({AuthUser? signedIn})
@@ -335,8 +372,9 @@ final class TwoAccounts {
   final a = AccountData(accountA, isA: true);
   final b = AccountData(accountB, isA: false);
 
-  /// The phone both students use.
+  /// The phone both students use, and its time for calendar and reminders.
   final phone = FakeLocalNotifications();
+  DateTime now = isolationNow;
 
   Future<void> signIn(AccountData account) =>
       auth.login(email: account.user.email, password: syntheticPassword);
@@ -353,7 +391,7 @@ final class TwoAccounts {
   late final List<Override> overrides = [
     authRepositoryProvider.overrideWithValue(auth),
     localNotificationsProvider.overrideWithValue(phone),
-    calendarClockProvider.overrideWithValue(FixedClock(isolationNow)),
+    calendarClockProvider.overrideWithValue(_PhoneClock(this)),
     courseClockProvider.overrideWithValue(FixedClock(isolationNow)),
     taskClockProvider.overrideWithValue(FixedClock(isolationNow)),
     plannerClockProvider.overrideWithValue(FixedClock(isolationNow)),

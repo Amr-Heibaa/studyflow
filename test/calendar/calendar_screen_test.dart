@@ -57,6 +57,12 @@ StudySession _session(String id, DateTime start, DateTime end) => StudySession(
   planRevision: 1,
 );
 
+class _Clock implements Clock {
+  DateTime time = _now;
+  @override
+  DateTime now() => time;
+}
+
 class _CalendarPlanner implements PlannerProposalRepository {
   _CalendarPlanner(this.env);
   final _Env env;
@@ -107,6 +113,7 @@ class _Env {
   final List<StudySession> sessions;
   final bool failFirstSessionStream;
   final sessionWindows = <CalendarSessionWindow>[];
+  final clock = _Clock();
 
   List<Override> get overrides => [
     studentRepositoryProvider.overrideWithValue(profiles),
@@ -114,7 +121,7 @@ class _Env {
     classRepositoryProvider.overrideWithValue(classes),
     taskRepositoryProvider.overrideWithValue(tasks),
     availabilityRepositoryProvider.overrideWithValue(availability),
-    calendarClockProvider.overrideWithValue(FixedClock(_now)),
+    calendarClockProvider.overrideWithValue(clock),
     taskClockProvider.overrideWithValue(FixedClock(_now)),
     currentUidProvider.overrideWithValue('calendar-student'),
     plannerRepositoryProvider.overrideWithValue(_CalendarPlanner(this)),
@@ -433,6 +440,63 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  // SFP-34 (SF-030): nothing in the data changes, only time passes.
+  group('missed and overdue', () {
+    Future<_Env> open(WidgetTester tester) async {
+      final env = _busyMonday(); // Session until 15:00, deadline 21:59 UTC.
+      await _pump(tester, env);
+      expect(find.text('Study · missed'), findsNothing);
+      expect(find.textContaining('Overdue'), findsNothing);
+      return env;
+    }
+
+    Finder within(Finder event, String text) =>
+        find.descendant(of: event, matching: find.textContaining(text));
+
+    testWidgets('appear at their time while the calendar is open', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      Future<void> passTo(DateTime time) async {
+        final wait = time.difference(env.clock.time);
+        env.clock.time = time;
+        await tester.pump(wait);
+        await tester.pump();
+      }
+
+      await passTo(DateTime.utc(2026, 12, 14, 14, 59));
+      expect(within(_event('studySession', 's1'), 'missed'), findsNothing);
+      await passTo(DateTime.utc(2026, 12, 14, 15));
+      expect(within(_event('studySession', 's1'), 'missed'), findsOneWidget);
+      // At the deadline itself the task is not overdue (D-025).
+      await passTo(DateTime.utc(2026, 12, 14, 21, 59));
+      expect(within(_event('deadline', 't1'), 'verdue'), findsNothing);
+      await passTo(DateTime.utc(2026, 12, 14, 21, 59, 0, 1));
+      expect(within(_event('deadline', 't1'), 'verdue'), findsOneWidget);
+    });
+
+    testWidgets('appear when the student comes back to the app', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      // The phone slept, so no timer ran.
+      env.clock.time = DateTime.utc(2026, 12, 14, 21, 59, 30);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(within(_event('studySession', 's1'), 'missed'), findsOneWidget);
+      expect(within(_event('deadline', 't1'), 'verdue'), findsOneWidget);
     });
   });
 

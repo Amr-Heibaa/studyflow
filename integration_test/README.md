@@ -29,7 +29,8 @@ edits, the theme after a restart and an account switch, with the same emulators.
 SFP-33: `flutter test integration_test/notifications_emulator_test.dart` checks lead
 times on real Firestore, that Android refuses a due reminder of an account that is
 not signed in, then waits for Android to deliver a reminder and checks
-logout, an account switch and a disabled account. It needs the same emulators and about 4 minutes.
+logout, an account switch and a disabled account. SFP-34: it also waits for the alerts of a missed session and
+overdue tasks, reports a tap as the plugin does and checks that only the tapped one goes, accepts the new plan and checks that they go. It needs the same emulators and about 6 minutes.
 Allow notifications when Android asks, or use the `adb` command at the top of the file.
 
 SFP-37: `flutter test integration_test/dashboard_emulator_test.dart` runs Home (S05)

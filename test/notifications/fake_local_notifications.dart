@@ -57,6 +57,11 @@ class FakeLocalNotifications implements LocalNotifications {
   int requests = 0;
   int settingsOpened = 0;
 
+  void Function(int? id, String payload)? _onTap;
+
+  /// The payload of the notification whose tap starts the app.
+  String? launchPayload;
+
   /// Holds each [schedule] before it reaches Android.
   Completer<void>? gate;
   Object? scheduleError;
@@ -87,6 +92,10 @@ class FakeLocalNotifications implements LocalNotifications {
     if (!alarms[id]!.weekly) alarms.remove(id);
   }
 
+  /// The student taps the shown notification [id]. It stays until the app
+  /// removes it: see [PluginLocalNotifications.schedule].
+  void tap(int id) => _onTap?.call(id, visible[id]!.payload);
+
   KnownNotification _known(int id, FakeAlarm alarm, {String? payload}) =>
       (id: id, title: alarm.title, body: alarm.body, payload: payload);
 
@@ -101,6 +110,17 @@ class FakeLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> openSettings() async => settingsOpened++;
+
+  @override
+  Future<void> listenToTaps(
+    void Function(int? id, String payload) onTap,
+  ) async {
+    _onTap = onTap;
+    final payload = launchPayload;
+    if (payload == null) return;
+    final id = visible.keys.where((id) => visible[id]!.payload == payload);
+    onTap(id.firstOrNull, payload);
+  }
 
   @override
   Future<bool> allowOnly(String? owner) async {

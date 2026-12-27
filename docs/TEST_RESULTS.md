@@ -4,21 +4,21 @@ Results of the QA tasks SF-036 to SF-040. Only checks that were really run are l
 
 ## SFP-40 (SF-036) scheduling regression — 2026-12-27
 
-**Status: not closed.** SFP-39 (SF-035, Firestore rules) is a blocker and is not merged. The Firebase suites below ran with the current rules and must run again after it.
+**Status: not closed.** The blocker SFP-39 (SF-035, Firestore rules) is not finished. Its first part (PR #49, same permissions) is not merged yet; the Firebase suites below ran with the rules of that PR (0698dbd). They must run again after the stricter rules (parts B and C).
 
-Code: branch `feature/SFP-40-scheduling-regression` on `develop` 525e7e2 (uncommitted at the time of the run). Flutter 3.50.1, Windows 11. Device: Android 15 emulator with the local Auth and Firestore emulators.
+Code: fbaf997 on `feature/SFP-40-scheduling-regression`, merged with `develop` 1b1a0a9. Only documents changed after the run. Flutter 3.50.1, Windows 11. Device: Android 15 emulator with the local Auth and Firestore emulators.
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test integration_test` | 254 files, 0 changed |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | 274 files, 0 changed |
 | `flutter analyze` | No issues found |
-| `flutter test` | 1088 passed, 0 failed, 0 skipped |
+| `flutter test` (all 76 test files, in two halves) | 1250 passed (671 + 579), 0 failed, 0 skipped |
 | `flutter test -d emulator-5554 integration_test/planner_repository_emulator_test.dart` | 16 passed |
 | `flutter test -d emulator-5554 integration_test/planner_screens_emulator_test.dart` | 9 passed |
 | `flutter test -d emulator-5554 integration_test/study_log_repository_emulator_test.dart` | 9 passed |
 | `flutter test -d emulator-5554 integration_test/account_switch_emulator_test.dart` | 2 passed |
 
-An unused import was removed from the new test file after the full run; analyze, format and `test/planner` were run again after it.
+The first attempt at one half stopped before any test ran, because both halves wrote the same build cache file. It was run again alone.
 
 ### TC-01 to TC-18: all passed
 
@@ -40,7 +40,7 @@ An unused import was removed from the new test file after the full run; analyze,
 
 ### Defect found and fixed
 
-In a week when the clocks change, a plan with a session in the skipped or repeated hour was refused on Accept, and generating again gave the same plan. That hour is now busy time (D-P20, needs M1 approval). Six new tests failed before the fix.
+In a week when the clocks change, a plan with a session in the skipped or repeated hour was refused on Accept, and generating again gave the same plan. That hour is now busy time (D-P21, needs M1 approval). Six new tests failed before the fix.
 
 ### Not covered
 

@@ -281,3 +281,8 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **Delivery is approximate; no maximum is promised:** the alarms are `RTC_WAKEUP`, inexact and allowed while idle. Observed delays: 46 s to about 2.5 min for reminders set 2 to 4 minutes ahead. Reminders set hours or days ahead got a window of 1 hour. A class or session reminder can arrive after the start. Follow-up: SFP-52.
 - **NOT VERIFIED:** a physical phone and manufacturer battery limits, battery saver, Android 7 to 14 and 16 (Android 7 only with automated tests), a real week or clock change, a delivery at the end of a 1-hour window.
 - **Known limits:** `lib/features/notifications/README.md`.
+
+## SFP-40 (SF-036) scheduling regression (2026-12-27, not merged)
+- **Result:** TC-01 to TC-18 and the extra scenarios pass. Commands and counts: `docs/TEST_RESULTS.md`.
+- **Fixed:** in a clock-change week, a plan with a session in the skipped or repeated hour could not be accepted (D-P21, needs M1 approval).
+- **Open:** SFP-39 is not finished, so the Firebase suites must run again with its final rules before SFP-40 is closed. Not run on a physical device.

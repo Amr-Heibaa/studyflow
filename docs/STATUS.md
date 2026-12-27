@@ -324,7 +324,7 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 
 ## SFP-38 (SF-034) Whole-app integration (2026-12-27, lead's Windows 11 machine, not merged)
 - **Baseline:** `develop` 6c2dbd4. All nine blockers were Done in Jira, merged and approved. No schema, rules, dependency or repository contract changed.
-- **Most of the integration was already there:** all tabs and pushed screens came with their features. This change adds the one missing way in (S11 → S22), checks the whole, and fixes what the checks found (D-P22):
+- **Most of the integration was already there:** all tabs and pushed screens came with their features. This change adds the one missing way in (S11 → S22), checks the whole, and fixes what the checks found (D-056):
 
 | Found | Effect | Fix |
 |---|---|---|

@@ -64,7 +64,8 @@ void main() {
     expect(await count(b.uid, 'studyLogs'), 2);
     expect(await count(b.uid, 'studySessions'), greaterThan(0));
     await fixtures.delete(b);
-  });
+    // Two full students, one server round trip at a time: 19 s to over 30 s.
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   if (const bool.fromEnvironment('KEEP_DEMO_STUDENT')) {
     test('leaves one populated student', () async {

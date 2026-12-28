@@ -290,3 +290,66 @@ The initial account-switch run failed both tests at `waitForOwnData` because Bet
 Raw local logs are retained in SFP43-qa-runner: host-sfp43-evidence-20261228-184128; android-sfp43-evidence-20261228-185125 (initial); android-sfp43-evidence-20261228-190654 (targeted rerun). The report and account-switch fixture are the only intended tracked changes. No production app, schema, dependency or Firestore rule changes. The known D-054 Dashboard timing issue is separately tracked as [SFP-63](https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-63); not rerun in this focused QA. This task does not cover the release APK or cloud rules deployment (SFP-45) and is not a substitute for SFP-44 release acceptance.
 
 Post-correction focused checks: `dart format --output=none --set-exit-if-changed integration_test/account_switch_emulator_test.dart` (1 file, 0 changed, exit 0) and `dart analyze integration_test/account_switch_emulator_test.dart` (No issues found, exit 0). The full baseline host suite was not repeated after the fixture-only change; PR CI remains to be verified.
+
+## SFP-44 (SF-040) end-to-end acceptance and release gate — 2026-12-28
+
+**Status: ready for human review.** Code: `develop` 6e30500614acdd54cdb556eca359fb0e9f51b57a, which has all five blockers (SFP-38, SFP-40 to SFP-43: Done in Jira, merged). This change adds a time limit in one device test and documents; no app code, rules or dependency changed.
+
+Flutter 3.50.1, Dart 3.14.0, Temurin JDK 21.0.13, Firebase CLI 15.38.1, Windows 11. Device: a new Android 17 (API 37) emulator, Pixel 6 profile, `Africa/Cairo`, local Auth and Firestore emulators, synthetic students only.
+
+### Host, rules and builds
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed .` | Exit 0; 310 files, 0 changed |
+| `flutter analyze` | Exit 0; no issues found |
+| `flutter test` | Exit 0; 1519 passed, 0 failed |
+| Both rules suites in `test/security` | Exit 0; 138 passed, 0 failed, 0 skipped |
+| `flutter build apk --debug` | Exit 0 |
+| `flutter build apk --release` | Exit 0; 92,074,581 bytes, SHA-256 `c14df4a93e5d50137a7453fba10e746ea9a7ebc01c47c310d6b026464ea11762` |
+| Release APK installed and opened | Started in 1.0 s; login screen correct in light and dark; no crash in the log |
+
+The first `npm test` for the rules ended with exit 1 before any test ran, because another Firebase emulator was using port 8080. The same tests then ran on port 8180 with an identical copy of the rules.
+
+The release APK uses the cloud project, so nobody registered or signed in with it.
+
+### Android device tests
+
+All 22 files in `integration_test/`, one at a time, with `flutter test -d emulator-5580 <file>`: 107 tests. In the first run 106 passed and 1 failed; it passes with the longer time limit below.
+
+| File | Passed | File | Passed |
+|---|---|---|---|
+| `app_smoke` | 1 | `planner_screens` | 9 |
+| `account_switch` | 2 | `profile` | 3 |
+| `auth` | 5 | `scan_task` | 3 |
+| `availability` | 4 | `scanner_ocr` | 3 |
+| `course_details` | 3 | `settings` | 9 |
+| `course_repository` | 4 | `sfp41_ocr_tracking_qa` | 7 |
+| `dashboard` | 1 | `statistics` | 1 |
+| `demo_fixtures` | 1 of 2, then 2 | `stream_cancellation` | 2 |
+| `notifications` | 5 | `study_log_repository` | 13 |
+| `ocr_smoke` | 1 | `task_repository` | 10 |
+| `planner_repository` | 16 | `timetable` | 3 |
+
+**The failure:** "two students are separate; deleting one keeps the other" passed the default limit of 30 seconds. It creates and deletes two full students, one server request after another. Unchanged but with a longer limit it passed in 19 seconds, so it does not hang. It now has a limit of 2 minutes; every check in it is the same. It then passed twice, and the whole file took about 50 seconds each time.
+
+### Acceptance journey
+
+| Area | Evidence |
+|---|---|
+| Register, set-up, course, class, task, drafts, plan, review, accept, focus timer, manual log, statistics, settings, restart, scan, logout, wrong password, second student, back to the first | `app_smoke` |
+| Dark theme, kept after a restart and an account switch | `app_smoke`, `settings` |
+| Calendar, reminders, time zones | `notifications`, `timetable`, `availability`, `profile`, host tests |
+| Text recognition and review, no deadline invented, picture without text | `scanner_ocr`, `scan_task`, `sfp41_ocr_tracking_qa` |
+| Scanner crash (`RangeError`) on a course name over two lines | Already fixed in #61 (SFP-25); its regression tests are in the 1519 |
+| Loading, empty and error states, form validation | Host widget tests |
+| Drafts in SQLite: add, read, edit, delete, separate accounts | `app_smoke`, host tests |
+| Drafts offline and after a forced stop | **Earlier evidence:** by hand for SFP-62, above. The code in `lib/features/tasks` has not changed since that merge (a25f619) |
+| Accounts apart in Firestore | `account_switch`, rules tests |
+
+### Not covered
+
+- **A physical phone:** none was connected for this run. SFP-43 ran six files on one, see above.
+- **The release APK after the login screen**, and any run against the cloud project.
+- **The rules in the cloud project:** this run did not check which version is deployed there.
+- The limits listed in the sections above, and the open issues in `RELEASE_CHECKLIST.md`.

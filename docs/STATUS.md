@@ -365,3 +365,8 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
   - Back on the form drops text that was not saved, without a question, as on S08 and S12 (SFP-60).
   - The first `flutter test` or debug build on a computer downloads a SQLite library for the tests, so it needs a connection once.
 - **NOT VERIFIED:** a physical phone, TalkBack, a real Android backup, and the release APK at runtime.
+
+## SFP-44 End-to-end acceptance and release gate (2026-12-28, lead's Windows 11 machine, not merged)
+- **Results:** `docs/TEST_RESULTS.md`, section SFP-44. **Steps left until the release:** `docs/RELEASE_CHECKLIST.md`.
+- **Changed:** a 2-minute limit for one slow device test (`demo_fixtures_emulator_test.dart`). No app code.
+- **NOT VERIFIED:** a physical phone in this run, the release APK after the login screen, and which rules are deployed to `studyflow-miu`.

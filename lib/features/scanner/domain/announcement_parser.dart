@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../models/academic_enums.dart';
 import '../../../models/course.dart';
 import 'deadline_parser.dart';
@@ -225,10 +227,12 @@ List<_Sentence> _split(String source, List<_Span> courseSpans) {
   final sentences = <_Sentence>[];
   var offset = 0;
   var line = 0;
+  // A course name may wrap: how much of the next line still belongs to it.
+  var wrapped = 0;
   for (final text in source.split('\n')) {
     // Cut the leading course mention, so its words are not read as a task.
-    var start = 0;
-    var found = true;
+    var start = wrapped;
+    var found = start < text.length;
     while (found) {
       found = false;
       final lead = RegExp(
@@ -238,10 +242,11 @@ List<_Sentence> _split(String source, List<_Span> courseSpans) {
       for (final span in courseSpans) {
         if (span.start == offset + start + lead.end) {
           start = span.end - offset;
-          found = true;
+          found = start < text.length;
         }
       }
     }
+    wrapped = math.max(0, start - text.length - 1);
     var rest = text.substring(start.clamp(0, text.length));
     if (start > 0) rest = rest.replaceFirst(RegExp(r'^[ ,:.()|-]+'), '');
     final hadCourse = start > 0;

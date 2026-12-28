@@ -150,6 +150,44 @@ void main() {
       expect(draft.courseId.value, 'advanced');
     });
 
+    test('reads a course name that starts a line and wraps to the next', () {
+      final algebra = _course('algebra', 'Linear Algebra');
+      final draft = _parse(
+        'Linear\nAlgebra\nAssignment 2\nDue: 10 January 2027 at 11:59 PM',
+        [algebra],
+      );
+
+      expect(draft.courseId.value, 'algebra');
+      expect(draft.title.value, 'Assignment 2');
+      expect(draft.type.value, AcademicTaskType.assignment);
+      expect(draft.date.value, LocalDate(2027, 1, 10));
+      expect(draft.minuteOfDay.value, 23 * 60 + 59);
+    });
+
+    test('keeps the task written after a wrapped course name', () {
+      final draft = _parse(
+        'Course: Mobile\nApplication\nDevelopment - Quiz 3\n'
+        'Due: 10 January 2027 at 9:00 AM',
+        [_mobile],
+      );
+
+      expect(draft.courseId.value, 'mobile');
+      expect(draft.title.value, 'Quiz 3');
+      expect(draft.type.value, AcademicTaskType.quiz);
+    });
+
+    test('a course name that wraps inside a sentence changes nothing', () {
+      final algebra = _course('algebra', 'Linear Algebra');
+      final draft = _parse(
+        'Submit Assignment 2 for Linear\nAlgebra\n'
+        'Due: 10 January 2027 at 11:59 PM',
+        [algebra],
+      );
+
+      expect(draft.courseId.value, 'algebra');
+      expect(draft.type.value, AcademicTaskType.assignment);
+    });
+
     test('ignores a course name used as an ordinary word', () {
       final draft = _parse('Quiz 1: comparing databases', [_databases]);
       expect(draft.courseId.issue, FieldIssue.missing);

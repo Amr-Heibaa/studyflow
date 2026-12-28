@@ -30,15 +30,15 @@ Code and rules: `develop` 257578b, with SFP-59 (#58) and SFP-39 PR B (#62). Same
 |---|---|
 | `dart format --output=none --set-exit-if-changed lib test integration_test` | 310 files, 0 changed |
 | `flutter analyze` | No issues found |
-| `flutter test` | 1516 passed, 0 failed, 0 skipped. With the test fix, on `develop` 0f72623: 1519 passed |
+| `flutter test` | 1516 passed, 0 failed, 0 skipped. Again on `develop` 0f72623: 1519 passed |
 | `integration_test/planner_repository_emulator_test.dart` | 16 passed |
 | `integration_test/planner_screens_emulator_test.dart` | 9 passed |
 | `integration_test/study_log_repository_emulator_test.dart` | 13 passed |
-| `integration_test/account_switch_emulator_test.dart` | 2 passed after a fix of the test; before it, 2 failed. See below |
+| `integration_test/account_switch_emulator_test.dart` | 2 failed at 18:00 Cairo time, then 2 passed with the device in Tokyo time. See below |
 
 The other suites that write to Firestore also passed with these rules: `task_repository` 10, `course_repository` 4, `settings` 9, `timetable` 3, `availability` 4, `profile` 3, `auth` 5, `statistics` 1, `course_details` 3, `dashboard` 1, `sfp41_ocr_tracking_qa` 7.
 
-- **Account switch:** a date error in the test, not in the app or the rules. The test saves a date change for "today" in the device's zone, but student B lives in Tokyo. From 17:00 Cairo time (winter) it is already tomorrow there, so the app rightly leaves that date out of the upcoming changes and the test waits for it in vain. With the device in Tokyo time the same test passed. The test now uses the device's tomorrow, which is never over for either student; it passed 2 of 2 at 18:22 Cairo time and again in Tokyo time.
+- **Account switch:** a date error in the test, not in the app or the rules. The test saves a date change for "today" in the device's zone, but student B lives in Tokyo. From 17:00 Cairo time (winter) it is already tomorrow there, so the app rightly leaves that date out of the upcoming changes and the test waits for it in vain. With the device in Tokyo time the same test passed. SFP-43 (#64) found the same error and fixed the test; its rerun is in the SFP-43 section.
 - **Device clock:** the first attempt was stopped. The emulator had started from an old snapshot with its clock in October, and the rules refused a study log that was not within five minutes of the server time (D-053), as they should. After a cold start `planner_screens` passed.
 
 ### TC-01 to TC-18: all passed
@@ -244,3 +244,49 @@ A separate read-only agent reviewed the change: nothing critical, high or blocki
 ### Not covered
 
 A physical phone, TalkBack, Android versions other than 17, a real Android backup, and the release APK at runtime. A signed-in student still cannot *start* the app without a connection (SFP-61), so offline use was checked with the app already open.
+
+## SFP-43 (SF-039) academic flows, analytics and data isolation - 2026-12-28
+
+**Status: locally verified; pending reviewed PR and CI on its final head.** Baseline `develop` 0f72623c52dba1017aa40142ba8579a522d227a5, including SFP-36 (#48), SFP-38 (#54), SFP-39 (#62), SFP-59 (#58) and SFP-62 (#59). All three direct blockers were confirmed Done in Jira and merged to develop. Windows PowerShell 5.1, Flutter 3.50.1 / Dart 3.14.0, Node 22.15.0, Firebase CLI 15.38.1; physical Android device over USB. Synthetic accounts and local Firebase emulators only. Baseline [CI run 52334200416](https://github.com/Amr-Heibaa/studyflow/actions/runs/52334200416) completed successfully; PR CI is separate.
+
+### Host and security results
+
+| Command | Actual result on the baseline |
+|---|---|
+| `flutter pub get` | Exit 0; lockfile unchanged |
+| `dart format --output=none --set-exit-if-changed .` | 310 files, 0 changed |
+| `flutter analyze --no-pub` | No issues found |
+| `flutter test --no-pub --concurrency=2 --reporter expanded` | 1519 passed, 0 failed |
+| `npm ci` in test/security | Exit 0 |
+| `firebase emulators:exec --config <local isolated config> --only firestore --project demo-studyflow "npm --prefix test/security run test:only"` | 138/138, 19 suites, 0 failed or skipped; Node and CLI both exit 0 |
+
+The security wrapper used Firestore host port 8487; the Android run used Auth/Firestore host ports 9399/8387, mapped from device ports 9099/8080. Both configs used the checked-in hardened rules and indexes, not test-mode/open rules. The Firestore emulator logged a shutdown SIGKILL after the security subprocess exited successfully; the wrapper itself exited 0. No cloud deployment or production data was involved.
+
+### Physical Android evidence
+
+Each `integration_test/<file>` ran separately with `flutter test --no-pub -d <device> --dart-define=FIREBASE_ENV=emulator --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1 --reporter expanded`. Each built and installed a debug APK. Final result across focused suites: **33/33** (31 passing in the initial run, plus the targeted 2/2 rerun after the fixture-only correction).
+
+| Suite | Final result | Verified behavior |
+|---|---:|---|
+| course_repository_emulator_test.dart | 4/4 | Owner CRUD/archive/restore, isolation, duplicate and missing-state rejection, atomic revision |
+| task_repository_emulator_test.dart | 10/10 | Transactional CRUD/soft deletion, history, estimate and remaining work, exact overdue boundary, archived references, isolation |
+| course_details_emulator_test.dart | 3/3 | Persisted progress, archive history, account switch |
+| study_log_repository_emulator_test.dart | 13/13 | Idempotent/concurrent logs, workload clamp, completion separation, D-053/D-056 history, filtering |
+| statistics_emulator_test.dart | 1/1 | Persisted logs and accepted sessions, reactive metrics, A/B/A isolation |
+| account_switch_emulator_test.dart | 2/2 (targeted rerun) | A/B/A visible and provider data isolation, sign-out stream cleanup, scan draft discarded |
+
+### Finding and targeted correction
+
+The initial account-switch run failed both tests at `waitForOwnData` because Beta's upcoming override was absent; no cross-account leak was observed in the reported failure. The fixture seeded the device's local date while `upcomingOverridesProvider` strictly filters by the student's profile-local date (D-029/D-037). In the evening on 28 December in Cairo, Tokyo was already on 29 December. The override was therefore in the past for Beta. Changed only the test fixture to use the student's profile-local date plus two calendar days, still in the observed seven-day calendar window and robust to a midnight rollover during the test. All isolation assertions and real repository operations remain unchanged. The targeted rerun passed both tests; the five other suites were not needlessly repeated.
+
+### Acceptance criteria traceability
+
+- Expected metric fixtures pass: host course progress/study statistics and task search/filter/overdue tests; physical statistics, course details, task repository and study-log suites.
+- Soft-delete/archival preserve history: physical course/task repository and course details suites; historical log attribution and immutable log tests.
+- Cross-account access denied: both Firestore rules suites (owner, other-user, signed-out, unknown path), host provider/screen isolation tests and physical account-switch suites.
+- Actual evidence captured: host gate summary and six device logs, including original failure and successful focused rerun.
+- No unauthorized test-mode rules: unchanged checked-in owner-scoped rules, deny-by-default, 138/138 emulator tests; no production deployment performed.
+
+Raw local logs are retained in SFP43-qa-runner: host-sfp43-evidence-20261228-184128; android-sfp43-evidence-20261228-185125 (initial); android-sfp43-evidence-20261228-190654 (targeted rerun). The report and account-switch fixture are the only intended tracked changes. No production app, schema, dependency or Firestore rule changes. The known D-054 Dashboard timing issue is separately tracked as [SFP-63](https://miuegypt-team-jc11ixpq.atlassian.net/browse/SFP-63); not rerun in this focused QA. This task does not cover the release APK or cloud rules deployment (SFP-45) and is not a substitute for SFP-44 release acceptance.
+
+Post-correction focused checks: `dart format --output=none --set-exit-if-changed integration_test/account_switch_emulator_test.dart` (1 file, 0 changed, exit 0) and `dart analyze integration_test/account_switch_emulator_test.dart` (No issues found, exit 0). The full baseline host suite was not repeated after the fixture-only change; PR CI remains to be verified.

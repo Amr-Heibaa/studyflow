@@ -288,7 +288,7 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **Result:** TC-01 to TC-18 and the extra scenarios pass. Commands and counts: `docs/TEST_RESULTS.md`.
 - **Fixed:** in a clock-change week, a plan with a session in the skipped or repeated hour could not be accepted (D-059).
 - **Final rules:** the Firebase suites ran again with the rules of SFP-39 (#62) and SFP-59 (#58); no scheduling or rules defect was found.
-- **Test fixed:** `account_switch_emulator_test.dart` failed every day from 17:00 Cairo time because of a date error in the test itself.
+- **Account switch test:** it failed every day from 17:00 Cairo time because of a date error in the test itself, fixed in SFP-43 (#64).
 - **Not covered:** a physical device.
 
 ## SFP-34 (SF-030) missed-session and overdue alerts (2026-12-27, M3's Windows 11 machine, not merged)

@@ -162,6 +162,7 @@ void main() {
       expect(draft.type.value, AcademicTaskType.assignment);
       expect(draft.date.value, LocalDate(2027, 1, 10));
       expect(draft.minuteOfDay.value, 23 * 60 + 59);
+      expect(draft.description.issue, FieldIssue.missing);
     });
 
     test('keeps the task written after a wrapped course name', () {
@@ -174,6 +175,7 @@ void main() {
       expect(draft.courseId.value, 'mobile');
       expect(draft.title.value, 'Quiz 3');
       expect(draft.type.value, AcademicTaskType.quiz);
+      expect(draft.description.issue, FieldIssue.missing);
     });
 
     test('a course name that wraps inside a sentence changes nothing', () {

@@ -78,10 +78,12 @@ void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
   group('week helpers', () {
-    test('weekStartOf returns the Monday of the ISO week', () {
-      expect(weekStartOf(LocalDate(2026, 12, 14)), _monday);
-      expect(weekStartOf(LocalDate(2026, 12, 20)), _monday);
-      expect(weekStartOf(LocalDate(2027, 1, 1)), LocalDate(2026, 12, 28));
+    test('weekStartOf returns the Saturday that starts the week', () {
+      final saturday = LocalDate(2026, 12, 12);
+      for (var i = 0; i < 7; i++) {
+        expect(weekStartOf(saturday.addDays(i)), saturday);
+      }
+      expect(weekStartOf(LocalDate(2027, 1, 1)), LocalDate(2026, 12, 26));
     });
 
     test('todayIn uses the profile zone, not UTC or the device', () {

@@ -206,7 +206,7 @@ void main() {
     ) async {
       await _pump(tester, _busyMonday());
 
-      expect(find.text('Dec 14 – Dec 20, 2026 · this week'), findsOneWidget);
+      expect(find.text('Dec 12 – Dec 18, 2026 · this week'), findsOneWidget);
       expect(find.text('Monday, December 14'), findsOneWidget);
       expect(find.text('Today'), findsNothing);
       expect(find.byKey(const Key('calendarOverrideBanner')), findsOneWidget);
@@ -363,7 +363,6 @@ void main() {
         _Env(timeZone: 'Etc/UTC', tasks: [_task('t1', 'Essay', due)]),
       );
       expect(find.text('Essay'), findsNothing);
-      await _tap(tester, find.byKey(const Key('calendarPreviousWeek')));
       await _tap(tester, find.byKey(const Key('calendarDay-2026-12-13')));
       expect(find.text('Due 22:30'), findsOneWidget);
     });
@@ -393,18 +392,18 @@ void main() {
       final env = _Env();
       await _pump(tester, env);
       await _tap(tester, find.byKey(const Key('calendarNextWeek')));
-      expect(find.text('Dec 21 – Dec 27, 2026'), findsOneWidget);
+      expect(find.text('Dec 19 – Dec 25, 2026'), findsOneWidget);
       expect(find.text('Monday, December 21'), findsOneWidget);
 
       await _tap(tester, find.byKey(const Key('calendarPreviousWeek')));
       await _tap(tester, find.byKey(const Key('calendarPreviousWeek')));
-      expect(find.text('Dec 7 – Dec 13, 2026'), findsOneWidget);
+      expect(find.text('Dec 5 – Dec 11, 2026'), findsOneWidget);
       expect(
         env.sessionWindows.map((w) => w.from),
         containsAll([
-          DateTime.utc(2026, 12, 13),
-          DateTime.utc(2026, 12, 20),
-          DateTime.utc(2026, 12, 6),
+          DateTime.utc(2026, 12, 11),
+          DateTime.utc(2026, 12, 18),
+          DateTime.utc(2026, 12, 4),
         ]),
       );
     });
@@ -524,7 +523,7 @@ void main() {
       expect(find.text('Sunday, December 20'), findsOneWidget);
       await passTo(tester, env, DateTime.utc(2026, 12, 20, 22));
       expect(find.text('Monday, December 21'), findsOneWidget);
-      expect(find.text('Dec 21 – Dec 27, 2026 · this week'), findsOneWidget);
+      expect(find.text('Dec 19 – Dec 25, 2026 · this week'), findsOneWidget);
 
       await _tap(tester, find.byTooltip('Add class'));
       expect(find.textContaining('Repeats every Monday'), findsOneWidget);

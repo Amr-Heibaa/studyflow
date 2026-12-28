@@ -3,6 +3,7 @@
 library;
 
 import '../../../models/calendar_enums.dart';
+import '../../../models/calendar_validation.dart';
 import '../../../models/course.dart';
 import '../../../models/local_date.dart';
 import '../../../models/timetable_class.dart';
@@ -86,9 +87,11 @@ TimetableClass? findClassConflict(
   return clashes.isEmpty ? null : clashes.first;
 }
 
-/// Contract order: weekday, start minute, then document ID.
+/// Contract order: weekday (from Saturday), start minute, then document ID.
 int compareClasses(TimetableClass a, TimetableClass b) {
-  final byDay = a.dayOfWeek.compareTo(b.dayOfWeek);
+  final byDay = weekDays
+      .indexOf(a.dayOfWeek)
+      .compareTo(weekDays.indexOf(b.dayOfWeek));
   if (byDay != 0) return byDay;
   final byStart = a.startMinute.compareTo(b.startMinute);
   return byStart != 0 ? byStart : a.id.compareTo(b.id);

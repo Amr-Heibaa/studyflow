@@ -22,7 +22,9 @@ final class FakeClassRepository implements ClassRepository {
   static List<TimetableClass> _sorted(List<TimetableClass> classes) =>
       List.unmodifiable(
         [...classes]..sort((left, right) {
-          final byDay = left.dayOfWeek.compareTo(right.dayOfWeek);
+          final byDay = weekDays
+              .indexOf(left.dayOfWeek)
+              .compareTo(weekDays.indexOf(right.dayOfWeek));
           if (byDay != 0) return byDay;
           final byStart = left.startMinute.compareTo(right.startMinute);
           return byStart != 0 ? byStart : left.id.compareTo(right.id);

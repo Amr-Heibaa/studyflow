@@ -93,8 +93,9 @@ final class CalendarDay {
   bool get hasDifferentTimes => override?.availableSlots?.isNotEmpty ?? false;
 }
 
-/// Monday of the ISO week that contains [date].
-LocalDate weekStartOf(LocalDate date) => date.addDays(1 - date.isoWeekday);
+/// Saturday of the week that contains [date].
+LocalDate weekStartOf(LocalDate date) =>
+    date.addDays(-weekDays.indexOf(date.isoWeekday));
 
 /// The student's current local date in [timeZoneId].
 LocalDate todayIn(DateTime now, String timeZoneId) =>

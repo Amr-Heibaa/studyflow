@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../models/calendar_validation.dart';
 import '../../../../models/minute_range.dart';
 import '../../../../models/study_availability.dart';
 import '../../../../models/user_settings.dart';
@@ -521,7 +522,7 @@ class _FirstTimeSetupScreenState extends ConsumerState<FirstTimeSetupScreen> {
         Card(
           child: Column(
             children: [
-              for (var day = DateTime.monday; day <= DateTime.sunday; day++)
+              for (final day in weekDays)
                 SwitchListTile(
                   key: Key('setupDay-$day'),
                   title: Text(isoWeekdayNames[day]!),

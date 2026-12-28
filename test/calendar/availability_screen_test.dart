@@ -11,6 +11,7 @@ import 'package:studyflow/features/calendar/presentation/screens/availability_ov
 import 'package:studyflow/features/calendar/presentation/screens/study_availability_screen.dart';
 import 'package:studyflow/features/calendar/providers/availability_providers.dart';
 import 'package:studyflow/models/availability_override.dart';
+import 'package:studyflow/models/calendar_validation.dart';
 import 'package:studyflow/models/local_date.dart';
 import 'package:studyflow/models/minute_range.dart';
 import 'package:studyflow/models/study_availability.dart';
@@ -66,20 +67,20 @@ void main() {
     ) async {
       await _pump(tester, repo);
 
-      await tester.tap(_inDay(1, find.text('Add time')));
+      await tester.tap(_inDay(6, find.text('Add time')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rangeOk'))); // default 09:00–11:00
       await tester.pumpAndSettle();
 
-      expect(_inDay(1, find.text('09:00–11:00')), findsOneWidget);
+      expect(_inDay(6, find.text('09:00–11:00')), findsOneWidget);
       expect(find.text('Total: 2 h per week'), findsOneWidget);
       expect(repo.inputRevision, 0, reason: 'nothing saved before Save');
 
       await tester.tap(find.byKey(const Key('saveWeekly')));
       await tester.pumpAndSettle();
 
-      expect(repo.weekly.slotsFor(1), [MinuteRange(540, 660)]);
-      for (var day = 2; day <= 7; day++) {
+      expect(repo.weekly.slotsFor(6), [MinuteRange(540, 660)]);
+      for (final day in weekDays.skip(1)) {
         expect(repo.weekly.slotsFor(day), isEmpty);
       }
       expect(repo.inputRevision, 1);
@@ -93,21 +94,21 @@ void main() {
         now: () => _now,
         weekly: StudyAvailability(
           days: {
-            1: [MinuteRange(600, 720)], // 10:00–12:00
+            6: [MinuteRange(600, 720)], // 10:00–12:00
           },
           updatedAt: _now,
         ),
       );
       await _pump(tester, repo);
-      expect(_inDay(1, find.text('10:00–12:00')), findsOneWidget);
+      expect(_inDay(6, find.text('10:00–12:00')), findsOneWidget);
 
-      await tester.tap(_inDay(1, find.text('Add time')));
+      await tester.tap(_inDay(6, find.text('Add time')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rangeOk'))); // 09:00–11:00
       await tester.pumpAndSettle();
 
-      expect(_inDay(1, find.text('09:00–12:00')), findsOneWidget);
-      expect(_inDay(1, find.text('10:00–12:00')), findsNothing);
+      expect(_inDay(6, find.text('09:00–12:00')), findsOneWidget);
+      expect(_inDay(6, find.text('10:00–12:00')), findsNothing);
       expect(
         find.text('Overlapping times were merged into one.'),
         findsOneWidget,
@@ -119,19 +120,19 @@ void main() {
         now: () => _now,
         weekly: StudyAvailability(
           days: {
-            1: [MinuteRange(540, 660)],
+            6: [MinuteRange(540, 660)],
           },
           updatedAt: _now,
         ),
       );
       await _pump(tester, repo);
 
-      await tester.tap(_inDay(1, find.byTooltip('Remove 09:00–11:00')));
+      await tester.tap(_inDay(6, find.byTooltip('Remove 09:00–11:00')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('saveWeekly')));
       await tester.pumpAndSettle();
 
-      expect(repo.weekly.slotsFor(1), isEmpty);
+      expect(repo.weekly.slotsFor(6), isEmpty);
       expect(repo.inputRevision, 1);
     });
   });

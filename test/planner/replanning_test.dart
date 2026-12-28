@@ -1,4 +1,4 @@
-// SF-026 (SFP-30): when a new plan is proposed automatically. No Firebase.
+// Tests for automatic replanning.
 
 import 'dart:async';
 
@@ -52,7 +52,7 @@ StudySession _session(String id, DateTime start) => StudySession(
   planRevision: 1,
 );
 
-/// Stores revisions and sessions like Firestore does, and streams them.
+/// A fake planner repository.
 class _Planner implements PlannerProposalRepository {
   _Planner(this.clock);
 
@@ -69,7 +69,7 @@ class _Planner implements PlannerProposalRepository {
   int generated = 0;
   int accepted = 0;
 
-  /// What every planning-affecting repository write does.
+  /// The student's data changed.
   void bumpInput() {
     state = PlannerState(
       planRevision: state.planRevision,
@@ -207,7 +207,6 @@ void main() {
     expect(proposal(container)?.basedOnInputRevision, 2);
     expect(a.accepted, 0);
 
-    // Refreshed streams are not a new change.
     a._changes.add(null);
     container.invalidate(plannerViewProvider);
     await pumpEventQueue();
@@ -269,7 +268,6 @@ void main() {
     expect(proposal(container), same(reviewed));
     expect(a.generated, 1);
 
-    // The change is proposed once the outdated review is closed.
     replan.endReview();
     await pumpEventQueue();
     expect(a.generated, 2);
@@ -309,7 +307,6 @@ void main() {
     expect(a.accepted, 0);
     expect(a.sessions, [same(missed)]);
 
-    // Accepting plans the work again; the session stays in the history.
     await container.read(plannerProposalProvider.notifier).accept();
     await pumpEventQueue();
     expect(a.generated, 1);
@@ -361,7 +358,6 @@ void main() {
         method: StudyLogMethod.timer,
         createdAt: _now,
       );
-      // The study-log transaction raises the revision only for a new log.
       for (var i = 0; i < 2; i++) {
         if (await logs.recordStudySession(log) ==
             StudyLogWriteResult.recorded) {
@@ -399,7 +395,6 @@ void main() {
     expect(proposal(container), isNull);
     expect(b.generated, 0);
 
-    // The same revisions in B are B's own change.
     b.bumpInput();
     await pumpEventQueue();
     expect(b.generated, 1);

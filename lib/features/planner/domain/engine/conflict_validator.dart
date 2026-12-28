@@ -1,7 +1,4 @@
-/// Checks one study session against all planning rules (SF-017).
-///
-/// Used for manual moves (SF-025) and for re-checking pinned sessions
-/// (SF-019). Pure Dart: no Flutter, Firebase, I/O or `DateTime.now()`.
+/// Checks if a study session time is allowed.
 library;
 
 import '../../../../models/study_session.dart';
@@ -9,10 +6,7 @@ import '../planner_input.dart';
 import '../time_slot.dart';
 import 'time_slot_generator.dart';
 
-/// Returns why [slot] is not allowed for [task]; empty means it is valid.
-///
-/// [otherSessions] are the sessions it must not clash with (the accepted
-/// plan or the other pins), without the session being moved.
+/// Returns the reasons [slot] is not allowed, or an empty list.
 List<String> validateSession(
   PlanInput input, {
   required PlanTask task,
@@ -32,7 +26,7 @@ List<String> validateSession(
   final endMinute = exclusiveEndMinute(date, slot.end);
   if (endMinute == null || endMinute <= minuteOfDay(slot.start)) {
     reasons.add('A session must end on the same day it starts.');
-    return reasons; // the checks below work within one day
+    return reasons;
   }
   if (slot.end.isAfter(task.deadline)) {
     reasons.add('The session ends after the task deadline.');

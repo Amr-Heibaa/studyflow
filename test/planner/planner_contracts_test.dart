@@ -1,5 +1,4 @@
-// Checks the two SF-005 acceptance criteria that can be tested now:
-// the pure Dart boundary and fixture coverage.
+// Tests for the planner classes and test data.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

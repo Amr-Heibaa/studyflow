@@ -187,7 +187,6 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('25 min'), findsOneWidget);
 
-    // The same log saved again is not counted twice.
     await fakes.logs.recordStudySession(_log('a', 25));
     await tester.pumpAndSettle();
     expect(find.text('25 min'), findsOneWidget);
@@ -246,7 +245,6 @@ void main() {
     await _tap(tester, find.byKey(const Key('courseAddClass')));
     final chip = find.byKey(const Key('classCourse-course-1'));
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
-    // Nothing was typed, so leaving asks nothing.
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(CourseDetailsScreen), findsOneWidget);

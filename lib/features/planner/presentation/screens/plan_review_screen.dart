@@ -12,9 +12,7 @@ import '../widgets/planner_widgets.dart';
 
 enum _Tab { changes, current, suggested }
 
-/// S17 Proposed Plan Review (SF-025). Shows the proposal being generated or
-/// waiting in [plannerProposalProvider]. Only Accept saves it; Reject and
-/// Back drop it and leave the current plan as it is.
+/// The screen where the student accepts or rejects a new plan.
 class PlanReviewScreen extends ConsumerStatefulWidget {
   const PlanReviewScreen({super.key});
 
@@ -24,8 +22,8 @@ class PlanReviewScreen extends ConsumerStatefulWidget {
 
 class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   _Tab _tab = _Tab.changes;
-  bool _isAccepting = false; // Back waits until the save has finished.
-  bool _hasAcceptFailed = false; // Otherwise an error is from generating.
+  bool _isAccepting = false;
+  bool _hasAcceptFailed = false;
 
   @override
   void initState() {
@@ -59,7 +57,6 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     );
   }
 
-  /// A failed accept may still have been saved, so read the plan again first.
   void _generateAgain() {
     ref.invalidate(plannerStateOf);
     ref.invalidate(studySessionsOf);
@@ -133,7 +130,6 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   Widget _review(PlannerView view, PlanProposal proposal) {
     final textTheme = Theme.of(context).textTheme;
     final result = proposal.result;
-    // Accepting replaces only sessions that start after the proposal was made.
     final accepted = <AcceptedSlot>[
       for (final s in view.sessions)
         if (view.canMove(s) && !s.startAt.isBefore(proposal.generatedAt))

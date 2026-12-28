@@ -48,12 +48,9 @@ DateTime profileDayBoundary(LocalDate date, String zone) {
   throw StateError('Unable to resolve calendar day boundary.');
 }
 
-/// Wall-clock time from [from] for [days] days in which no session can be
-/// placed: the hour a clock change skips or repeats, and the minute before
-/// it, because a session may not end on that boundary either
-/// ([resolveProfileSlot]).
+/// The hours affected by a clock change, so no session is placed there.
 List<TimeSlot> clockChangeSlots(LocalDate from, int days, String zone) {
-  // Zones change on a quarter hour. One day of margin covers any UTC offset.
+  // One extra day covers any time zone.
   final first = DateTime.utc(from.year, from.month, from.day - 1);
   final last = first.add(Duration(days: days + 2));
   const step = Duration(minutes: 15);

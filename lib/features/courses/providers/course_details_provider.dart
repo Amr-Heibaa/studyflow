@@ -12,7 +12,7 @@ import '../../study_tracking/providers/study_tracking_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import 'course_providers.dart';
 
-/// What S07 shows about one course, archived or not (SF-031).
+/// The data shown in the course details screen.
 typedef CourseDetails = ({
   Course course,
   List<AcademicTask> tasks,
@@ -21,7 +21,6 @@ typedef CourseDetails = ({
   String timeZoneId,
 });
 
-/// Updates with every change to the course, its tasks, classes or study logs.
 /// Null when the course does not exist.
 final courseDetailsProvider = Provider.autoDispose
     .family<AsyncValue<CourseDetails?>, String>((ref, courseId) {
@@ -55,7 +54,7 @@ final courseDetailsProvider = Provider.autoDispose
       });
     });
 
-/// Reads everything behind [courseDetailsProvider] again.
+/// Loads the course details again.
 void retryCourseDetails(WidgetRef ref) {
   ref.invalidate(allCoursesOf);
   ref.invalidate(tasksOf);

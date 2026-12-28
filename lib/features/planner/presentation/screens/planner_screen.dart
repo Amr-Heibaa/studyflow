@@ -17,8 +17,7 @@ import '../widgets/planner_widgets.dart';
 import 'plan_review_screen.dart';
 import 'session_details_screen.dart';
 
-/// S16 Study Planner (SF-025): the accepted plan for seven days from today.
-/// Generating only opens a proposal (S17); this plan stays until accepted.
+/// The study planner screen for the next 7 days.
 class PlannerScreen extends ConsumerStatefulWidget {
   const PlannerScreen({super.key});
 
@@ -29,7 +28,7 @@ class PlannerScreen extends ConsumerStatefulWidget {
 class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   LocalDate? _selected;
 
-  /// Coming back to the app may be on another day: read the clock again.
+  /// Refresh when the app opens again.
   late final _lifecycle = AppLifecycleListener(
     onResume: () {
       ref.invalidate(plannerViewProvider);
@@ -53,8 +52,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  /// Opens the waiting proposal, or a new one. New sessions start only minutes
-  /// after generation (D-048), so an older proposal is made again.
+  /// Opens the waiting plan, or generates a new one.
   void _review() {
     final waiting = ref.read(plannerProposalProvider).value;
     final now = ref.read(plannerClockProvider).now();
@@ -67,7 +65,6 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Keeps the proposal alive while S17 opens.
     ref.listen(plannerProposalProvider, (_, _) {});
     ref.listen(adaptiveReplanProvider, (_, _) {});
     return Scaffold(
@@ -196,6 +193,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 int _minutes(Iterable<StudySession> sessions) =>
     sessions.fold(0, (sum, s) => sum + s.plannedMinutes);
 
+/// A button for one day.
 class _DayButton extends StatelessWidget {
   const _DayButton({
     required this.date,
@@ -251,6 +249,7 @@ class _DayButton extends StatelessWidget {
   }
 }
 
+/// Planned and completed minutes of the day.
 class _DaySummary extends StatelessWidget {
   const _DaySummary({required this.view, required this.day});
 

@@ -1,10 +1,8 @@
-/// Time building blocks used by the planner engine (SF-005).
+/// Time classes used by the planner.
 ///
 /// `LocalDate` and `MinuteRange` are the shared models from `lib/models`
 /// (D-029); they are re-exported here so planner code needs one import.
 /// This file only adds the planner's real-time interval and two helpers.
-///
-/// Pure Dart: no Flutter, Firebase or I/O.
 library;
 
 import '../../../models/local_date.dart';
@@ -28,22 +26,21 @@ extension PlannerLocalDate on LocalDate {
 
 /// Planner helper on the shared [MinuteRange].
 extension PlannerMinuteRange on MinuteRange {
-  /// The real interval this range covers on [date].
+  /// This time range on [date].
   TimeSlot on(LocalDate date) => TimeSlot(
     date.startOfDay.add(Duration(minutes: startMinute)),
     date.startOfDay.add(Duration(minutes: endMinute)),
   );
 }
 
-/// A concrete interval of real time, `[start, end)`.
+/// A period with a start and an end.
 class TimeSlot {
   TimeSlot(this.start, this.end) : assert(end.isAfter(start));
 
   final DateTime start;
   final DateTime end;
 
-  /// True if the two intervals share at least one instant.
-  /// Touching intervals (one ends exactly when the other starts) don't overlap.
+  /// True if the two periods overlap.
   bool overlaps(TimeSlot other) =>
       start.isBefore(other.end) && other.start.isBefore(end);
 }

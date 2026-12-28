@@ -1,9 +1,7 @@
-/// Shared planner bookkeeping model (SF-005).
-///
-/// Mirrors `users/{uid}/plannerState/current` in docs/DATABASE_DESIGN.md.
-/// Pure Dart: no Flutter or Firebase imports.
+/// The state of the student's plan.
 library;
 
+/// Counts the changes in the plan and in the student's data.
 class PlannerState {
   const PlannerState({
     required this.planRevision,
@@ -14,7 +12,7 @@ class PlannerState {
     this.lastAcceptedAt,
   });
 
-  /// State of a brand-new account: nothing planned yet.
+  /// A new account with no plan.
   const PlannerState.initial()
     : planRevision = 0,
       inputRevision = 0,
@@ -23,13 +21,12 @@ class PlannerState {
       horizonEnd = null,
       lastAcceptedAt = null;
 
-  /// Bumped every time the student accepts a plan.
+  /// Increases when a plan is accepted.
   final int planRevision;
 
-  /// Bumped by every mutation that affects planning (task, class, settings…).
+  /// Increases when the student's data changes.
   final int inputRevision;
 
-  /// The [inputRevision] the accepted plan was generated from.
   final int generatedFromInputRevision;
 
   final DateTime? horizonStart;

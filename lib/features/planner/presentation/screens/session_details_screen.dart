@@ -36,7 +36,7 @@ class SessionDetailsScreen extends ConsumerStatefulWidget {
 
 class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
   bool _isMoving = false;
-  bool _isSavingMove = false; // Back waits until the save has finished.
+  bool _isSavingMove = false;
   LocalDate? _date;
   TimeOfDay? _time;
   String? _moveError;
@@ -143,7 +143,6 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
 
   Future<void> _saveMove(StudySession session) async {
     final date = _date!;
-    // Profile-local time in a UTC-shaped value, as the repository expects.
     final start = DateTime.utc(
       date.year,
       date.month,
@@ -165,17 +164,15 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     if (!mounted) return;
     if (!moved) {
       final error = ref.read(plannerProposalProvider).error;
-      controller.reject(); // Shown here; do not leave it for S17.
+      controller.reject();
       setState(() {
         _isSavingMove = false;
         _moveError = plannerErrorMessage(error);
       });
       return;
     }
-    // _isSavingMove stays true while the screen closes.
     messenger.showSnackBar(const SnackBar(content: Text('Session moved.')));
     if (session.isPinned) {
-      // The rest of the plan is proposed again around the moved pin.
       controller.generate();
       navigator.pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const PlanReviewScreen()),
@@ -214,8 +211,6 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             onRetry: () => retryPlannerView(ref),
           ),
           data: (detail) {
-            // A move to another day leaves the watched day before the screen
-            // closes; the session is not gone.
             final session =
                 detail.session ?? (_isSavingMove ? widget.session : null);
             if (session == null) {

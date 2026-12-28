@@ -74,7 +74,6 @@ void main() {
   test('study time comes only from this course\'s logs, never workload', () {
     final progress = CourseProgress.of(
       'course-1',
-      // 180 estimated and 60 remaining is not 120 minutes of study.
       tasks: [task('1', remainingMinutes: 60)],
       logs: [
         log('a', 25),
@@ -133,7 +132,6 @@ void main() {
     expect(progress.completion, isNull);
   });
 
-  // SFP-36 and SFP-37 call this once per course with the account's full lists.
   test('per-course results add up to the account totals', () {
     final tasks = [
       task('1', completed: true),

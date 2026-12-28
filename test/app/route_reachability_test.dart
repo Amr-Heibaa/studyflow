@@ -1,4 +1,4 @@
-// SF-034 (SFP-38): every view S01–S26 is opened the way a student opens it,
+// SF-034 (SFP-38): every view S01–S27 is opened the way a student opens it,
 // through the real app root, auth gate and buttons, and left again with Back.
 // Fakes stand in for Firebase, the photo picker and OCR.
 
@@ -39,8 +39,11 @@ import 'package:studyflow/features/study_tracking/presentation/screens/focus_tim
 import 'package:studyflow/features/study_tracking/presentation/screens/manual_study_log_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/add_edit_task_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/task_details_screen.dart';
+import 'package:studyflow/features/tasks/presentation/screens/task_draft_form_screen.dart';
+import 'package:studyflow/features/tasks/presentation/screens/task_drafts_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:studyflow/features/tasks/presentation/widgets/task_card.dart';
+import 'package:studyflow/features/tasks/providers/task_draft_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 import '../auth/fake_auth_repository.dart';
@@ -49,10 +52,11 @@ import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
 import '../notifications/fake_local_notifications.dart';
 import '../scanner/scanner_test_support.dart';
+import '../tasks/task_draft_test_support.dart';
 
 /// The approved inventory (docs/UI_UX_DESIGN.md).
 final _inventory = {
-  for (var i = 1; i <= 26; i++) 'S${i.toString().padLeft(2, '0')}',
+  for (var i = 1; i <= 27; i++) 'S${i.toString().padLeft(2, '0')}',
 };
 
 void main() {
@@ -66,7 +70,7 @@ void main() {
     (Size(360, 640), 1.3, Brightness.light),
     (Size(320, 568), 2.0, Brightness.dark),
   ]) {
-    testWidgets('all 26 views are reached through the app '
+    testWidgets('all 27 views are reached through the app '
         '(${size.width.toInt()}x${size.height.toInt()}, text $textScale, '
         '${brightness.name})', (tester) async {
       tester.view.physicalSize = size;
@@ -104,6 +108,9 @@ void main() {
             scanImageSourceProvider.overrideWithValue(picker),
             scanImageStoreProvider.overrideWithValue(FakeScanImageStore()),
             textRecognitionServiceFactoryProvider.overrideWithValue(() => ocr),
+            taskDraftRepositoryProvider.overrideWithValue(
+              FakeTaskDraftRepository(),
+            ),
             ...data.dataOverrides,
           ],
           child: const StudyFlowApp(),
@@ -253,6 +260,13 @@ void main() {
             find.byKey(const Key('logTimeButton')),
           );
         },
+      );
+      await visit(
+        'S27',
+        TaskDraftsScreen,
+        find.byTooltip('Drafts'),
+        inside: () =>
+            visit('S27', TaskDraftFormScreen, find.byTooltip('Add draft')),
       );
       await tapKey('scanTaskButton');
       arrived('S19', AcademicScannerScreen);

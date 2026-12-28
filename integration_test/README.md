@@ -5,9 +5,10 @@ End-to-end flows on emulator/device (SF-034, SF-037, SF-038, SF-040). Use the Fi
 Run the files one at a time: they share the device and the sign-in.
 
 SFP-38: `flutter test integration_test/app_smoke_emulator_test.dart` starts the app with its
-real `main()` and follows one student through all 26 views: registration, set-up, course,
+real `main()` and follows one student through all 27 views: registration, set-up, course,
 class, study time, task, plan, focus timer, manual log, statistics, settings, restart,
-scan, logout, a wrong password, a second student and back to the first. Only the photo picker is replaced; the text
+scan, logout, a wrong password, a second student and back to the first. It also adds, edits
+and deletes drafts in the real SQLite file, and checks that the second student sees none (SFP-62). Only the photo picker is replaced; the text
 recognition is real. About 4 minutes, with the Auth and Firestore emulators. Allow
 notifications first (`adb` command in `notifications_emulator_test.dart`), or Android's question covers
 the app. `demo_fixtures_emulator_test.dart` checks the synthetic students in

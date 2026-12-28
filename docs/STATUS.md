@@ -353,3 +353,13 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
 - **Decided (D-057):** S24 saves only time zones the app can convert. The device test of the missed-session and overdue alerts waits until the end of Android's delivery window instead of a fixed 180 seconds.
 - **SFP-52, SFP-55 and SFP-57 stay open.** No new way for one student to see another's reminder was found.
 - **NOT VERIFIED:** a physical phone, battery saver and manufacturer limits, other Android versions for the checks by hand, the length of a real delay.
+
+## SFP-62 On-device task drafts (2026-12-28, lead's Windows 11 machine, not merged)
+- **Implemented (D-058):** S27 Drafts, opened from the Tasks app bar: list, add, edit, and delete after a confirmation, stored in SQLite (`sqflite`) on the phone. No Firestore schema, rules, planner or reminder change.
+- **Why:** the SWE410 criteria give 8 of 50 marks for local storage with full CRUD on one entity. How each part is met: `docs/TEST_RESULTS.md`, section SFP-62, with all results and screenshots.
+- **Known limits:**
+  - Drafts are on one phone only. Uninstalling the app or clearing its data deletes them.
+  - A signed-in student cannot start the app without a connection (D-035, SFP-61). Drafts work offline once it is open.
+  - Back on the form drops text that was not saved, without a question, as on S08 and S12 (SFP-60).
+  - The first `flutter test` or debug build on a computer downloads a SQLite library for the tests, so it needs a connection once.
+- **NOT VERIFIED:** a physical phone, TalkBack, a real Android backup, and the release APK at runtime.

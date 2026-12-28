@@ -45,3 +45,83 @@ In a week when the clocks change, a plan with a session in the skipped or repeat
 ### Not covered
 
 Not run on a physical device or against the cloud project.
+
+## SFP-42 (SF-038) calendar, reminders and time zones — 2026-12-28
+
+**Status: ready for review.** Code: `develop` bb9b3d6 plus this change. Flutter 3.50.1, Windows 11. Device: Android 15 emulator (Pixel 6 image without Google Play), debug build, local Auth and Firestore emulators, synthetic students only.
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed .` | 295 files, 0 changed |
+| `flutter analyze` | No issues found |
+| `flutter test` on `develop` bb9b3d6, before the change | 1457 passed |
+| `flutter test` with the change, in two halves | 1468 passed (812 + 656), 0 failed, 0 skipped |
+| `integration_test/app_smoke_emulator_test.dart` | 1 passed (all 26 views, restart, A → B → A) |
+| `integration_test/notifications_emulator_test.dart` | 5 passed. Before its fix: 4 passed, 1 failed, in both runs; see "A limit in a device test" |
+| the same file, only the test that had failed, started at the worst second of a minute | 1 passed; the reminder came after 187 seconds |
+| `integration_test/account_switch_emulator_test.dart` | 2 passed |
+| `integration_test/profile_emulator_test.dart` | 3 passed |
+| `integration_test/availability_emulator_test.dart` | 4 passed |
+| `integration_test/timetable_emulator_test.dart` | 3 passed |
+| `integration_test/scan_task_emulator_test.dart` | 3 passed |
+
+Each device file ran separately with `flutter test -d emulator-5554`. The last three files in the table and the checks by hand, except its last row, ran before the change of D-057; the other device files ran on the final code. The first smoke run stopped at its own check, because the student of the checks by hand was still signed in; it was repeated on a clean install.
+
+### A limit in a device test
+
+"Android shows a missed session and overdue tasks once…" (SFP-34) failed twice on this emulator. It waited 180 seconds for three alerts and a class reminder. The three alerts came; the class reminder had not come when the test gave up. In the second run Android's own values were recorded:
+
+| | Due | Android's window | Result |
+|---|---|---|---|
+| Three alerts | 00:45:02 | 42.7 s, until 00:45:44.7 | Shown at 00:45:44.7 |
+| Class reminder of the test before | 00:43:00 | 52.1 s, until 00:43:52.1 | Shown at 00:43:52.1 |
+| Class reminder | 00:46:00 | 86.2 s, until 00:47:26 | The test ended at 00:47:07 |
+
+This emulator delivered at the end of the window. The reminder is due on a full minute, so the time it needs depends on the second at which the test starts: in about the first 15 seconds of a minute it can be more than 180 seconds. The test now calculates the end of the window from the due time (75 %, D-049) and waits until then, plus 10 seconds (D-057). For most starts that is less than before. No assertion was changed.
+
+Proof: started right after a full minute, the reminder was due at 01:15:00 and shown at 01:16:20.8, after 187 seconds of waiting. The window ended at 01:16:24.6 at the latest. The old limit would have failed here.
+
+### Defects found and fixed
+
+The first three were confirmed on Android before the fix. No schema, rules, permission, dependency or repository contract changed.
+
+| Found | Effect | Fix |
+|---|---|---|
+| S13 did not notice midnight while it was open | After midnight Home showed Tuesday, but the calendar still marked Monday as today, also after changing tabs, and "Add class" offered Monday. Leaving the app and coming back corrected it | `calendarTodayProvider` moves on at the student's midnight |
+| "Date changes" on S15 used the phone's date, read once per app process (known since SFP-20 and SFP-37) | With the phone in a zone where it is already tomorrow, today's date change was missing from the list and today could not be picked. After midnight, yesterday's change stayed until the app was started again. The set-up card on Home reads the same date | Today is the date in the student's profile zone (D-029, D-037) |
+| An unknown time zone in the profile, such as `Africa/Cairoo` | S13 was only an error page; the other tabs still opened, with messages | S24 does not save such a zone (D-057). If one is already stored, S13 says that it is unknown and works again once it is corrected |
+| `UTC`, which S24 accepts, was unknown to the app: the bundled zone data has no entry of that name (found in the code while fixing the row above) | Same as above, and the weekly class reminder could not be set | `TimeZoneConverter` knows `UTC`; the weekly reminder uses the same lookup |
+
+Eleven new host tests: six in `test/calendar/calendar_screen_test.dart`, two in `test/core/time_zone_converter_test.dart`, one each in `test/notifications/plugin_local_notifications_test.dart`, `test/onboarding/setup_providers_test.dart` and `test/profile/profile_screen_test.dart`. Four of the six calendar tests failed before the fix; the other two protect what worked already. With the two rules of D-057 switched off, four of the other five failed; the fifth tests the new `isKnown`. Three existing test files now load the time zone data, as `main()` does, and two of them use a fixed UTC time; no assertion was changed.
+
+### Checked by hand (Android 15)
+
+For a due time or a new day the emulator's clock was moved, so these checks say nothing about the delay of a delivery.
+
+| Check | Result |
+|---|---|
+| Permission refused twice | Home and all data work. S26 says that reminders are off, first with "Allow notifications", after the second refusal with "Open phone settings". A due reminder was not shown. Android was not asked a third time |
+| Allowed later in Android's settings | The notice on S26 went; the next reminder was shown with the app closed |
+| Real tap on a missed-session alert, app closed | Opened the Planner with "A new plan is ready"; only that alert went. The icon opened Home afterwards. A tap on the closed group opened Home (known limit) |
+| Midnight with S13 open | Fixed, see above: S13 and Home moved on together |
+| Phone set to Kiritimati (+14), profile in Cairo | Home, S13 and, after the fix, S15 keep the student's date |
+| Phone set to Pago Pago (−11), profile in Cairo | S15 keeps the student's date; back in Cairo all 17 reminder times were the same |
+| Restart, app not opened | All 17 reminders set again at the same times |
+| Deep Doze (forced), app closed | A due class reminder was shown |
+| Weekly class reminder, app never opened | Shown on three Sundays in a row, and set for the next one each time |
+| Summer time, 30 April 2027 | The reminder of a 10:00 class stays at 09:45 local time (07:45 UTC before, 06:45 UTC after) |
+| Clock moved back four months | The reminders were set again within 3 seconds of opening the app |
+| Logout | No scheduled and no shown reminder left; the channel is deleted |
+| `Africa/Cairoo`, then `UTC` in the profile form | `Africa/Cairoo` is refused with "Unknown time zone. Use one like Africa/Cairo."; with `UTC` S13 opens and all 20 reminders are set |
+
+### Limits of Android
+
+- **Approximate times:** no exact-alarm permission (D-049, SFP-52). Android gave a window of up to 1 hour to reminders set more than about an hour ahead. No maximum delay is promised.
+- **Closed group:** a tap on it opens Home (D-055).
+- **Two refusals:** Android then stops asking; only its settings can allow notifications.
+- **Force-stop and Android 7:** see `lib/features/notifications/README.md`.
+- SFP-52, SFP-55 and SFP-57 stay open; this change does not solve their limits.
+
+### Not covered
+
+A physical phone, manufacturer battery limits, battery saver, Android versions other than 15 for these checks, and the length of a real delay.

@@ -18,9 +18,20 @@ abstract final class TimeZoneBootstrap {
 ///
 /// This utility never reads or falls back to the device's local time zone.
 abstract final class TimeZoneConverter {
+  /// Whether dates can be converted in [timeZoneId]: it is `UTC` or in the
+  /// bundled database, which has no outdated names such as `Asia/Calcutta`.
+  static bool isKnown(String timeZoneId) {
+    try {
+      locationOf(timeZoneId);
+      return true;
+    } on InvalidTimeZoneException {
+      return false;
+    }
+  }
+
   /// Converts an instant to the student's configured wall-clock date and time.
   static DateTime utcToLocal(DateTime instant, String timeZoneId) {
-    final location = _location(timeZoneId);
+    final location = locationOf(timeZoneId);
     return tz.TZDateTime.from(instant.toUtc(), location);
   }
 
@@ -50,7 +61,7 @@ abstract final class TimeZoneConverter {
       millisecond: millisecond,
       microsecond: microsecond,
     );
-    final location = _location(timeZoneId);
+    final location = locationOf(timeZoneId);
     final wallClockAsUtc = DateTime.utc(
       year,
       month,
@@ -104,12 +115,16 @@ abstract final class TimeZoneConverter {
     return candidates.single;
   }
 
-  static tz.Location _location(String timeZoneId) {
+  /// The zone data of [timeZoneId]; throws [InvalidTimeZoneException] for a
+  /// zone that is not known.
+  static tz.Location locationOf(String timeZoneId) {
     if (!TimeZoneBootstrap.isInitialized) {
       throw const TimeZoneDatabaseNotInitializedException();
     }
     final normalized = timeZoneId.trim();
     if (normalized.isEmpty) throw InvalidTimeZoneException(timeZoneId);
+    // The bundled database has no entry of this name.
+    if (normalized == 'UTC') return tz.UTC;
     try {
       return tz.getLocation(normalized);
     } on tz.LocationNotFoundException {

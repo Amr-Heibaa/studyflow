@@ -18,6 +18,7 @@ class AdaptiveReplanController extends Notifier<void> {
   /// The last situation a proposal was started for. Each one is proposed once,
   /// so a rejected or failed proposal cannot start an endless loop.
   Object? _proposedFor;
+  bool _hasFailed = false; // The automatic proposal for it could not be made.
   bool _isReviewing = false;
   String? _uid;
 
@@ -33,9 +34,19 @@ class AdaptiveReplanController extends Notifier<void> {
     if (dropped != null &&
         dropped.basedOnInputRevision == view?.state.inputRevision) {
       _proposedFor = _situation(view);
+      _hasFailed = false;
     }
     ref.read(plannerProposalProvider.notifier).reject();
     _isReviewing = false;
+    ref.invalidateSelf();
+  }
+
+  /// Back in the app: the connection drops in the background, so a proposal
+  /// that failed is tried again.
+  void retryFailed() {
+    if (!_hasFailed) return;
+    _hasFailed = false;
+    _proposedFor = null;
     ref.invalidateSelf();
   }
 
@@ -47,6 +58,7 @@ class AdaptiveReplanController extends Notifier<void> {
       // Nothing of the previous account applies to this one (D-044).
       _uid = uid;
       _proposedFor = null;
+      _hasFailed = false;
       _isReviewing = false;
     }
     final situation = ref.watch(
@@ -63,10 +75,13 @@ class AdaptiveReplanController extends Notifier<void> {
       return;
     }
     // A provider may not change another one while it builds.
-    scheduleMicrotask(() {
+    scheduleMicrotask(() async {
       if (!ref.mounted || _isReviewing) return;
       _proposedFor = situation;
-      ref.read(plannerProposalProvider.notifier).generate();
+      final isProposed = await ref
+          .read(plannerProposalProvider.notifier)
+          .generate();
+      if (uid == _uid) _hasFailed = !isProposed;
     });
   }
 

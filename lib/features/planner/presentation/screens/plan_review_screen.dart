@@ -25,6 +25,7 @@ class PlanReviewScreen extends ConsumerStatefulWidget {
 class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   _Tab _tab = _Tab.changes;
   bool _isAccepting = false; // Back waits until the save has finished.
+  bool _hasAcceptFailed = false; // Otherwise an error is from generating.
 
   @override
   void initState() {
@@ -38,7 +39,10 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     setState(() => _isAccepting = true);
     final accepted = await ref.read(plannerProposalProvider.notifier).accept();
     if (!mounted) return;
-    setState(() => _isAccepting = false);
+    setState(() {
+      _isAccepting = false;
+      _hasAcceptFailed = !accepted;
+    });
     if (!accepted) return;
     navigator.pop();
     messenger.showSnackBar(
@@ -59,6 +63,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   void _generateAgain() {
     ref.invalidate(plannerStateOf);
     ref.invalidate(studySessionsOf);
+    _hasAcceptFailed = false;
     ref.read(plannerProposalProvider.notifier).generate();
   }
 
@@ -77,7 +82,9 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
         body: proposal.when(
           loading: () => const LoadingView(label: 'Working on your plan…'),
           error: (error, _) => ErrorView(
-            title: 'No plan was accepted',
+            title: _hasAcceptFailed
+                ? 'No plan was accepted'
+                : 'Could not generate a plan',
             message: plannerErrorMessage(error),
             retryLabel: 'Generate again',
             onRetry: _generateAgain,

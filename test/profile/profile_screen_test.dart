@@ -118,6 +118,19 @@ void main() {
     expect(find.text('Europe/London'), findsOneWidget);
   });
 
+  testWidgets('a time zone that does not exist is not saved', (tester) async {
+    final fake = await _open(tester);
+    await _tap(tester, 'editProfile');
+    await _enter(tester, 'profileTimeZone', 'Africa/Cairoo');
+    await _tap(tester, 'saveProfile');
+    expect(
+      find.text('Unknown time zone. Use one like Africa/Cairo.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('saveProfile')), findsOneWidget);
+    expect(fake.value!.timeZone, 'Africa/Cairo');
+  });
+
   testWidgets('clearing the university stores it as not set', (tester) async {
     final fake = await _open(tester, university: 'MIU');
     await _tap(tester, 'editProfile');

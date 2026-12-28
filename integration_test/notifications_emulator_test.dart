@@ -32,6 +32,7 @@ import 'package:studyflow/features/auth/data/firebase_auth_repository.dart';
 import 'package:studyflow/features/calendar/data/firebase_availability_repository.dart';
 import 'package:studyflow/features/calendar/data/firebase_class_repository.dart';
 import 'package:studyflow/features/courses/data/firebase_course_repository.dart';
+import 'package:studyflow/features/notifications/domain/reminders.dart';
 import 'package:studyflow/features/planner/data/firebase_planner_repository.dart';
 import 'package:studyflow/features/settings/data/firebase_settings_repository.dart';
 import 'package:studyflow/features/planner/data/planner_firestore_codec.dart';
@@ -92,7 +93,7 @@ void main() {
   /// A class whose reminder is due in one to two minutes, a task, a quiz and
   /// an accepted plan. With [missed], also a session and tasks whose time has
   /// passed; their alerts are due in about a minute.
-  Future<({String uid, String email})> seed(
+  Future<({String uid, String email, DateTime classReminderDue})> seed(
     String name, {
     bool missed = false,
   }) async {
@@ -200,7 +201,12 @@ void main() {
           );
     }
     await auth.logout();
-    return student;
+    final due = now.add(const Duration(minutes: 17 - classReminderMinutes));
+    return (
+      uid: uid,
+      email: student.email,
+      classReminderDue: due.copyWith(second: 0, millisecond: 0, microsecond: 0),
+    );
   }
 
   test('lead times pass the rules, need no migration and are no planning '
@@ -406,6 +412,7 @@ void main() {
           doc.id: doc.data(),
       };
 
+      final notSetBefore = DateTime.now();
       await app.launch();
       await app.login(a.email);
       // By key: planned sessions that are still ahead have the same title.
@@ -428,12 +435,24 @@ void main() {
       // The exam ended at the same time.
       expect(idOf, isNot(contains('overdue/late-2')));
       final before = await plan();
+      // Android may deliver until the end of its window: 75 % of the time
+      // between setting a reminder and its due time (D-049). It was set after
+      // [notSetBefore], so its window ends before [windowEnd]. The class
+      // reminder is the last one due. A fixed limit was too short for a start
+      // in the first seconds of a minute (SFP-42).
+      final due = a.classReminderDue;
+      final windowEnd = due.add(due.difference(notSetBefore) * 0.75);
+      final watch = Stopwatch()..start();
       await app.waitUntil(
         () async =>
             (await ids(phone.shown()))
                 .containsAll({missed, overdue, tapped, lecture}),
         'Android to deliver the alerts and the class reminder',
-        seconds: 180,
+        seconds: windowEnd.difference(DateTime.now()).inSeconds + 10,
+      );
+      debugPrint(
+        'Class reminder due $due, window ends before $windowEnd; '
+        'all shown after ${watch.elapsed.inSeconds} s, at ${DateTime.now()}.',
       );
       expect(
         {for (final n in await phone.shown()) n.title},

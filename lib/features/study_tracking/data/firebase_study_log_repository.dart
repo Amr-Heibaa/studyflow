@@ -189,8 +189,9 @@ final class FirebaseStudyLogRepository implements StudyLogRepository {
       } on FirebaseException catch (error) {
         if (error.code == 'permission-denied') {
           // A concurrent save of the same log won: report the log that exists.
-          if (await _logExists(logRef))
+          if (await _logExists(logRef)) {
             return StudyLogWriteResult.alreadyRecorded;
+          }
           if (attempt < _maxDeniedAttempts) continue;
         }
         throw _mapFirebaseFailure(error);

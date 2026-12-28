@@ -31,7 +31,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   /// Coming back to the app may be on another day: read the clock again.
   late final _lifecycle = AppLifecycleListener(
-    onResume: () => ref.invalidate(plannerViewProvider),
+    onResume: () {
+      ref.invalidate(plannerViewProvider);
+      ref.read(adaptiveReplanProvider.notifier).retryFailed();
+    },
   );
 
   @override

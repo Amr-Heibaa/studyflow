@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and later. Scheduled reminders belong to the student who is
-     signed in on this phone (D-049): a backup must not bring them back. -->
+     signed in on this phone (D-049): a backup must not bring them back.
+     Task drafts are kept on this phone only (D-058). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="scheduled_notifications.xml" />
+        <exclude domain="database" path="studyflow_local.db" />
+        <exclude domain="database" path="studyflow_local.db-journal" />
+        <exclude domain="database" path="studyflow_local.db-wal" />
+        <exclude domain="database" path="studyflow_local.db-shm" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="scheduled_notifications.xml" />
+        <exclude domain="database" path="studyflow_local.db" />
+        <exclude domain="database" path="studyflow_local.db-journal" />
+        <exclude domain="database" path="studyflow_local.db-wal" />
+        <exclude domain="database" path="studyflow_local.db-shm" />
     </device-transfer>
 </data-extraction-rules>

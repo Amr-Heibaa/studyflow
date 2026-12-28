@@ -167,3 +167,59 @@ Two required fields are never read from the text and were entered as a student w
 - The real system gallery app (the device test replaces it with a cached copy, as above).
 - A timer left in the background for a long time, and Android stopping the app while the camera is open (`recoverLost`).
 - The app cache could not be listed after the run (the test build is removed at the end); the deletions above are asserted by the test itself.
+## SFP-62 on-device task drafts with SQLite — 2026-12-28
+
+**Status: ready for review.** Code: `develop` ab27b76 plus this change. Flutter 3.50.1, Windows 11. Device: Android 17 (API 37) emulator, Pixel 10 Pro XL, debug build, local Auth and Firestore emulators, synthetic students only.
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed .` | 307 files, 0 changed |
+| `flutter analyze` | No issues found |
+| `flutter test` | 1507 passed, 0 failed, 0 skipped. 29 of them are in the three draft test files |
+| `flutter test integration_test/app_smoke_emulator_test.dart` | 1 passed (all 27 views, a restart, A → B → A) |
+| `flutter build apk --debug` | Built |
+| `flutter build apk --release` | Built (87.8 MB); not started |
+
+### SWE410 local storage criterion (8 marks)
+
+"Local storage with full CRUD on at least one entity." The entity is the task draft, in the SQLite table `task_drafts` (D-058).
+
+| Operation | In the app | Code (`SqliteTaskDraftRepository`) | Automated check |
+|---|---|---|---|
+| Create | Tasks → Drafts → + | `add`: `INSERT` | `task_draft_repository_test.dart`, `task_draft_screens_test.dart` |
+| Read | The Drafts list | `list`: `SELECT` | same |
+| Update | Tap a draft, change it, Save | `update`: `UPDATE` | same |
+| Delete | Bin icon, then confirm | `delete`: `DELETE` | same |
+| Kept after a restart | Close and reopen the app | the file `studyflow_local.db` | closed and reopened file in `task_draft_repository_test.dart` |
+
+### Checked by hand on Android, with the real SQLite file
+
+| Step | Result |
+|---|---|
+| Tasks → Drafts, empty list | Shown |
+| Save without a title | Refused: "Draft title is required." |
+| Create, then edit | The list shows the new text |
+| Force-stop and reopen | The draft is still there |
+| Airplane mode with the app open: edit, create, delete | All three work |
+| Delete | Asks first; Cancel keeps the draft |
+| Log out, register student B | B sees no draft, and adds one |
+| Log in as A again | A's draft is there, B's is not |
+| The database file, read with SQLite on the computer | Schema version 1, the table as designed |
+
+![Drafts on Android](evidence/SFP-62_drafts_android.png)
+
+In pictures 5 and 6 the title reads "Read chapter Read chapter 5" because the script that typed it did not clear the field first. Dark theme: `evidence/SFP-62_drafts_dark.png`.
+
+### Found by the independent AI review, and fixed
+
+A separate read-only agent reviewed the change: nothing critical, high or blocking. It does not replace the human review.
+
+| Found | Fix |
+|---|---|
+| Back during a save could also close the Drafts screen, or hide a failed save (medium) | Only the form closes, and the result is shown. Two new tests; the first failed before the fix |
+| Older Android versions may use `-wal` and `-shm` files, which the backup rules did not name | Named |
+| A very long note could make the whole list unreadable | Length limits in the form |
+
+### Not covered
+
+A physical phone, TalkBack, Android versions other than 17, a real Android backup, and the release APK at runtime. A signed-in student still cannot *start* the app without a connection (SFP-61), so offline use was checked with the app already open.

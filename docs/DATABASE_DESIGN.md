@@ -132,6 +132,20 @@ Contract (SF-006, `lib/models/study_log.dart`): session log ID = `StudyLog.idFor
 
 Statistics, overdue state and priority scores are **derived** — no aggregate collections.
 
+## Local SQLite database (SFP-62, D-058)
+The task drafts are stored only on the phone. Nothing here is sent to Firestore, and
+nothing above changes. File `studyflow_local.db`, schema version 1,
+opened by `lib/core/services/local_database.dart`.
+
+| Column of `task_drafts` | Type | Rule |
+|---|---|---|
+| id | TEXT | random; `PRIMARY KEY (uid, id)` |
+| uid | TEXT | owner; every statement of the repository names it |
+| title | TEXT | required, not blank; the form allows 200 characters |
+| notes | TEXT? | optional; blank is stored as null; the form allows 10,000 characters |
+| createdAt | INTEGER | UTC milliseconds; never changes |
+| updatedAt | INTEGER | UTC milliseconds; the list shows the newest first |
+
 ## Security rules
 The baseline rules live in `/firestore.rules` and the indexes in `/firestore.indexes.json` (SF-002, D-021); `test/security/` proves them in the Firestore Emulator. SF-035 hardens them (field validation, delete restrictions). Original draft direction, kept for reference:
 ```

@@ -9,7 +9,7 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 - Secondary screens are pushed with `Navigator` from the relevant tab or from Profile/Settings. No extra routing package unless approved in `DECISIONS.md`.
 - Auth gate decides between auth flow (S01–S03), first-time setup (S04) and the tab shell (SF-007, SF-009, SF-034).
 
-## Screen inventory (26 views; not necessarily separate routes)
+## Screen inventory (27 views; not necessarily separate routes)
 | ID | Screen | Reached from | Module / owner role | Main tasks |
 |---|---|---|---|---|
 | S01 | Splash | app start | Auth — M1 | SF-007, SF-009 |
@@ -38,6 +38,7 @@ Direction: *Modern Academic Dashboard*. Material 3, Android first, responsive ph
 | S24 | Profile | S05, S10, S13, S16 (avatar) | Profile — M1 | SF-010 |
 | S25 | Settings (theme, session/break, daily limit) | S24 | Settings — M1 | SF-023 |
 | S26 | Notification Preferences | S25 | Notifications — M3 | SF-029, SF-030 |
+| S27 | Drafts (list and form; stored only on this phone, D-058) | S10 | Tasks — M2 | SFP-62 |
 
 Two more screens belong to these views and have no number: the weekly Timetable list
 (from S13) and the form for one date change (from S15). One way into every

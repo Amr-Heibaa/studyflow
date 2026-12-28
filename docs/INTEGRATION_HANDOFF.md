@@ -3,7 +3,7 @@
 What the integrated app does, how it was checked, and what the four QA tasks start
 from. Results and limits: `docs/STATUS.md`, section SFP-38.
 
-## The 26 views
+## The 27 views
 "Verified" means that both of these opened the view from its real button in the real
 app and left it again:
 - **Host:** `test/app/route_reachability_test.dart`, light and dark, 412×915; 360×640 with
@@ -44,6 +44,7 @@ view to be opened first.
 | S24 | Profile | [`ProfileScreen`](../lib/features/profile/presentation/screens/profile_screen.dart) | Avatar on S05, S10, S13 and S16 | signed in, set-up done | none | Back; Log out to S02 | Verified |
 | S25 | Settings | [`SettingsScreen`](../lib/features/settings/presentation/screens/settings_screen.dart) | S24 | signed in, set-up done | none | Back; Log out to S02 | Verified |
 | S26 | Notification Preferences | [`NotificationPreferencesScreen`](../lib/features/notifications/presentation/screens/notification_preferences_screen.dart) | S25 | signed in, set-up done | none | Back | Verified |
+| S27 | Drafts (SFP-62) | [`TaskDraftsScreen`](../lib/features/tasks/presentation/screens/task_drafts_screen.dart), form [`TaskDraftFormScreen`](../lib/features/tasks/presentation/screens/task_draft_form_screen.dart) | S10 "Drafts" | signed in, set-up done | none; draft (edit) | Back; the form also on Save | Verified |
 
 ## Demo students
 `integration_test/support/demo_fixtures.dart` creates a complete synthetic student through

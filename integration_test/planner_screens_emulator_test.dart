@@ -490,14 +490,18 @@ void main() {
     }
     expect((await stored(account)).state['planRevision'], 1);
 
+    // The planner clock stays at _start; the log carries the real time,
+    // since the rules accept createdAt only within five minutes of the
+    // server (SFP-59, D-053).
+    final finishedAt = DateTime.now().toUtc();
     final log = StudyLog(
       id: 'focus-1',
       taskId: 'task',
       courseId: 'course',
-      studiedAt: _start,
+      studiedAt: finishedAt,
       actualMinutes: 50,
       method: StudyLogMethod.timer,
-      createdAt: _start,
+      createdAt: finishedAt,
     );
     final logs = container.read(studyLogRepositoryProvider);
     await logs.recordStudySession(log);

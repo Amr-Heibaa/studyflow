@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../data/study_log_repository_failure.dart';
+import '../../../../models/study_log.dart';
 import '../../../tasks/providers/task_providers.dart';
 import '../../domain/focus_timer.dart';
 import '../../providers/study_tracking_providers.dart';
 import '../widgets/exhausted_estimate.dart';
+import 'manual_study_log_screen.dart';
 
 /// S21 Focus Timer (SF-022). Counts down [targetMinutes] for one task and
 /// logs the focused time only when the student explicitly finishes.
@@ -231,6 +233,10 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
       );
       return;
     }
+    if (minutes > StudyLog.maxTimerMinutes) {
+      await _offerManualLogForLongTimer(minutes);
+      return;
+    }
     final estimateNote =
         usesUpEstimate(
           remainingMinutes: widget.remainingMinutes,
@@ -268,10 +274,40 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
         break;
       case FocusFinishOutcome.tooShort:
         _showMessage('Less than a minute focused, so there is nothing to log.');
+      case FocusFinishOutcome.tooLong:
+        await _offerManualLogForLongTimer(minutes);
       case FocusFinishOutcome.failed:
         final error = ref.read(focusTimerControllerProvider(_target)).error;
         _showMessage('${studyLogErrorMessage(error)} Try Finish again.');
     }
+  }
+
+  /// D-053: one timer log holds at most [StudyLog.maxTimerMinutes]. The
+  /// time is never cut down; the student logs what they really studied by
+  /// hand, and this timer run is then dropped without a second log.
+  Future<void> _offerManualLogForLongTimer(int minutes) async {
+    final logByHand = await showConfirmDialog(
+      context,
+      title: 'Timer ran too long',
+      message:
+          'This timer shows $minutes min, more than the '
+          '${StudyLog.maxTimerMinutes} min (24 hours) one timer log can hold. '
+          'Nothing was logged. Log the time you really studied by hand '
+          'instead; this timer will then be discarded.',
+      confirmLabel: 'Log time manually',
+      cancelLabel: 'Not now',
+    );
+    if (!logByHand || !mounted) return;
+    final saved = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
+        builder: (_) => ManualStudyLogScreen(
+          initialCourseId: widget.courseId,
+          initialTaskId: widget.taskId,
+          sessionId: widget.sessionId,
+        ),
+      ),
+    );
+    if (saved == true && mounted) Navigator.of(context).pop(true);
   }
 
   void _showMessage(String message) {

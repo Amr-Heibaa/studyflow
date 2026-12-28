@@ -15,7 +15,7 @@ final class ManualLogInput {
   /// Shortest and longest single log, in minutes (V1.2 prototype bounds use
   /// an upper limit of 600; the lower bound is the contract's "> 0").
   static const minMinutes = 1;
-  static const maxMinutes = 600;
+  static const maxMinutes = StudyLog.maxManualMinutes;
 
   /// How far back a manual log may be dated (today plus six days).
   static const maxDaysAgo = 6;

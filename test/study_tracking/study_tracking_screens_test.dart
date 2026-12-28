@@ -154,6 +154,33 @@ void main() {
       expect(find.textContaining('nothing to log'), findsOneWidget);
       expect(logs.recordCalls, 0);
     });
+
+    testWidgets(
+      'over 1440 minutes offers a manual log and logs nothing (D-053)',
+      (tester) async {
+        final logs = FakeStudyLogRepository();
+        addTearDown(logs.close);
+        await openTimer(tester, logs);
+
+        await tester.tap(find.byKey(const Key('focusTimerStartButton')));
+        await tester.pump();
+        clock.advance(const Duration(minutes: 1441));
+        await tester.tap(find.byKey(const Key('focusTimerFinishButton')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('End this session?'), findsNothing);
+        expect(find.text('Timer ran too long'), findsOneWidget);
+        expect(find.textContaining('1441 min'), findsOneWidget);
+        expect(find.text('Log time manually'), findsOneWidget);
+
+        await tester.tap(find.text('Not now'));
+        await tester.pumpAndSettle();
+
+        expect(logs.recordCalls, 0);
+        expect(find.byType(FocusTimerScreen), findsOneWidget);
+        expect(find.byKey(const Key('focusTimerResumeButton')), findsOneWidget);
+      },
+    );
   });
 
   group('S22 manual study log', () {

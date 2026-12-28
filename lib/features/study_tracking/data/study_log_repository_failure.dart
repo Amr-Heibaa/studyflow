@@ -5,6 +5,8 @@ enum StudyLogRepositoryError {
   taskNotFound,
   deletedTask,
   sessionNotFound,
+  sessionNotPlanned,
+  minutesOutOfRange,
   mismatchedLog,
   accountSetupIncomplete,
   invalidData,
@@ -28,6 +30,12 @@ final class StudyLogRepositoryFailure implements Exception {
       'This task was deleted, so the time was not logged.',
     StudyLogRepositoryError.sessionNotFound =>
       'This study session no longer exists, so the time was not logged.',
+    StudyLogRepositoryError.sessionNotPlanned =>
+      'This session is already completed or cancelled, so the time was not '
+          'logged to it. Log it by hand without the session instead.',
+    StudyLogRepositoryError.minutesOutOfRange =>
+      'A manual log can record 1 to 600 minutes and a timer log 1 to 1440 '
+          'minutes. Nothing was logged.',
     StudyLogRepositoryError.mismatchedLog =>
       'The task or course changed. Close this screen and try again.',
     StudyLogRepositoryError.accountSetupIncomplete =>

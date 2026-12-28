@@ -22,7 +22,9 @@ import 'package:studyflow/models/models.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final now = DateTime.utc(2026, 12, 10, 10);
+  // Real time: the rules accept a log's createdAt only within five minutes
+  // of the server (SFP-59, D-053). Nothing here depends on the date.
+  final now = DateTime.now().toUtc();
   final run = DateTime.now().microsecondsSinceEpoch;
   late FirebaseEnvironment environment;
   late FirebaseAuthRepository auth;

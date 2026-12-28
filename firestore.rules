@@ -7,9 +7,10 @@ rules_version = '2';
 // (docs/DATABASE_DESIGN.md). Everything else is denied, including other
 // students' data and any path outside /users.
 //
-// SF-035 (M2) hardens these rules: per-collection field whitelists, type,
-// enum and range checks, no hard delete of tasks/courses, create-only
-// studyLogs. Never replace them with test-mode / open rules (D-015).
+// SF-035 / SFP-39 (M2) hardens task and course validation. SFP-59 (M5,
+// D-053) makes studyLogs create-only and binds every new log to the app's
+// recording transaction. Never replace them with test-mode / open rules
+// (D-015).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -19,6 +20,142 @@ service cloud.firestore {
 
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // A document under the same student's account. Never built from another
+    // uid, so a commit can only reference its own account (D-044).
+    function userDoc(uid, collection, id) {
+      return /databases/$(database)/documents/users/$(uid)/$(collection)/$(id);
+    }
+
+    function isNonEmptyId(value) {
+      return value is string && value.size() > 0 && !value.matches('.*/.*');
+    }
+
+    // ---- Study logs (SFP-59, D-053) ----------------------------------------
+    // A log is created only by the recording transaction
+    // (FirebaseStudyLogRepository.recordStudySession) and is never changed.
+    // In the same commit the transaction must: decrement the task's
+    // remainingMinutes to max(0, remaining - actualMinutes); complete the
+    // linked planned session; increment plannerState.inputRevision by exactly
+    // one; and set plannerState.lastStudyLogId to this log's ID, which ties
+    // the commit to one log.
+
+    function studyLogFields() {
+      return ['taskId', 'courseId', 'sessionId', 'studiedAt', 'actualMinutes',
+        'method', 'notes', 'createdAt'];
+    }
+
+    // Manual 1–600, timer 1–1440 (D-053; StudyLog.maxMinutesFor).
+    function maxStudyMinutes(method) {
+      return method == 'timer' ? 1440 : 600;
+    }
+
+    // Client timestamps may be at most five minutes off the server (D-053).
+    function isNearRequestTime(t) {
+      return t is timestamp
+        && t > request.time - duration.value(5, 'm')
+        && t < request.time + duration.value(5, 'm');
+    }
+
+    function hasValidStudyLogShape(log) {
+      return log.keys().hasAll(studyLogFields())
+        && log.keys().hasOnly(studyLogFields())
+        && isNonEmptyId(log.taskId)
+        && isNonEmptyId(log.courseId)
+        && (log.sessionId == null || isNonEmptyId(log.sessionId))
+        && log.method in ['timer', 'manual']
+        && log.actualMinutes is int
+        && log.actualMinutes >= 1
+        && log.actualMinutes <= maxStudyMinutes(log.method)
+        && (log.notes == null
+          || (log.notes is string && log.notes.trim().size() > 0))
+        && log.studiedAt is timestamp;
+    }
+
+    // Timer logs are stamped when the timer finishes; manual logs may be
+    // back-dated by whole days, up to six (ManualLogInput.maxDaysAgo): an
+    // exact 144 h subtraction from the same instant, not a calendar day.
+    function hasValidStudyLogTimes(log) {
+      return isNearRequestTime(log.createdAt)
+        && log.studiedAt <= log.createdAt
+        && (log.method == 'timer'
+          ? log.studiedAt == log.createdAt
+          : log.studiedAt >= log.createdAt - duration.value(144, 'h'));
+    }
+
+    // Session logs use StudyLog.idForSession; other logs never do.
+    function hasValidStudyLogId(logId, log) {
+      return log.sessionId == null
+        ? !logId.matches('session_.*')
+        : logId == 'session_' + log.sessionId;
+    }
+
+    // The task exists, is not deleted, belongs to the log's course and only
+    // loses the logged minutes (clamped at 0). Status and completedAt never
+    // change (D-040), so a completed task stays completed at 0.
+    function decrementsTaskWorkload(uid, log) {
+      let path = userDoc(uid, 'tasks', log.taskId);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return exists(path)
+        && before.get('deletedAt', null) == null
+        && before.courseId == log.courseId
+        && after.diff(before).affectedKeys()
+          .hasOnly(['remainingMinutes', 'updatedAt'])
+        && after.remainingMinutes == (before.remainingMinutes > log.actualMinutes
+          ? before.remainingMinutes - log.actualMinutes
+          : 0);
+    }
+
+    // Exactly one revision step, and the marker names this log.
+    function bindsPlannerState(uid, logId) {
+      let path = userDoc(uid, 'plannerState', 'current');
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return exists(path)
+        && after.diff(before).affectedKeys()
+          .hasOnly(['inputRevision', 'lastStudyLogId'])
+        && after.inputRevision == before.inputRevision + 1
+        && after.get('lastStudyLogId', null) == logId;
+    }
+
+    // Only a session persisted as planned (missed is derived, D-051) of the
+    // same task, which becomes completed in this commit. Its stored course is
+    // not compared: the task may have moved to another course since the plan
+    // was accepted, and the log follows the task's current course, which
+    // decrementsTaskWorkload checks (D-056). The session keeps its history.
+    function completesPlannedSession(uid, sessionId, log) {
+      let path = userDoc(uid, 'studySessions', sessionId);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return exists(path)
+        && before.taskId == log.taskId
+        && before.status == 'planned'
+        && after.status == 'completed'
+        && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isRecordedStudyLog(uid, logId, log) {
+      return hasValidStudyLogShape(log)
+        && hasValidStudyLogTimes(log)
+        && hasValidStudyLogId(logId, log)
+        && decrementsTaskWorkload(uid, log)
+        && bindsPlannerState(uid, logId)
+        && (log.sessionId == null
+          || completesPlannedSession(uid, log.sessionId, log));
+    }
+
+    // plannerState.lastStudyLogId may only change to the ID of a log that
+    // this same commit creates. Unrelated revision updates keep it as is;
+    // legacy documents without it stay valid.
+    function keepsOrBindsStudyLogMarker(uid) {
+      let before = resource.data.get('lastStudyLogId', null);
+      let after = request.resource.data.get('lastStudyLogId', null);
+      return after == before
+        || (isNonEmptyId(after)
+          && !exists(userDoc(uid, 'studyLogs', after))
+          && existsAfter(userDoc(uid, 'studyLogs', after)));
     }
 
     match /users/{uid} {
@@ -53,16 +190,25 @@ service cloud.firestore {
         allow read, write: if isOwner(uid);
       }
 
-      match /studyLogs/{docId} {
-        allow read, write: if isOwner(uid);
+      // SFP-59 (D-053): create-only, bound to the recording transaction.
+      match /studyLogs/{logId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isRecordedStudyLog(uid, logId, request.resource.data);
+        allow update, delete: if false;
       }
 
       match /settings/{docId} {
         allow read, write: if isOwner(uid);
       }
 
+      // SFP-59 adds only the lastStudyLogId binding; other planner-state
+      // validation is outside its scope.
       match /plannerState/{docId} {
-        allow read, write: if isOwner(uid);
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && !('lastStudyLogId' in request.resource.data);
+        allow update: if isOwner(uid) && keepsOrBindsStudyLogMarker(uid);
       }
     }
 

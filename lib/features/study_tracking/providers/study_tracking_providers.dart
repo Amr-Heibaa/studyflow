@@ -186,6 +186,11 @@ enum FocusFinishOutcome {
   /// Under one minute of focus: nothing to log. The timer stays paused.
   tooShort,
 
+  /// Over [StudyLog.maxTimerMinutes]: one timer log cannot hold it (D-053).
+  /// Nothing was written and the time is never cut down; the timer stays
+  /// paused so the student can log the real time by hand.
+  tooLong,
+
   /// A finish is already saving; this request sent nothing.
   busy,
 
@@ -251,6 +256,10 @@ class FocusTimerController extends Notifier<FocusTimerView> {
     if (minutes < 1) {
       state = FocusTimerView(timer: stopped);
       return FocusFinishOutcome.tooShort;
+    }
+    if (minutes > StudyLog.maxTimerMinutes) {
+      state = FocusTimerView(timer: stopped);
+      return FocusFinishOutcome.tooLong;
     }
 
     final sessionId = target.sessionId;

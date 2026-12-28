@@ -87,6 +87,24 @@ final class StudyLog {
     createdAt: readDateTime(map, 'createdAt', dateCodec),
   );
 
+  /// Most minutes one new manual log may record (D-053).
+  static const maxManualMinutes = 600;
+
+  /// Most minutes one new timer log may record (D-053): 24 hours.
+  static const maxTimerMinutes = 1440;
+
+  /// The creation limit for [method]. Enforced when a log is recorded (app,
+  /// repository and Firestore rules), not when an existing log is read, so
+  /// history is never rejected or rewritten.
+  static int maxMinutesFor(StudyLogMethod method) => switch (method) {
+    StudyLogMethod.manual => maxManualMinutes,
+    StudyLogMethod.timer => maxTimerMinutes,
+  };
+
+  /// Whether this log may be recorded as new under D-053's minute limits.
+  bool get isWithinRecordingLimits =>
+      actualMinutes >= 1 && actualMinutes <= maxMinutesFor(method);
+
   /// Prefix of every session-derived log ID.
   static const sessionIdPrefix = 'session_';
 

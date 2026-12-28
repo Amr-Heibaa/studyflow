@@ -217,6 +217,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           'horizonEnd': Timestamp.fromDate(horizonEnd),
           'lastAcceptedAt': stamp,
         });
+        return current;
       });
     },
     invalidTime: const StaleProposalException(
@@ -250,6 +251,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           transaction.update(_state, {
             'inputRevision': current.inputRevision + 1,
           });
+          return current;
         });
       } on StaleProposalException {
         throw const InvalidMoveException(
@@ -273,7 +275,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       final doc = await transaction.get(target);
       final data = doc.data();
       final session = data == null ? null : decodeStudySession(doc.id, data);
-      if (!validateUnpin(session, _now)) return;
+      if (!validateUnpin(session, _now)) return null;
 
       final current = _decodeState(await transaction.get(_state));
       // The revision read may take time. Check the same persisted session
@@ -282,6 +284,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       validateUnpin(session, now);
       transaction.update(target, {'isPinned': false});
       transaction.update(_state, {'inputRevision': current.inputRevision + 1});
+      return current;
     });
   });
 
@@ -488,23 +491,52 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
   /// Runs [body] in a transaction and reports its own refusal. On Android the
   /// Firestore plugin can replace an error thrown by [body] with an `unknown`
   /// one, depending on timing, which would hide the reason from the student.
-  Future<void> _transaction(Future<void> Function(Transaction) body) async {
-    (Object, StackTrace)? refusal;
-    try {
-      await _db.runTransaction((transaction) async {
-        refusal = null;
-        try {
-          await body(transaction);
-        } catch (error, stack) {
-          refusal = (error, stack);
+  Future<void> _transaction(
+    Future<PlannerState?> Function(Transaction) body,
+  ) async {
+    PlannerState? deniedRevision;
+    FirebaseException? deniedError;
+    for (var attempt = 0; ; attempt++) {
+      (Object, StackTrace)? refusal;
+      PlannerState? attemptedRevision;
+      try {
+        await _db.runTransaction((transaction) async {
+          refusal = null;
+          attemptedRevision = null;
+          try {
+            // A concurrent commit can make the exact revision rule reject
+            // this commit before Android retries it. Only retry after an
+            // authenticated transaction read proves the revision changed.
+            // The original body then revalidates everything, with no bypass.
+            final denied = deniedRevision;
+            if (denied != null) {
+              final latest = _decodeState(await transaction.get(_state));
+              if (latest.inputRevision == denied.inputRevision &&
+                  latest.planRevision == denied.planRevision) {
+                throw deniedError!;
+              }
+            }
+            attemptedRevision = await body(transaction);
+          } catch (error, stack) {
+            refusal = (error, stack);
+            rethrow;
+          }
+        });
+        return;
+      } on FirebaseException catch (error) {
+        if (refusal case (final error, final stack)) {
+          Error.throwWithStackTrace(error, stack);
+        }
+        // Do not retry genuine refusals, no-ops, failed reads, or a second
+        // rejected commit. Native Firestore retry behavior remains intact.
+        if (attempt != 0 ||
+            error.code != 'permission-denied' ||
+            attemptedRevision == null) {
           rethrow;
         }
-      });
-    } on FirebaseException {
-      if (refusal case (final error, final stack)) {
-        Error.throwWithStackTrace(error, stack);
+        deniedRevision = attemptedRevision;
+        deniedError = error;
       }
-      rethrow;
     }
   }
 

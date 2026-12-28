@@ -18,6 +18,8 @@ import 'package:studyflow/features/planner/domain/time_slot.dart';
 import 'package:studyflow/features/profile/data/firebase_student_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 class _MutableClock implements Clock {
   _MutableClock(this.value);
   DateTime value;
@@ -98,7 +100,7 @@ void main() {
       ),
       created,
     );
-    final batch = db.batch()
+    final batch = EmulatorFixtureBatch()
       ..set(
         user.collection('courses').doc(course.id),
         course.toMap(dateCodec: firestoreDateCodec),
@@ -523,7 +525,9 @@ void main() {
     'SFP-50 missing planner state aborts the transaction without changing pin',
     () async {
       final fixture = await seed();
-      await fixture.user.collection('plannerState').doc('current').delete();
+      await deleteFixture(
+        fixture.user.collection('plannerState').doc('current'),
+      );
       final before = await persisted(fixture.user);
       await expectLater(
         fixture.repo.unpinSession(sessionId: 'kept-pin'),
@@ -667,15 +671,13 @@ void main() {
         isPinned: false,
         planRevision: 1,
       );
-      final batch = db.batch()
-        ..set(
-          fixture.user.collection('studySessions').doc(ongoing.id),
-          encodeNewSession(ongoing, created),
-        )
-        ..update(fixture.user.collection('plannerState').doc('current'), {
-          'inputRevision': FieldValue.increment(1),
-        });
-      await batch.commit();
+      await setFixture(
+        fixture.user.collection('studySessions').doc(ongoing.id),
+        encodeNewSession(ongoing, created),
+      );
+      await fixture.user.collection('plannerState').doc('current').update({
+        'inputRevision': FieldValue.increment(1),
+      });
       final before = await persisted(fixture.user);
       final proposal = await fixture.repo.generateProposal();
       expect(await persisted(fixture.user), before);

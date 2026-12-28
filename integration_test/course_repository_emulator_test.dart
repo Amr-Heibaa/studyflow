@@ -17,6 +17,8 @@ import 'package:studyflow/features/courses/data/course_repository_failure.dart';
 import 'package:studyflow/features/courses/data/firebase_course_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -251,12 +253,7 @@ void main() {
         updatedAt: createdAt,
       );
       await repository.add(course);
-      await db
-          .collection('users')
-          .doc(user.uid)
-          .collection('plannerState')
-          .doc('current')
-          .delete();
+      await deleteFixture(db.doc('users/${user.uid}/plannerState/current'));
 
       await expectLater(
         repository.archive(course.id),

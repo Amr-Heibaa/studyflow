@@ -15,6 +15,8 @@ import 'package:studyflow/core/services/firebase_bootstrap.dart';
 import 'package:studyflow/features/auth/data/firebase_auth_repository.dart';
 import 'package:studyflow/features/auth/domain/auth_user.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 const _academicCollections = [
   'courses',
   'tasks',
@@ -98,7 +100,7 @@ void main() {
     // Student data changed after registration must survive a re-run.
     await ref.update({'fullName': 'Edited Name'});
     // Simulate an interrupted registration: one document is missing.
-    await ref.collection('plannerState').doc('current').delete();
+    await deleteFixture(ref.collection('plannerState').doc('current'));
 
     await Future.wait([
       repo.ensureAccountInitialized(user),

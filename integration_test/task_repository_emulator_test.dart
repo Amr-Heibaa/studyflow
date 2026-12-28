@@ -19,6 +19,8 @@ import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/features/tasks/data/task_repository_failure.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -230,12 +232,7 @@ void main() {
       );
       expect(await inputRevision(db, user.uid), 1);
 
-      await db
-          .collection('users')
-          .doc(user.uid)
-          .collection('plannerState')
-          .doc('current')
-          .delete();
+      await deleteFixture(db.doc('users/${user.uid}/plannerState/current'));
       await expectLater(
         tasks.add(task(id: 'task-2')),
         throwsA(
@@ -543,12 +540,7 @@ void main() {
 
     await tasks.add(task(id: 'atomic-task'));
     final before = await readTask(db, user.uid, 'atomic-task');
-    await db
-        .collection('users')
-        .doc(user.uid)
-        .collection('plannerState')
-        .doc('current')
-        .delete();
+    await deleteFixture(db.doc('users/${user.uid}/plannerState/current'));
     for (final action in <Future<void> Function()>[
       () => tasks.update(before.copyWith(title: 'Must not persist')),
       () => tasks.complete(before.id),

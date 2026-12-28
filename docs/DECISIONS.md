@@ -107,3 +107,52 @@ Rules: append-only; each entry has an ID, date (Africa/Cairo), status (**Confirm
 | D-P21 | **Proposed 2026-12-27 (SFP-40, SF-036):** The hour that a clock change skips or repeats, and the minute before it, is treated as busy time when planning, so a plan never contains a session that D-042 refuses to save. D-042 itself does not change: such a time is still refused in a manual move or a pinned session. | In a clock-change week (in Egypt: the last Thursday of October and the last Friday of April), a student with study time in that hour could not accept any plan, and generating again gave the same plan. No schema, contract or dependency change |
 | D-P22 | **Approved 2026-12-27 → D-056.** Whole-app integration: the way from S11 to the manual log, the setup gate, reminders of a new account, the course of a session's study time, when Reschedule is offered. | Found while integrating the modules. No schema, rules, dependency or repository contract changes |
 | D-P23 | **Proposed 2026-12-28 (SFP-20, SF-016); replaces D-P16 (b).** The app shows the week from Saturday to Friday: the calendar week, the class form, the timetable, the weekly availability and the first-time setup (`weekDays`, `weekStartOf`). Stored weekday numbers stay ISO (1 = Monday), so no data or rule changes. The planner still shows seven days starting today. | The week in Egypt starts on Saturday. |
+
+### D-021 amendment - SFP-39 PR B (M1 approved, Option A)
+
+PR A (#49) preserved the original owner-only grants while splitting the matches.
+M1 subsequently approved PR B with the existing schema: validate the canonical
+course/task/planner state fields and types; protect course archival and task
+soft deletion, completed state, original creation/completion history; require
+an atomic inputRevision +1 on planning-affecting mutations. Input revision and
+plan revision transitions are bounded and independent. Account initialization
+and legitimate empty-plan acceptance remain possible.
+
+**Accepted MVP limitation:** Firestore rules can verify the revision using
+get/getAfter from each affected document but cannot enumerate the writes in a
+request or prove the reverse relation for an arbitrary standalone revision
+increment. An authenticated owner can advance only their own inputRevision
+by +1 without a corresponding mutation. Repeated increments can unnecessarily
+invalidate that student's pending proposals or mark their accepted plan stale;
+they cannot authorize a foreign write, decrease/reset a revision, delete state,
+or bypass any mutation-side checks. M1 explicitly accepted this risk without
+another schema field or binding mechanism under SFP-39. Empty-plan acceptance
+can likewise advance planRevision without session writes; the repository
+validates the actual proposal. This is not server-authoritative scheduling.
+
+D-053 (SFP-59) separately owns immutable study logs and binding of a log to the
+task workload, session state and revision using lastStudyLogId. PR C (#58)
+merged before PR B; the combined implementation preserves D-053's creation
+checks, create-only grants, historical course attribution and marker. The
+workload-only and session-completion mutation paths require the newly bound
+log. Ordinary revision/acceptance operations preserve the marker; initial
+state remains valid without it. No additional schema change under PR B.
+Combined emulator, Android, independent review and CI verification remain
+required before closing the hardening gate. D-056 remains unchanged.
+
+**Review v3 (M1 authorization, 2026-12-28):** The plan fence reads the same
+owner state exactly once before and once after per session operation, including
+replacement and pinned updates. No session-reference document reads are added:
+the existing repository validates task/course associations and history; rules
+retain shape/status/owner/revision checks. Adding distinct task/course reads at
+this time increases the aggregate access-call budget; this is a documented
+rule-level limitation, not a claim that arbitrary owner session data is safe.
+The 60-session accept and 118-write replacement are tested in the emulator.
+Cache reuse across operations is not guaranteed by Firebase documentation;
+production limit compatibility remains unverified until a synthetic-only
+isolated no-cost Firebase project is available. No arbitrary session cap,
+chunking, weakening of revision validation or production access is authorized.
+Cloud evidence must precede merge. Default planning settings in rules must
+stay aligned with application defaults. The unrelated D-054 integration test
+adjustment is excluded; its original strict assertion remains.
+No new decision ID allocated.

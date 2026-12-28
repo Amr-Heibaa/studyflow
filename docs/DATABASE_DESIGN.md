@@ -170,3 +170,44 @@ service cloud.firestore {
 }
 ```
 Emulator tests must cover: unauthenticated denied, other-user denied, invalid payloads denied, illegal deletes denied, owner CRUD allowed. Never use test-mode open rules.
+
+### SFP-39 PR B security boundary (D-021 amendment)
+
+- Owner-only access remains for the profile and all nine collections; default
+  deny remains everywhere else. Courses, tasks, and plannerState have exact
+  canonical field whitelists, type/value checks, and immutable lifecycle fields.
+  Courses cannot be hard-deleted, and tasks are terminal after soft deletion.
+  A course reference for creation/normal task editing must be an active course
+  of the same account. Completion/deletion of tasks in archived courses remain
+  permitted; completed-task metadata edits preserve completedAt and zero
+  workload. Estimate edits preserve persisted study progress.
+- All planning-relevant writes require the atomic revision fence. Classes,
+  availability/overrides, profile-zone and planning settings changes are fenced;
+  this is not general payload validation for unrelated modules. Accepted plan
+  writes use the separate planRevision fence. Session validation checks shape,
+  duration, relevant transition fields, and prevents edits/deletes of persisted
+  non-planned history. Full schedule legality (profile zone, availability,
+  breaks, deadlines, past/ongoing and derived missed status) remains in the
+  repository; rules do not run the engine or substitute server time for its
+  injected clock. A malicious owner can still forge their own plan/session
+  data within the rule-level constraints.
+- An owner can advance their own inputRevision by exactly one independently
+  (M1-approved Option A); this can cause unnecessary staleness but cannot
+  grant access to another student. Rules do not prove a corresponding
+  mutation exists. The same plan state transition can represent an empty
+  accepted plan. Task workload-only updates and session completion require the newly bound
+  D-053 log (SFP-59 #58). Immutable logs and the optional legacy-compatible
+  lastStudyLogId marker remain protected.
+- No production deployment in PR B. No claim of protection against a privileged
+  administrator, malicious writes to unrelated module payloads, or existing
+  malformed data repair. Final acceptance requires combined PR B/C verification; SFP-43 and SFP-40
+  remain gated on full integration.
+
+- Review v3: a plan session operation uses two explicit state document reads
+  (before and after), not per-session reference reads. Rules cannot prove
+  task/course association or full schedule legality; the repository does so.
+  Firestore documents 10 access calls per operation and 20 per atomic request,
+  with some cached reads excluded. The emulator's 60-session/118-write test
+  is useful regression evidence, not proof of production caching. Verify in
+  an explicitly isolated, free-tier, synthetic-only project before merge;
+  never use the production project. No arbitrary session cap or chunking.

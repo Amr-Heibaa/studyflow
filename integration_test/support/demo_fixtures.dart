@@ -24,6 +24,8 @@ import 'package:studyflow/features/study_tracking/data/firebase_study_log_reposi
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'emulator_fixture_batch.dart';
+
 /// Password of every synthetic emulator account. It protects nothing.
 const demoPassword = 'Password1';
 
@@ -183,8 +185,8 @@ final class DemoFixtures {
 
   /// Removes one student this class created: their records and their sign-in.
   ///
-  /// The rules never let an app delete the profile document, so its synthetic
-  /// name stays until the emulator stops. Nobody else's data is touched.
+  /// Test-only emulator cleanup removes protected documents. The synthetic
+  /// profile stays until the emulator stops. Nobody else's data is touched.
   Future<void> delete(DemoStudent student) async {
     if (auth.currentUser?.uid != student.uid) {
       await auth.signInWithEmailAndPassword(
@@ -205,7 +207,7 @@ final class DemoFixtures {
       'plannerState',
     ]) {
       for (final document in (await user.collection(name).get()).docs) {
-        await document.reference.delete();
+        await deleteFixture(document.reference);
       }
     }
     await auth.currentUser!.delete();

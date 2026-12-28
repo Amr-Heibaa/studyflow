@@ -97,3 +97,34 @@ jobs:
         run: |
           flutter pub get
           flutter build apk --debug
+
+  firestore-security:
+    name: Firestore emulator security rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: test/security/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned Firebase CLI
+        run: npm install --global firebase-tools@15.38.1
+
+      - name: Install locked security test dependencies
+        working-directory: test/security
+        run: npm ci
+
+      # npm test starts a local demo-studyflow Firestore emulator.
+      # No production deployment or Firebase credentials are used.
+      - name: Run both Firestore rules suites
+        working-directory: test/security
+        run: npm test

@@ -32,8 +32,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 
-const RULES_PATH = process.env.STUDYFLOW_TEST_RULES_PATH
-  ?? new URL('../../firestore.rules', import.meta.url);
+const RULES_PATH = new URL('../../firestore.rules', import.meta.url);
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -84,12 +83,14 @@ function task(overrides = {}) {
 
 /** A study session document as the planner stores it. */
 function session(overrides = {}) {
+  const startAt = overrides.startAt ?? at(-2 * HOUR);
+  const endAt = overrides.endAt ?? Timestamp.fromMillis(startAt.toMillis() + 50 * MINUTE);
   return {
     taskId: 't1',
     courseId: 'c1',
-    startAt: at(-2 * HOUR),
-    endAt: at(-HOUR),
-    plannedMinutes: 50,
+    startAt, endAt,
+    plannedMinutes: (endAt.toMillis() - startAt.toMillis()) / MINUTE,
+    createdAt: at(-3 * HOUR),
     planRevision: 1,
     status: 'planned',
     isPinned: false,
@@ -100,13 +101,14 @@ function session(overrides = {}) {
 
 /** plannerState/current as created at sign-up (no marker yet). */
 function plannerState(overrides = {}) {
+  const initial = overrides.planRevision === 0;
   return {
     planRevision: 1,
     inputRevision: 5,
     generatedFromInputRevision: 5,
-    horizonStart: null,
-    horizonEnd: null,
-    lastAcceptedAt: null,
+    horizonStart: initial ? null : at(-24 * HOUR),
+    horizonEnd: initial ? null : at(6 * 24 * HOUR),
+    lastAcceptedAt: initial ? null : at(-24 * HOUR),
     ...overrides,
   };
 }
@@ -231,6 +233,12 @@ beforeEach(async () => {
   for (const uid of [ALICE, BOB]) {
     await seed(`users/${uid}`, { fullName: `${uid} (emulator test data)` });
     await seed(`users/${uid}/plannerState/current`, plannerState());
+    for (const id of ['c1', 'c2']) {
+      const timestamp = at(-HOUR);
+      await seed(`users/${uid}/courses/${id}`, {name: id, code: null, instructor: null,
+        creditHours: null, difficulty: 'medium', color: '#635BDB', isArchived: false,
+        archivedAt: null, createdAt: timestamp, updatedAt: timestamp});
+    }
     await seed(`users/${uid}/tasks/t1`, task());
     await seed(`users/${uid}/tasks/t2`, task({ courseId: 'c2' }));
     await seed(`users/${uid}/studySessions/s1`, session());
@@ -275,7 +283,6 @@ describe('valid study-log commits', () => {
   it('records a missed session (persisted as planned, end in the past)', async () => {
     await seed(`users/${ALICE}/studySessions/s1`, session({
       startAt: at(-26 * HOUR),
-      endAt: at(-25 * HOUR),
     }));
     await assertSucceeds(
       commitLog(asUser(ALICE), 'session_s1', log({ sessionId: 's1' })),
@@ -744,11 +751,17 @@ describe('concurrency', () => {
       runTransaction(editor, async (tx) => {
         const ref = userDoc(editor, ALICE, 'tasks/t1');
         await tx.get(ref);
+        const state = userDoc(editor, ALICE, 'plannerState/current');
+        await tx.get(state);
         tx.update(ref, { title: 'Renamed', updatedAt: at() });
+        tx.update(state, { inputRevision: increment(1) });
       }),
     ]);
     const stored = await read(`users/${ALICE}/tasks/t1`);
     assert.equal(stored.remainingMinutes, 40);
     assert.equal(stored.title, 'Renamed');
+    const state = await read(`users/${ALICE}/plannerState/current`);
+    assert.equal(state.inputRevision, 7);
+    assert.equal(state.lastStudyLogId, 'log1');
   });
 });

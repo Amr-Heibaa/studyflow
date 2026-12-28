@@ -20,6 +20,8 @@ import 'package:studyflow/features/study_tracking/data/study_log_repository.dart
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   // Real time: the rules accept a log's createdAt only within five minutes
@@ -121,25 +123,23 @@ void main() {
     await tasks.add(task('task', tag));
     await tasks.add(task('historical-task', tag));
     // Seed the accepted-session fixture; finish it via the real log transaction.
-    await user
-        .collection('studySessions')
-        .doc('session')
-        .set(
-          encodeNewSession(
-            StudySession(
-              id: 'session',
-              taskId: 'historical-task',
-              courseId: 'course',
-              startAt: now,
-              endAt: now.add(const Duration(minutes: 30)),
-              plannedMinutes: 30,
-              status: SessionStatus.planned,
-              isPinned: false,
-              planRevision: 1,
-            ),
-            now,
-          ),
-        );
+    await setFixture(
+      user.collection('studySessions').doc('session'),
+      encodeNewSession(
+        StudySession(
+          id: 'session',
+          taskId: 'historical-task',
+          courseId: 'course',
+          startAt: now,
+          endAt: now.add(const Duration(minutes: 30)),
+          plannedMinutes: 30,
+          status: SessionStatus.planned,
+          isPinned: false,
+          planRevision: 1,
+        ),
+        now,
+      ),
+    );
     final historical = StudyLog(
       id: StudyLog.idForSession('session'),
       taskId: 'historical-task',

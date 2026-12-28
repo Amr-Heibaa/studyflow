@@ -366,7 +366,9 @@ No student-facing feature yet. Implemented foundation: Android scaffold, Firebas
   - The first `flutter test` or debug build on a computer downloads a SQLite library for the tests, so it needs a connection once.
 - **NOT VERIFIED:** a physical phone, TalkBack, a real Android backup, and the release APK at runtime.
 
-## SFP-44 End-to-end acceptance and release gate (2026-12-28, lead's Windows 11 machine, not merged)
+## SFP-44 End-to-end acceptance and release gate (2026-12-28, lead's Windows 11 machine, merged in #65 and released to `main` in #66)
 - **Results:** `docs/TEST_RESULTS.md`, section SFP-44. **Steps left until the release:** `docs/RELEASE_CHECKLIST.md`.
 - **Changed:** a 2-minute limit for one slow device test (`demo_fixtures_emulator_test.dart`). No app code.
-- **NOT VERIFIED:** a physical phone in this run, the release APK after the login screen, and which rules are deployed to `studyflow-miu`.
+- **Cloud:** the rules and both indexes of `develop` are deployed to `studyflow-miu` since 2026-12-28. This replaces the deny-all state described in the SFP-6 entries above.
+- **Physical phone:** M1 reported that the test by hand with the final APK and the cloud project passed (2026-12-28).
+- **NOT VERIFIED:** the scanner and the dark theme on a phone with the release APK, and other phones.

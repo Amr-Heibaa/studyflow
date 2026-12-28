@@ -95,7 +95,12 @@ void main() {
     )).uid;
     final uid = student.uid;
     final now = DateTime.now().toUtc();
-    final today = LocalDate.fromDateTime(DateTime.now());
+    // Keep this override upcoming in the student's zone, even when the
+    // device and profile are on different dates or midnight passes mid-test.
+    // Two days ahead also falls within the observed seven-day calendar window.
+    final overrideDate = LocalDate.fromDateTime(
+      TimeZoneConverter.utcToLocal(now, student.zone),
+    ).addDays(2);
     final slot = MinuteRange(student.minute, student.minute + 60);
 
     final profiles = FirebaseStudentRepository(firestore: db, uid: uid);
@@ -126,7 +131,7 @@ void main() {
     );
     await availability.saveOverride(
       AvailabilityOverride(
-        localDate: today,
+        localDate: overrideDate,
         availableSlots: [slot],
         updatedAt: now,
       ),

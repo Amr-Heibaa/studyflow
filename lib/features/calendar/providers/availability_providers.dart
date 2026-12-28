@@ -1,23 +1,46 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/firebase_bootstrap.dart';
 import '../../../core/utils/account_data.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/time_zone_converter.dart';
 import '../../../models/availability_override.dart';
 import '../../../models/local_date.dart';
 import '../../../models/study_availability.dart';
+import '../../auth/data/initial_account_documents.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../planner/data/planner_profile_time.dart' show profileDayBoundary;
 import '../data/availability_repository.dart';
 import '../data/firebase_availability_repository.dart';
+import '../domain/calendar_events.dart' show todayIn;
+import 'calendar_providers.dart' show calendarTimeZoneProvider;
 
 /// Time source for calendar features. Tests override it with a [FixedClock].
 final calendarClockProvider = Provider<Clock>((ref) => const SystemClock());
 
-/// Today's date on the device's local calendar (read when first watched).
-final calendarTodayProvider = Provider<LocalDate>(
-  (ref) =>
-      LocalDate.fromDateTime(ref.watch(calendarClockProvider).now().toLocal()),
-);
+/// Today's date on the student's clock (D-029, D-037), never the phone's zone.
+///
+/// Moves on at the student's midnight. A sleeping phone runs no timer, so S13
+/// also reads it again when the app is resumed. The default zone stands in for
+/// one that is not loaded or not known; S13 reports an unknown one itself.
+final calendarTodayProvider = Provider.autoDispose<LocalDate>((ref) {
+  final now = ref.watch(calendarClockProvider).now();
+  var zone =
+      ref.watch(calendarTimeZoneProvider).value ?? defaultStudentTimeZone;
+  LocalDate today;
+  try {
+    today = todayIn(now, zone);
+  } on InvalidTimeZoneException {
+    zone = defaultStudentTimeZone;
+    today = todayIn(now, zone);
+  }
+  final midnight = profileDayBoundary(today.addDays(1), zone);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return today;
+});
 
 /// How many days ahead (from today) the student can add date overrides.
 const overrideWindowDays = 90;

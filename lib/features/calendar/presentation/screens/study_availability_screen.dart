@@ -279,6 +279,8 @@ class OverridesTab extends ConsumerWidget {
       firstDate: first,
       lastDate: first.add(const Duration(days: overrideWindowDays - 1)),
       initialDate: first,
+      // The day marked as today; the default is the phone's.
+      currentDate: first,
       helpText: 'Choose a date to change',
     );
     if (picked == null || !context.mounted) return;

@@ -10,7 +10,7 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 | File | Role |
 |---|---|
 | `data/firebase_availability_repository.dart` | `AvailabilityRepository` on Firestore: `availability/weekly`, `availabilityOverrides/{YYYY-MM-DD}`. Every write bumps `plannerState/current.inputRevision` atomically (batch for saves, transaction for delete; deleting a missing override is a no-op). Stamps `updatedAt` from the injected `Clock` |
-| `providers/availability_providers.dart` | `availabilityRepositoryProvider` (watches `currentUidProvider`), `weeklyAvailabilityProvider`, `upcomingOverridesProvider` (today … +90 days), one account's streams `weeklyAvailabilityOf` and `availabilityOverridesOf` (invalidate to retry, SFP-48), `availabilityControllerProvider` (writes for the UI), `calendarClockProvider`, `calendarTodayProvider` |
+| `providers/availability_providers.dart` | `availabilityRepositoryProvider` (watches `currentUidProvider`), `weeklyAvailabilityProvider`, `upcomingOverridesProvider` (today … +90 days), one account's streams `weeklyAvailabilityOf` and `availabilityOverridesOf` (invalidate to retry, SFP-48), `availabilityControllerProvider` (writes for the UI), `calendarClockProvider`, `calendarTodayProvider` (today on the student's clock, never the phone's zone; moves on at their midnight and is read again by S13 on resume, SFP-42) |
 | `presentation/screens/study_availability_screen.dart` | S15: Weekly tab (multi-slot editor per weekday, saved with one tap) and Date changes tab (upcoming overrides) |
 | `presentation/screens/availability_override_screen.dart` | Add/edit one date: Usual (+ busy times), Different times, or Not available (`[]`) |
 | `presentation/widgets/time_range_editor.dart` | Chip list + start/end dialog; overlapping ranges are merged and the student is told; end 00:00 = midnight |
@@ -40,6 +40,8 @@ Weekly only (D-P15): the prototype's one-off classes are not built. The planner 
 SF-024 connects accepted sessions through the shared planner facade. Retry invalidates `studySessionsOf` as well as the existing account-keyed calendar families. `calendarWeekProvider` combines the account data through `combineAccountData`.
 
 Missed sessions and overdue tasks (SF-030): `calendarWeekProvider` reads the clock again when the next session ends or the next deadline passes, and S13 when the app is resumed. The accepted plan and logged sessions arrive through the streams.
+
+S24 refuses an unknown time zone (D-057). If one is already stored, S13 shows a message and S15 uses the default zone for "today" (SFP-42).
 
 ## Jira tasks touching this folder (key — owner — title)
 

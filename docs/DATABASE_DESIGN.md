@@ -31,7 +31,7 @@ cleared so partial/merging repository writes cannot retain stale values.
 | fullName | string | required |
 | email | string | mirrors Auth email; passwords are never stored |
 | university | string? | optional |
-| timeZone | string | IANA, e.g. `Africa/Cairo` |
+| timeZone | string | IANA, e.g. `Africa/Cairo`; S24 saves only zones the app can convert (D-057) |
 | onboardingCompleted | bool | false at registration; skip sets true without data |
 | createdAt, updatedAt | timestamp | |
 

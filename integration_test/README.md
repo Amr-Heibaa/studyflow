@@ -57,3 +57,32 @@ updates, repository idempotency, attribution after a task moves between courses,
 and A/B/A account switching. Study logs are recorded through the actual
 atomic study-log repository, not direct document writes. Never use cloud accounts. See the
 statistics feature README for the SFP-37 public provider contract.
+
+SFP-39 PR B: deliberately missing plannerState and historical session fixtures
+now use support/emulator_fixture_batch.dart solely for test setup/cleanup.
+The helper only accepts local emulator hosts and the signed-in fixture
+student's path. Application operations still use the real repositories and
+ordinary client rules. The scanner concurrent-progress fixture now records
+a real log with its atomic revision, rather than directly reducing workload.
+Run the affected Android suites again with the actual hardened rules and
+repeat after SFP-59 integration. Do not run these tests against production.
+
+The exact revision fence can reject a stale concurrent commit before the Android
+plugin retries it. The planner retries a commit denial at most once, only after
+a new owner-scoped transaction read confirms a changed revision. The original
+operation is revalidated; unchanged revisions and actual authorization failures
+remain denied. Verify duplicate unpins, concurrent acceptance and conflicting
+moves against the real emulator rules.
+
+The same commit-denial contention surfaced when two distinct study logs update
+one task. The study-log repository uses a bounded retry after a fresh owner
+revision read, rereading log identity and latest workload. PR C (#58) is now merged into develop; the combined implementation preserves
+D-053 transaction binding, log eligibility and lastStudyLogId. Re-run both
+concurrency suites against the combined rules.
+
+Physical-device test compatibility: named scanner Firebase clients use the
+resolved emulator host (no automatic Android host remapping). The D-054
+Dashboard physical-device timing adjustment is excluded from PR B; the strict
+baseline assertion remains unchanged. A slow tablet missed the 300 ms live
+window in the v2 probe; repeat on a sufficiently responsive device. The
+existing deterministic gesture tests provide separate coverage.

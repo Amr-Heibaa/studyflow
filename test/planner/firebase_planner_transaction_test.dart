@@ -75,6 +75,97 @@ void main() {
     );
     expect(db.reads, ['users/a/studySessions/s', 'users/a/studySessions/s']);
   });
+  test(
+    'SFP-39 contested unpin rereads revision and returns a real no-op',
+    () async {
+      final db = _FencedFirestore([
+        _FencedAttempt(now, revision: 1, pinned: true, denyCommit: true),
+        _FencedAttempt(now, revision: 2, pinned: false),
+      ]);
+      await FirebasePlannerRepository(
+        firestore: db,
+        uid: 'a',
+        clock: FixedClock(now),
+      ).unpinSession(sessionId: 's');
+      expect(db.calls, 2);
+      expect(db.writes, [2, 0]);
+    },
+  );
+
+  test(
+    'SFP-39 genuine commit denial with unchanged revision stays denied',
+    () async {
+      final db = _FencedFirestore([
+        _FencedAttempt(now, revision: 1, pinned: true, denyCommit: true),
+        _FencedAttempt(now, revision: 1, pinned: true),
+      ]);
+      await expectLater(
+        FirebasePlannerRepository(
+          firestore: db,
+          uid: 'a',
+          clock: FixedClock(now),
+        ).unpinSession(sessionId: 's'),
+        throwsA(
+          isA<PlannerRepositoryFailure>().having(
+            (e) => e.message,
+            'message',
+            'You do not have access to this plan.',
+          ),
+        ),
+      );
+      expect(db.calls, 2);
+      expect(db.writes, [2, 0]);
+    },
+  );
+
+  test(
+    'SFP-39 denial after revision changes is retried at most once',
+    () async {
+      final db = _FencedFirestore([
+        _FencedAttempt(now, revision: 1, pinned: true, denyCommit: true),
+        _FencedAttempt(now, revision: 2, pinned: true, denyCommit: true),
+      ]);
+      await expectLater(
+        FirebasePlannerRepository(
+          firestore: db,
+          uid: 'a',
+          clock: FixedClock(now),
+        ).unpinSession(sessionId: 's'),
+        throwsA(
+          isA<PlannerRepositoryFailure>().having(
+            (e) => e.message,
+            'message',
+            'You do not have access to this plan.',
+          ),
+        ),
+      );
+      expect(db.calls, 2);
+      expect(db.writes, [2, 2]);
+    },
+  );
+
+  test('SFP-39 account access loss during contention stays denied', () async {
+    final db = _FencedFirestore([
+      _FencedAttempt(now, revision: 1, pinned: true, denyCommit: true),
+      _FencedAttempt(now, revision: 2, pinned: false, denyReads: true),
+    ]);
+    await expectLater(
+      FirebasePlannerRepository(
+        firestore: db,
+        uid: 'a',
+        clock: FixedClock(now),
+      ).unpinSession(sessionId: 's'),
+      throwsA(
+        isA<PlannerRepositoryFailure>().having(
+          (e) => e.message,
+          'message',
+          'You do not have access to this plan.',
+        ),
+      ),
+    );
+    expect(db.calls, 2);
+    expect(db.writes, [2, 0]);
+  });
 }
 
 /// Simulates the Android wrapper losing the Dart exception. This is not an
@@ -135,6 +226,101 @@ class _SessionSnapshot implements DocumentSnapshot<Json> {
 
   @override
   Json? data() => session;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Models the commit being refused by the revision rules before the native
+/// plugin retries. Every attempted write is counted, not persisted.
+class _FencedFirestore extends FakeFirestore {
+  _FencedFirestore(this.attempts);
+  final List<_FencedAttempt> attempts;
+  int calls = 0;
+  final writes = <int>[];
+
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) async {
+    final attempt = attempts[calls++];
+    try {
+      final result = await transactionHandler(attempt);
+      if (attempt.denyCommit) {
+        throw FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'permission-denied',
+        );
+      }
+      return result;
+    } finally {
+      writes.add(attempt.writes);
+    }
+  }
+}
+
+class _FencedAttempt implements Transaction {
+  _FencedAttempt(
+    this.now, {
+    required this.revision,
+    required this.pinned,
+    this.denyCommit = false,
+    this.denyReads = false,
+  });
+  final DateTime now;
+  final int revision;
+  final bool pinned;
+  final bool denyCommit;
+  final bool denyReads;
+  int writes = 0;
+
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+    DocumentReference<T> ref,
+  ) async {
+    if (denyReads) {
+      throw FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+    }
+    final data = switch (ref.path) {
+      'users/a/plannerState/current' => <String, dynamic>{
+        'planRevision': 1,
+        'inputRevision': revision,
+        'generatedFromInputRevision': 1,
+      },
+      'users/a/studySessions/s' => <String, dynamic>{
+        'taskId': 't',
+        'courseId': 'c',
+        'startAt': Timestamp.fromDate(now.add(const Duration(hours: 1))),
+        'endAt': Timestamp.fromDate(now.add(const Duration(minutes: 90))),
+        'plannedMinutes': 30,
+        'status': 'planned',
+        'isPinned': pinned,
+        'planRevision': 1,
+      },
+      _ => throw StateError('Unexpected read: ${ref.path}'),
+    };
+    return _SessionSnapshot(data) as DocumentSnapshot<T>;
+  }
+
+  @override
+  Transaction update(
+    DocumentReference documentReference,
+    Map<Object, Object?> data,
+  ) {
+    if (![
+      'users/a/plannerState/current',
+      'users/a/studySessions/s',
+    ].contains(documentReference.path)) {
+      throw StateError('Unexpected write: ${documentReference.path}');
+    }
+    writes++;
+    return this;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

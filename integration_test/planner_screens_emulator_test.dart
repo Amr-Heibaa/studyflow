@@ -129,11 +129,20 @@ void main() {
       )
       ..update(user.collection('plannerState').doc('current'), {
         'inputRevision': 1,
+      });
+    await batch.commit();
+    final planBatch = db.batch()
+      ..update(user.collection('plannerState').doc('current'), {
         'planRevision': 1,
         'generatedFromInputRevision': 1,
+        'horizonStart': Timestamp.fromDate(
+          _start.subtract(const Duration(hours: 10)),
+        ),
+        'horizonEnd': Timestamp.fromDate(_start.add(const Duration(days: 7))),
+        'lastAcceptedAt': Timestamp.fromDate(_created),
       });
     for (final MapEntry(key: id, value: start) in sessions.entries) {
-      batch.set(
+      planBatch.set(
         user.collection('studySessions').doc(id),
         encodeNewSession(
           StudySession(
@@ -151,7 +160,7 @@ void main() {
         ),
       );
     }
-    await batch.commit();
+    await planBatch.commit();
     return (uid: uid, email: email, task: task);
   }
 
@@ -276,7 +285,15 @@ void main() {
       await _waitFor(tester, find.byKey(const Key('sessionUnpin')));
       expect(find.text('Pinned'), findsOneWidget);
       await _tap(tester, 'sessionUnpin');
+      // A snapshot can report the changed pin while the save callback is
+      // still in flight. Wait for confirmed commit and the disabled button
+      // to disappear; keep checking both the UI and persisted transaction.
       await _waitFor(tester, find.text('Not pinned'));
+      await _waitFor(
+        tester,
+        find.text('Session unpinned. Scheduled time unchanged.'),
+      );
+      await _waitUntilGone(tester, find.byKey(const Key('sessionUnpin')));
       expect(find.byKey(const Key('sessionUnpin')), findsNothing);
       final unpinned = await stored(account);
       expect(unpinned.sessions, {

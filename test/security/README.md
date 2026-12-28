@@ -1,48 +1,44 @@
 # Firestore security tests
 
-Run from `test/security/` with `npm ci` and `npm test`. The test files share
-one emulator and clear it before each test, so they run one at a time
-(`--test-concurrency=1`). `study_log_rules.test.js` covers the study-log
-contract of SFP-59 (D-053). The locked
-Firebase testing SDK currently declares Node >=24.12.0; use a compatible
-Node version. The command uses only the local Firestore Emulator and the
-`demo-studyflow` project, never production. Stop any existing emulator on
-port 8080 first (do not stop an unrelated process).
+Run from test/security/ with npm ci and npm test. Use the locked Firebase
+SDK's supported Node version (>=24.12.0). Tests use only the local Firestore
+Emulator and demo-studyflow, never production. Do not stop an unrelated
+process or use a running emulator containing manual QA data: the suite clears
+the demo project before each test.
 
-## SFP-39 / SFP-59 shared baseline (PR A)
+## SFP-39 PR B (following behavior-preserving PR A #49)
 
-PR A splits the SF-002 owner-only wildcard into the nine existing explicit
-collection matches. It deliberately changes no grants, document shapes or
-application contracts. The owner can still create arbitrary payloads and
-hard-delete documents in the nine subcollections at this intermediate stage.
-SFP-39 and SFP-59 must replace the relevant legacy assertions with validated
-positive/negative operations before the combined release gate. In particular,
-this intermediate state does not enforce study-log immutability or planner
-revision integrity. Do not deploy it as a security hardening fix.
+The current suite always loads the repository's firestore.rules. PR A's
+alternate-rule override and arbitrary positive owner writes are retired;
+the historical equivalence suite remains in PR #49. Owner reads/lists and
+signed-out/cross-owner refusals are tested on all nine collections. Valid
+course/task lifecycle operations, malformed payloads, course references,
+atomic rollback, terminal deletion, completed tasks, revision transitions,
+settings/timezone/calendar fences, multi-session acceptance and compatible
+logging are exercised with normal authenticated clients. Privileged seeds are
+limited to test setup.
 
-To compare the same expanded rules suite against the pre-split and current
-rules without changing tracked files, run from the repository root in
-PowerShell (PR A base `1b1a0a9`):
+For an isolated already-running Firestore emulator on a different port
+(e.g. 8187), run:
 
-```powershell
-$baseline = Join-Path $env:TEMP 'SFP-39-pre-split.rules'
-git show 1b1a0a9:firestore.rules | Set-Content -Encoding ascii $baseline
-Push-Location test/security
-npm ci
-try {
-  $env:STUDYFLOW_TEST_RULES_PATH = $baseline
-  npm test
-  if ($LASTEXITCODE -ne 0) { throw 'Pre-split rules tests failed' }
-  Remove-Item Env:STUDYFLOW_TEST_RULES_PATH
-  npm test
-  if ($LASTEXITCODE -ne 0) { throw 'Split rules tests failed' }
-} finally {
-  Remove-Item Env:STUDYFLOW_TEST_RULES_PATH -ErrorAction SilentlyContinue
-  Pop-Location
-}
-```
+PowerShell:
+    $env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8187'
+    npm run test:only
 
-The optional path is consumed only by the emulator test harness; the normal
-suite loads the checked-in `firestore.rules`. Each of the nine collections is
-covered for owner create/read/list/update/delete, signed-out and foreign-user
-refusals, and deny-by-default for unknown or more deeply nested paths.
+Bash:
+    FIRESTORE_EMULATOR_HOST=127.0.0.1:8187 npm run test:only
+
+See the D-021 amendment and DATABASE_DESIGN.md for the approved standalone
+revision limitation and D-053 combined boundary. No production deploy, no
+test-mode rules.
+
+SFP-59 (#58) is now in develop. Both rules suites run sequentially against the
+combined rules. Study-log tests use canonical fixtures and test the D-053 marker.
+
+Review v3: 60 accepted sessions, pinned retention, completed history, rollback
+of a wrong revision and an atomic 118-write replacement are exercised. Each
+plan operation reads the same planner state before and after once. The emulator
+cannot prove production access-call caching. The isolated cloud verification is
+an explicit release gate; do not use the application Firebase project, admin
+SDK writes as evidence, or live student data. No cost-bearing resource is
+allowed. Both rule suites must pass and CI must run the npm wrapper.

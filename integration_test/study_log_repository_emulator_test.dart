@@ -28,6 +28,8 @@ import 'package:studyflow/features/study_tracking/data/study_log_repository_fail
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -142,8 +144,10 @@ void main() {
     );
   }
 
-  Future<void> addSession(String uid, {String status = 'planned'}) =>
-      userDoc(uid).collection('studySessions').doc('session-1').set({
+  // Historical sessions cannot be created through normal client rules.
+  // Seed them only for the negative repository eligibility check below.
+  Future<void> addSession(String uid, {required String status}) =>
+      setFixture(userDoc(uid).collection('studySessions').doc('session-1'), {
         'taskId': 'task-1',
         'courseId': 'course-1',
         'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),
@@ -242,18 +246,21 @@ void main() {
 
   test('a planned session is completed; the task is not', () async {
     final s = await student();
-    await userDoc(s.uid).collection('studySessions').doc('session-1').set({
-      'taskId': 'task-1',
-      'courseId': 'course-1',
-      'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),
-      'endAt': Timestamp.fromDate(now),
-      'plannedMinutes': 60,
-      'status': 'planned',
-      'isPinned': false,
-      'planRevision': 0,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(createdAt),
-    });
+    await setFixture(
+      userDoc(s.uid).collection('studySessions').doc('session-1'),
+      {
+        'taskId': 'task-1',
+        'courseId': 'course-1',
+        'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),
+        'endAt': Timestamp.fromDate(now),
+        'plannedMinutes': 60,
+        'status': 'planned',
+        'isPinned': false,
+        'planRevision': 0,
+        'createdAt': Timestamp.fromDate(createdAt),
+        'updatedAt': Timestamp.fromDate(createdAt),
+      },
+    );
     final before = await inputRevision(s.uid);
 
     final timerLog = log(
@@ -295,7 +302,7 @@ void main() {
       ),
     );
     final session = userDoc(s.uid).collection('studySessions').doc('session-1');
-    await session.set({
+    await setFixture(session, {
       'taskId': 'task-1',
       'courseId': 'course-1',
       'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),

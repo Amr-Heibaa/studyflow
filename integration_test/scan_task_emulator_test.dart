@@ -36,6 +36,7 @@ import 'package:studyflow/features/courses/data/firebase_course_repository.dart'
 import 'package:studyflow/features/scanner/data/scan_image_source.dart';
 import 'package:studyflow/features/scanner/providers/scanner_providers.dart';
 import 'package:studyflow/features/scanner/providers/task_review_providers.dart';
+import 'package:studyflow/features/study_tracking/data/firebase_study_log_repository.dart';
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/features/tasks/data/task_repository.dart';
 import 'package:studyflow/features/tasks/data/task_repository_failure.dart';
@@ -81,9 +82,19 @@ void main() {
       options: Firebase.app().options,
     );
     final clientAuth = FirebaseAuth.instanceFor(app: app);
-    await clientAuth.useAuthEmulator('10.0.2.2', 9099);
+    // Named test clients must use the same resolved host as the default app.
+    // Physical Android devices reach localhost through adb reverse.
+    await clientAuth.useAuthEmulator(
+      environment.emulatorHost,
+      FirebaseEnvironment.authEmulatorPort,
+      automaticHostMapping: false,
+    );
     final clientDb = FirebaseFirestore.instanceFor(app: app)
-      ..useFirestoreEmulator('10.0.2.2', 8080);
+      ..useFirestoreEmulator(
+        environment.emulatorHost,
+        FirebaseEnvironment.firestoreEmulatorPort,
+        automaticHostMapping: false,
+      );
     return (
       auth: FirebaseAuthRepository(auth: clientAuth, firestore: clientDb),
       db: clientDb,
@@ -200,11 +211,23 @@ void main() {
         priority: AcademicTaskPriority.high,
       ),
     );
-    await user(uid)
-        .collection('tasks')
-        .doc(landed.id)
-        .update({'remainingMinutes': 40});
-    expect(await revision(uid), before + 2);
+    final recordedAt = DateTime.now().toUtc();
+    await FirebaseStudyLogRepository(
+      db,
+      const SystemClock(),
+      uid: uid,
+    ).recordStudySession(
+      StudyLog(
+        id: 'scan-retry-log',
+        taskId: landed.id,
+        courseId: landed.courseId,
+        studiedAt: recordedAt,
+        actualMinutes: 20,
+        method: StudyLogMethod.manual,
+        createdAt: recordedAt,
+      ),
+    );
+    expect(await revision(uid), before + 3);
     // S20 keeps the tasks up to date while it is open.
     AcademicTask? seen() => container.read(taskByIdProvider(landed.id));
     for (var i = 0; i < 100 && seen()?.remainingMinutes != 40; i++) {
@@ -214,9 +237,9 @@ void main() {
 
     // The edit lands, its answer is lost, and the next retry finds it.
     expect(await controller.save(_input(title: 'Quiz 1, edited')), isFalse);
-    expect(await revision(uid), before + 3);
+    expect(await revision(uid), before + 4);
     expect(await controller.save(_input(title: 'Quiz 1, edited')), isTrue);
-    expect(await revision(uid), before + 3, reason: 'nothing left to write');
+    expect(await revision(uid), before + 4, reason: 'nothing left to write');
 
     final task = (await storedTasks(uid)).single;
     expect(task.id, landed.id);

@@ -40,6 +40,8 @@ import 'package:studyflow/features/planner/presentation/screens/plan_review_scre
 import 'package:studyflow/features/tasks/data/firebase_task_repository.dart';
 import 'package:studyflow/models/models.dart';
 
+import 'support/emulator_fixture_batch.dart';
+
 const _password = 'Password1';
 const _zone = 'Africa/Cairo';
 const _clock = SystemClock();
@@ -176,29 +178,30 @@ void main() {
     await planner.acceptPlan(await planner.generateProposal());
     if (missed) {
       // The plan was accepted yesterday and had a session until [ended].
-      await db.doc('users/$uid/plannerState/current').update({
-        'lastAcceptedAt': Timestamp.fromDate(
-          now.subtract(const Duration(days: 1)),
+      final fixture = EmulatorFixtureBatch()
+        ..update(db.doc('users/$uid/plannerState/current'), {
+          'lastAcceptedAt': Timestamp.fromDate(
+            now.subtract(const Duration(days: 1)),
+          ),
+        });
+      fixture.set(
+        db.doc('users/$uid/studySessions/missed-1'),
+        encodeNewSession(
+          StudySession(
+            id: 'missed-1',
+            taskId: 'task-1',
+            courseId: 'course-1',
+            startAt: ended.subtract(const Duration(minutes: 50)),
+            endAt: ended,
+            plannedMinutes: 50,
+            status: SessionStatus.planned,
+            isPinned: false,
+            planRevision: 1,
+          ),
+          now,
         ),
-      });
-      await db
-          .doc('users/$uid/studySessions/missed-1')
-          .set(
-            encodeNewSession(
-              StudySession(
-                id: 'missed-1',
-                taskId: 'task-1',
-                courseId: 'course-1',
-                startAt: ended.subtract(const Duration(minutes: 50)),
-                endAt: ended,
-                plannedMinutes: 50,
-                status: SessionStatus.planned,
-                isPinned: false,
-                planRevision: 1,
-              ),
-              now,
-            ),
-          );
+      );
+      await fixture.commit();
     }
     await auth.logout();
     final due = now.add(const Duration(minutes: 17 - classReminderMinutes));

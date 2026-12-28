@@ -39,6 +39,13 @@ const ALLOWED_COLLECTIONS = [
   'plannerState',
 ];
 
+// Collections whose owner writes are not yet validated. studyLogs is
+// create-only and bound to the recording transaction (SFP-59, D-053); its
+// owner cases live in study_log_rules.test.js.
+const FREE_WRITE_COLLECTIONS = ALLOWED_COLLECTIONS.filter(
+  (name) => name !== 'studyLogs',
+);
+
 const ALICE = 'alice';
 const BOB = 'bob';
 
@@ -137,7 +144,7 @@ describe('owner can use their own data', () => {
 
   it('can write and read every approved subcollection', async () => {
     const db = asUser(ALICE);
-    for (const name of ALLOWED_COLLECTIONS) {
+    for (const name of FREE_WRITE_COLLECTIONS) {
       const ref = doc(db, `users/${ALICE}/${name}/doc1`);
       await assertSucceeds(setDoc(ref, { v: 1 }));
       await assertSucceeds(getDoc(ref));
@@ -184,8 +191,10 @@ describe('deny by default', () => {
 // SFP-39 PR A: characterize the SF-002 policy before and after splitting
 // the wildcard match. Arbitrary payloads and owner deletes intentionally
 // remain permitted here; PR B/PR C replace these assertions where hardened.
+// SFP-59 (PR C) replaced the studyLogs owner case: see
+// study_log_rules.test.js. Cross-owner and signed-out denial stays for all.
 describe('per-collection baseline equivalence', () => {
-  for (const name of ALLOWED_COLLECTIONS) {
+  for (const name of FREE_WRITE_COLLECTIONS) {
     it(`preserves owner CRUD and list for ${name}`, async () => {
       const db = asUser(ALICE);
       const parent = collection(db, `users/${ALICE}/${name}`);
@@ -196,7 +205,9 @@ describe('per-collection baseline equivalence', () => {
       await assertSucceeds(updateDoc(ref, { arbitrary: 'changed' }));
       await assertSucceeds(deleteDoc(ref));
     });
+  }
 
+  for (const name of ALLOWED_COLLECTIONS) {
     it(`denies signed-out and cross-owner CRUD and list for ${name}`, async () => {
       const path = `users/${BOB}/${name}`;
       await seed(`${path}/existing`, { sample: true });

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studyflow/features/study_tracking/data/in_memory_study_log_repository.dart';
 import 'package:studyflow/features/study_tracking/data/study_log_repository.dart';
+import 'package:studyflow/features/study_tracking/data/study_log_repository_failure.dart';
 import 'package:studyflow/models/models.dart';
 
 import 'fake_study_log_repository.dart';
@@ -99,6 +101,35 @@ void main() {
         <StudyLog>[],
         [log],
       ]);
+    });
+  });
+
+  group('InMemoryStudyLogRepository minute limits (SFP-59, D-053)', () {
+    test('refuses a manual log over 600 minutes and stores nothing', () async {
+      final repository = InMemoryStudyLogRepository();
+      addTearDown(repository.close);
+      final at = DateTime.utc(2026, 12, 8, 10);
+      final log = StudyLog(
+        id: 'too-long',
+        taskId: 'task-1',
+        courseId: 'course-1',
+        studiedAt: at,
+        actualMinutes: 601,
+        method: StudyLogMethod.manual,
+        createdAt: at,
+      );
+
+      await expectLater(
+        repository.recordStudySession(log),
+        throwsA(
+          isA<StudyLogRepositoryFailure>().having(
+            (failure) => failure.code,
+            'code',
+            StudyLogRepositoryError.minutesOutOfRange,
+          ),
+        ),
+      );
+      expect(await repository.watchLogs().first, isEmpty);
     });
   });
 }

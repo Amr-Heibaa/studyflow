@@ -127,6 +127,32 @@ void main() {
     expect(viewOf(container).timer.isPaused, isTrue);
   });
 
+  test('over 1440 minutes logs nothing and stays paused (D-053)', () async {
+    final repository = FakeStudyLogRepository();
+    addTearDown(repository.close);
+    final container = containerWith(repository);
+    final controller = controllerOf(container);
+    controller.start();
+    clock.advance(const Duration(minutes: 1441));
+
+    expect(await controller.finish(), FocusFinishOutcome.tooLong);
+    expect(repository.recordCalls, 0);
+    expect(viewOf(container).timer.isPaused, isTrue);
+    expect(viewOf(container).timer.isFinished, isFalse);
+  });
+
+  test('exactly 1440 minutes is still one timer log', () async {
+    final repository = FakeStudyLogRepository();
+    addTearDown(repository.close);
+    final container = containerWith(repository);
+    final controller = controllerOf(container);
+    controller.start();
+    clock.advance(const Duration(minutes: 1440));
+
+    expect(await controller.finish(), FocusFinishOutcome.recorded);
+    expect(repository.values.single.actualMinutes, 1440);
+  });
+
   test('finishing a timer that never started logs nothing', () async {
     final repository = FakeStudyLogRepository();
     addTearDown(repository.close);

@@ -105,75 +105,116 @@ final class FirebaseStudyLogRepository implements StudyLogRepository {
 
   @override
   Future<StudyLogWriteResult> recordStudySession(StudyLog log) async {
+    // D-053 creation limits; the Firestore rules enforce the same.
+    if (!log.isWithinRecordingLimits) {
+      throw const StudyLogRepositoryFailure(
+        StudyLogRepositoryError.minutesOutOfRange,
+      );
+    }
     final logRef = _logsRef.doc(log.id);
     final taskRef = _userRef.collection('tasks').doc(log.taskId);
     final sessionId = log.sessionId;
     final sessionRef = sessionId == null
         ? null
         : _userRef.collection('studySessions').doc(sessionId);
-    try {
-      return await _firestore.runTransaction((transaction) async {
-        // All reads first, as Firestore transactions require.
-        final logSnapshot = await transaction.get(logRef);
-        if (logSnapshot.exists) return StudyLogWriteResult.alreadyRecorded;
-        final taskSnapshot = await transaction.get(taskRef);
-        final plannerSnapshot = await transaction.get(_plannerStateRef);
-        final sessionSnapshot = sessionRef == null
-            ? null
-            : await transaction.get(sessionRef);
+    // The rules check a commit against the data as it is when it arrives
+    // (D-053). A commit built on reads that a concurrent commit has since
+    // changed is therefore denied instead of being retried by Firestore, so
+    // it is retried here with fresh reads. A real denial stays denied.
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return await _firestore.runTransaction((transaction) async {
+          // All reads first, as Firestore transactions require.
+          final logSnapshot = await transaction.get(logRef);
+          if (logSnapshot.exists) return StudyLogWriteResult.alreadyRecorded;
+          final taskSnapshot = await transaction.get(taskRef);
+          final plannerSnapshot = await transaction.get(_plannerStateRef);
+          final sessionSnapshot = sessionRef == null
+              ? null
+              : await transaction.get(sessionRef);
 
-        final task = _taskFrom(taskSnapshot);
-        if (task.isDeleted) {
-          throw const StudyLogRepositoryFailure(
-            StudyLogRepositoryError.deletedTask,
-          );
-        }
-        if (task.courseId != log.courseId) {
-          throw const StudyLogRepositoryFailure(
-            StudyLogRepositoryError.mismatchedLog,
-          );
-        }
-        if (!plannerSnapshot.exists) {
-          throw const StudyLogRepositoryFailure(
-            StudyLogRepositoryError.accountSetupIncomplete,
-          );
-        }
-        final session = sessionSnapshot == null
-            ? null
-            : _sessionFor(sessionSnapshot, log);
+          final task = _taskFrom(taskSnapshot);
+          if (task.isDeleted) {
+            throw const StudyLogRepositoryFailure(
+              StudyLogRepositoryError.deletedTask,
+            );
+          }
+          if (task.courseId != log.courseId) {
+            throw const StudyLogRepositoryFailure(
+              StudyLogRepositoryError.mismatchedLog,
+            );
+          }
+          if (!plannerSnapshot.exists) {
+            throw const StudyLogRepositoryFailure(
+              StudyLogRepositoryError.accountSetupIncomplete,
+            );
+          }
+          final session = sessionSnapshot == null
+              ? null
+              : _sessionFor(sessionSnapshot, log);
 
-        final now = Timestamp.fromDate(_clock.now().toUtc());
-        transaction.set(logRef, log.toMap(dateCodec: firestoreDateCodec));
-        transaction.update(taskRef, {
-          'remainingMinutes': math.max(
-            0,
-            task.remainingMinutes - log.actualMinutes,
-          ),
-          'updatedAt': now,
-        });
-        if (session != null && session.status == SessionStatus.planned) {
-          transaction.update(sessionRef!, {
-            'status': SessionStatus.completed.name,
+          // A new session log needs a session persisted as planned (missed is
+          // derived, D-051); completed or cancelled sessions are refused. An
+          // existing log already returned alreadyRecorded above (D-053).
+          if (session != null && session.status != SessionStatus.planned) {
+            throw const StudyLogRepositoryFailure(
+              StudyLogRepositoryError.sessionNotPlanned,
+            );
+          }
+
+          final now = Timestamp.fromDate(_clock.now().toUtc());
+          transaction.set(logRef, log.toMap(dateCodec: firestoreDateCodec));
+          transaction.update(taskRef, {
+            'remainingMinutes': math.max(
+              0,
+              task.remainingMinutes - log.actualMinutes,
+            ),
             'updatedAt': now,
           });
-        }
-        transaction.update(_plannerStateRef, {
-          'inputRevision': FieldValue.increment(1),
+          if (session != null) {
+            transaction.update(sessionRef!, {
+              'status': SessionStatus.completed.name,
+              'updatedAt': now,
+            });
+          }
+          // The marker binds this commit to exactly one new log (D-053).
+          transaction.update(_plannerStateRef, {
+            'inputRevision': FieldValue.increment(1),
+            'lastStudyLogId': log.id,
+          });
+          return StudyLogWriteResult.recorded;
         });
-        return StudyLogWriteResult.recorded;
-      });
-    } on StudyLogRepositoryFailure {
-      rethrow;
-    } on FirebaseException catch (error) {
-      throw _mapFirebaseFailure(error);
-    } on FormatException {
-      throw const StudyLogRepositoryFailure(
-        StudyLogRepositoryError.invalidData,
-      );
-    } on ModelValidationException {
-      throw const StudyLogRepositoryFailure(
-        StudyLogRepositoryError.invalidData,
-      );
+      } on StudyLogRepositoryFailure {
+        rethrow;
+      } on FirebaseException catch (error) {
+        if (error.code == 'permission-denied') {
+          // A concurrent save of the same log won: report the log that exists.
+          if (await _logExists(logRef)) {
+            return StudyLogWriteResult.alreadyRecorded;
+          }
+          if (attempt < _maxDeniedAttempts) continue;
+        }
+        throw _mapFirebaseFailure(error);
+      } on FormatException {
+        throw const StudyLogRepositoryFailure(
+          StudyLogRepositoryError.invalidData,
+        );
+      } on ModelValidationException {
+        throw const StudyLogRepositoryFailure(
+          StudyLogRepositoryError.invalidData,
+        );
+      }
+    }
+  }
+
+  /// Attempts for a commit the rules deny, before the denial is reported.
+  static const _maxDeniedAttempts = 3;
+
+  Future<bool> _logExists(DocumentReference<Map<String, dynamic>> ref) async {
+    try {
+      return (await ref.get(const GetOptions(source: Source.server))).exists;
+    } on Object {
+      return false;
     }
   }
 

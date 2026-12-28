@@ -17,6 +17,27 @@ the task or restore schedulable workload. Workload fields are not an actual-time
 source, and `estimatedMinutes - remainingMinutes` must never be reported as
 studied time.
 
+## SFP-59 — study-log security rules (D-053)
+
+- `firestore.rules` makes `studyLogs` create-only and accepts a new log only
+  in the recording commit: task decrement, session completion, exactly one
+  `inputRevision` step and `plannerState.lastStudyLogId == logId`.
+  Tests: `test/security/study_log_rules.test.js`.
+- Limits: manual 1–600 min, timer 1–1440 min (`StudyLog.maxMinutesFor`),
+  checked by the repositories (`minutesOutOfRange`) and the rules. S21
+  refuses a timer above 1440 min and offers a manual log; nothing is cut.
+- Times: `createdAt` within 5 min of the server; timer `studiedAt ==
+  createdAt`; manual back-dating at most 6 × 24 h.
+- A new session log needs a session stored as `planned` (missed included);
+  completed or cancelled ones fail with `sessionNotPlanned`. An existing log
+  still returns `alreadyRecorded`, also when a concurrent save won the race
+  and the rules deny the second commit.
+- The rules judge a commit against the data as it is when it arrives, so a
+  commit built on stale reads (a concurrent log on the same task) is denied
+  instead of retried by Firestore. The repository retries it with fresh reads,
+  at most 3 attempts; a real denial stays denied.
+- Logs read from Firestore are never rejected for the limits.
+
 ## SF-028 (SFP-32) — planned sessions
 
 | Piece | Behaviour |

@@ -4,6 +4,10 @@
 // state is the same, so the tests are deterministic. Synthetic accounts only; never
 // runs against the cloud.
 //
+// SFP-59 (D-053): the rules accept a log's createdAt only within five
+// minutes of the server time, so logs are stamped with the real time when
+// they are built (manual: studied 30 min earlier; timer: when it finished).
+//
 // Run with Auth + Firestore emulators and an Android emulator connected:
 //   flutter test integration_test/study_log_repository_emulator_test.dart
 
@@ -122,16 +126,35 @@ void main() {
     String courseId = 'course-1',
     int minutes = 25,
     StudyLogMethod method = StudyLogMethod.manual,
-  }) => StudyLog(
-    id: sessionId == null ? id : StudyLog.idForSession(sessionId),
-    taskId: 'task-1',
-    courseId: courseId,
-    sessionId: sessionId,
-    studiedAt: now.subtract(const Duration(minutes: 30)),
-    actualMinutes: minutes,
-    method: method,
-    createdAt: now,
-  );
+  }) {
+    final stamp = DateTime.now().toUtc();
+    return StudyLog(
+      id: sessionId == null ? id : StudyLog.idForSession(sessionId),
+      taskId: 'task-1',
+      courseId: courseId,
+      sessionId: sessionId,
+      studiedAt: method == StudyLogMethod.timer
+          ? stamp
+          : stamp.subtract(const Duration(minutes: 30)),
+      actualMinutes: minutes,
+      method: method,
+      createdAt: stamp,
+    );
+  }
+
+  Future<void> addSession(String uid, {String status = 'planned'}) =>
+      userDoc(uid).collection('studySessions').doc('session-1').set({
+        'taskId': 'task-1',
+        'courseId': 'course-1',
+        'startAt': Timestamp.fromDate(now.subtract(const Duration(hours: 1))),
+        'endAt': Timestamp.fromDate(now),
+        'plannedMinutes': 60,
+        'status': status,
+        'isPinned': false,
+        'planRevision': 0,
+        'createdAt': Timestamp.fromDate(createdAt),
+        'updatedAt': Timestamp.fromDate(createdAt),
+      });
 
   test('repeated save creates one log and one decrement', () async {
     final s = await student();
@@ -369,17 +392,18 @@ void main() {
 
   test('watchLogs filters by time range and task', () async {
     final s = await student();
-    await s.logs.recordStudySession(log(id: 'a', minutes: 10));
+    final recorded = log(id: 'a', minutes: 10);
+    await s.logs.recordStudySession(recorded);
 
     final inRange = await s.logs
         .watchLogs(
-          from: now.subtract(const Duration(hours: 1)),
-          until: now,
+          from: recorded.createdAt.subtract(const Duration(hours: 1)),
+          until: recorded.createdAt,
           taskId: 'task-1',
         )
         .first;
     final otherTask = await s.logs.watchLogs(taskId: 'task-2').first;
-    final tooLate = await s.logs.watchLogs(from: now).first;
+    final tooLate = await s.logs.watchLogs(from: recorded.createdAt).first;
 
     expect(inRange.single.id, 'a');
     expect(
@@ -395,4 +419,68 @@ void main() {
     expect(otherTask, isEmpty);
     expect(tooLate, isEmpty);
   });
+
+  test(
+    'SFP-59: the commit sets plannerState.lastStudyLogId to the log',
+    () async {
+      final s = await student();
+      final before = await inputRevision(s.uid);
+
+      await s.logs.recordStudySession(log(id: 'marker-log'));
+
+      final state = await userDoc(s.uid)
+          .collection('plannerState')
+          .doc('current')
+          .get();
+      expect(state.data()!['lastStudyLogId'], 'marker-log');
+      expect(await inputRevision(s.uid), before + 1);
+    },
+  );
+
+  test('SFP-59: a completed or cancelled session is refused', () async {
+    for (final status in ['completed', 'cancelled']) {
+      final s = await student();
+      await addSession(s.uid, status: status);
+      final before = await inputRevision(s.uid);
+
+      await expectLater(
+        s.logs.recordStudySession(log(sessionId: 'session-1')),
+        throwsA(
+          isA<StudyLogRepositoryFailure>().having(
+            (f) => f.code,
+            'code',
+            StudyLogRepositoryError.sessionNotPlanned,
+          ),
+        ),
+      );
+      expect(await logCount(s.uid), 0);
+      expect((await taskData(s.uid, 'task-1'))['remainingMinutes'], 60);
+      expect(await inputRevision(s.uid), before);
+      await authRepository.logout();
+    }
+  });
+
+  test(
+    'SFP-59: minutes outside 1–600 manual / 1–1440 timer are refused',
+    () async {
+      final s = await student();
+
+      for (final tooLong in [
+        log(id: 'manual-601', minutes: 601),
+        log(id: 'timer-1441', minutes: 1441, method: StudyLogMethod.timer),
+      ]) {
+        await expectLater(
+          s.logs.recordStudySession(tooLong),
+          throwsA(
+            isA<StudyLogRepositoryFailure>().having(
+              (f) => f.code,
+              'code',
+              StudyLogRepositoryError.minutesOutOfRange,
+            ),
+          ),
+        );
+      }
+      expect(await logCount(s.uid), 0);
+    },
+  );
 }

@@ -1,6 +1,9 @@
 # Firestore security tests
 
-Run from `test/security/` with `npm ci` and `npm test`. The locked
+Run from `test/security/` with `npm ci` and `npm test`. The test files share
+one emulator and clear it before each test, so they run one at a time
+(`--test-concurrency=1`). `study_log_rules.test.js` covers the study-log
+contract of SFP-59 (D-053). The locked
 Firebase testing SDK currently declares Node >=24.12.0; use a compatible
 Node version. The command uses only the local Firestore Emulator and the
 `demo-studyflow` project, never production. Stop any existing emulator on

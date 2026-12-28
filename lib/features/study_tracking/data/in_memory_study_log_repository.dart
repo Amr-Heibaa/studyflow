@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../models/study_log.dart';
 import 'study_log_repository.dart';
+import 'study_log_repository_failure.dart';
 
 /// In-memory [StudyLogRepository] for tests and local experiments. Logs live
 /// only while the process runs and change no task, session or planner state.
@@ -46,6 +47,11 @@ final class InMemoryStudyLogRepository implements StudyLogRepository {
 
   @override
   Future<StudyLogWriteResult> recordStudySession(StudyLog log) async {
+    if (!log.isWithinRecordingLimits) {
+      throw const StudyLogRepositoryFailure(
+        StudyLogRepositoryError.minutesOutOfRange,
+      );
+    }
     if (_logs.containsKey(log.id)) return StudyLogWriteResult.alreadyRecorded;
     _logs[log.id] = log;
     _changes.add(null);

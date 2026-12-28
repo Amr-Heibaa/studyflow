@@ -676,14 +676,17 @@ Future<void> recordStudy(
   final taskRef = userRef.collection('tasks').doc(staleTask.id);
   final logRef = userRef.collection('studyLogs').doc(logId);
   final plannerRef = userRef.collection('plannerState').doc('current');
+  // The log carries the real time and the commit sets lastStudyLogId, as the
+  // rules require (SFP-59, D-053); the task keeps the test's clock.
+  final loggedAt = DateTime.now().toUtc();
   final log = StudyLog(
     id: logId,
     taskId: staleTask.id,
     courseId: staleTask.courseId,
-    studiedAt: at,
+    studiedAt: loggedAt,
     actualMinutes: actualMinutes,
     method: StudyLogMethod.manual,
-    createdAt: at,
+    createdAt: loggedAt,
   );
   await db.runTransaction((transaction) async {
     final currentSnapshot = await transaction.get(taskRef);
@@ -702,7 +705,10 @@ Future<void> recordStudy(
       ),
       'updatedAt': Timestamp.fromDate(at),
     });
-    transaction.update(plannerRef, {'inputRevision': FieldValue.increment(1)});
+    transaction.update(plannerRef, {
+      'inputRevision': FieldValue.increment(1),
+      'lastStudyLogId': logId,
+    });
   });
 }
 

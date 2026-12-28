@@ -137,4 +137,51 @@ void main() {
       );
     });
   });
+
+  group('recording limits (SFP-59, D-053)', () {
+    StudyLog withMinutes(StudyLogMethod method, int minutes) => StudyLog(
+      id: 'log-limit',
+      taskId: 'task-1',
+      courseId: 'course-1',
+      studiedAt: _createdAt,
+      actualMinutes: minutes,
+      method: method,
+      createdAt: _createdAt,
+    );
+
+    test('manual logs record 1 to 600 minutes', () {
+      expect(StudyLog.maxMinutesFor(StudyLogMethod.manual), 600);
+      expect(
+        withMinutes(StudyLogMethod.manual, 1).isWithinRecordingLimits,
+        isTrue,
+      );
+      expect(
+        withMinutes(StudyLogMethod.manual, 600).isWithinRecordingLimits,
+        isTrue,
+      );
+      expect(
+        withMinutes(StudyLogMethod.manual, 601).isWithinRecordingLimits,
+        isFalse,
+      );
+    });
+
+    test('timer logs record 1 to 1440 minutes', () {
+      expect(StudyLog.maxMinutesFor(StudyLogMethod.timer), 1440);
+      expect(
+        withMinutes(StudyLogMethod.timer, 1440).isWithinRecordingLimits,
+        isTrue,
+      );
+      expect(
+        withMinutes(StudyLogMethod.timer, 1441).isWithinRecordingLimits,
+        isFalse,
+      );
+    });
+
+    test('an existing log above the limits is still read, never rejected', () {
+      final old = withMinutes(StudyLogMethod.manual, 900);
+      final read = StudyLog.fromMap(id: old.id, map: old.toMap());
+      expect(read.actualMinutes, 900);
+      expect(read.isWithinRecordingLimits, isFalse);
+    });
+  });
 }

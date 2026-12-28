@@ -4,7 +4,9 @@ Results of the QA tasks SF-036 to SF-040. Only checks that were really run are l
 
 ## SFP-40 (SF-036) scheduling regression — 2026-12-27
 
-**Status: not closed.** The blocker SFP-39 (SF-035, Firestore rules) is not finished. Its first part (PR #49, same permissions) is not merged yet; the Firebase suites below ran with the rules of that PR (0698dbd). They must run again after the stricter rules (parts B and C).
+**Status: tests complete with the final rules of SFP-39 (#49, #58, #62); see the final run below.**
+
+### First run, 2026-12-27 (rules of #49)
 
 Code: fbaf997 on `feature/SFP-40-scheduling-regression`, merged with `develop` 1b1a0a9. Only documents changed after the run. Flutter 3.50.1, Windows 11. Device: Android 15 emulator with the local Auth and Firestore emulators.
 
@@ -19,6 +21,25 @@ Code: fbaf997 on `feature/SFP-40-scheduling-regression`, merged with `develop` 1
 | `flutter test -d emulator-5554 integration_test/account_switch_emulator_test.dart` | 2 passed |
 
 The first attempt at one half stopped before any test ran, because both halves wrote the same build cache file. It was run again alone.
+
+### Final run, 2026-12-28 (final rules)
+
+Code and rules: `develop` 257578b, with SFP-59 (#58) and SFP-39 PR B (#62). Same computer and emulator.
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | 310 files, 0 changed |
+| `flutter analyze` | No issues found |
+| `flutter test` | 1516 passed, 0 failed, 0 skipped. With the test fix, on `develop` 0f72623: 1519 passed |
+| `integration_test/planner_repository_emulator_test.dart` | 16 passed |
+| `integration_test/planner_screens_emulator_test.dart` | 9 passed |
+| `integration_test/study_log_repository_emulator_test.dart` | 13 passed |
+| `integration_test/account_switch_emulator_test.dart` | 2 passed after a fix of the test; before it, 2 failed. See below |
+
+The other suites that write to Firestore also passed with these rules: `task_repository` 10, `course_repository` 4, `settings` 9, `timetable` 3, `availability` 4, `profile` 3, `auth` 5, `statistics` 1, `course_details` 3, `dashboard` 1, `sfp41_ocr_tracking_qa` 7.
+
+- **Account switch:** a date error in the test, not in the app or the rules. The test saves a date change for "today" in the device's zone, but student B lives in Tokyo. From 17:00 Cairo time (winter) it is already tomorrow there, so the app rightly leaves that date out of the upcoming changes and the test waits for it in vain. With the device in Tokyo time the same test passed. The test now uses the device's tomorrow, which is never over for either student; it passed 2 of 2 at 18:22 Cairo time and again in Tokyo time.
+- **Device clock:** the first attempt was stopped. The emulator had started from an old snapshot with its clock in October, and the rules refused a study log that was not within five minutes of the server time (D-053), as they should. After a cold start `planner_screens` passed.
 
 ### TC-01 to TC-18: all passed
 
@@ -40,7 +61,7 @@ The first attempt at one half stopped before any test ran, because both halves w
 
 ### Defect found and fixed
 
-In a week when the clocks change, a plan with a session in the skipped or repeated hour was refused on Accept, and generating again gave the same plan. That hour is now busy time (D-P21, needs M1 approval). Six new tests failed before the fix.
+In a week when the clocks change, a plan with a session in the skipped or repeated hour was refused on Accept, and generating again gave the same plan. That hour is now busy time (D-059). Six new tests failed before the fix.
 
 ### Not covered
 

@@ -95,7 +95,8 @@ void main() {
     )).uid;
     final uid = student.uid;
     final now = DateTime.now().toUtc();
-    final today = LocalDate.fromDateTime(DateTime.now());
+    // Not today: Beta lives in Tokyo, where the device's today can be over.
+    final tomorrow = LocalDate.fromDateTime(DateTime.now()).addDays(1);
     final slot = MinuteRange(student.minute, student.minute + 60);
 
     final profiles = FirebaseStudentRepository(firestore: db, uid: uid);
@@ -126,7 +127,7 @@ void main() {
     );
     await availability.saveOverride(
       AvailabilityOverride(
-        localDate: today,
+        localDate: tomorrow,
         availableSlots: [slot],
         updatedAt: now,
       ),

@@ -366,4 +366,10 @@ All 22 files in `integration_test/`, one at a time, with `flutter test -d emulat
 | CI on `main` | Passed: [run 52381923833](https://github.com/Amr-Heibaa/studyflow/actions/runs/52381923833) |
 | Final APK, `flutter build apk --release` on 34afc27 | Exit 0; 92,074,581 bytes, SHA-256 `ed12e3bb6cfa519b8b070c203b293eddf4924f0c0eb6650437f02e136a11ac90` |
 
-**Not done yet:** nobody has registered, signed in or saved data with a release APK on the cloud project. The final APK has not been installed or started; the APK built earlier from 6e30500, with the same app code, was started up to the login screen. The test on a physical phone is open, and SFP-44 stays In Progress until it passes.
+### Physical phone, final APK and cloud project — 2026-12-28
+
+**Passed, as reported by M1 (Amr Heiba), who did the test by hand.** The phone model and Android version were not recorded, and no screenshots or logs were kept.
+
+The steps M1 was given: install the APK built from 34afc27; register a dedicated test account; finish the set-up with a course; add a task; generate and accept a plan; log study time by hand and see it in Statistics; add a draft; close and reopen the app and find everything again; log out and log in again.
+
+The scanner and the dark theme were optional in this test, so it is no evidence for them on a phone.

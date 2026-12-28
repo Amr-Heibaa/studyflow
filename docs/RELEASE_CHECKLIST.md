@@ -20,8 +20,8 @@ Release candidate: `develop` 6e30500 plus SFP-44. Results: `TEST_RESULTS.md`, se
 
 ## Before the demo (by hand)
 - [x] The rules and the two indexes of `develop` are deployed to `studyflow-miu` (2026-12-28). Until then the cloud refused everything
-- [ ] Register, log in and save one task with the release APK
-- [ ] A short run on a physical phone
+- [x] Register, log in and save one task with the release APK (reported by M1, 2026-12-28)
+- [x] A short run on a physical phone (reported by M1, 2026-12-28; model not recorded)
 
 ## After the merge to `main`
 - [x] CI on `main` passed: [run 52381923833](https://github.com/Amr-Heibaa/studyflow/actions/runs/52381923833); stable commit `34afc2733abcc8981790092e3522e6dd6096400e`

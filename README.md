@@ -28,7 +28,7 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 | [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) | Approved product + technical baseline V1.0 |
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | FR-01–11, NFRs, scope in/out, story→task traceability |
 | [`docs/USER_STORIES.md`](docs/USER_STORIES.md) | US-01–34 with acceptance criteria |
-| [`docs/UI_UX_DESIGN.md`](docs/UI_UX_DESIGN.md) | Screens S01–S26, navigation, tokens, mock vs real |
+| [`docs/UI_UX_DESIGN.md`](docs/UI_UX_DESIGN.md) | Screens S01–S27, navigation, tokens, mock vs real |
 | [`docs/design/StudyFlow_Prototype_V1.2.html`](docs/design/StudyFlow_Prototype_V1.2.html) | Approved interactive prototype (open in a browser; mock logic) |
 | [`docs/DATABASE_DESIGN.md`](docs/DATABASE_DESIGN.md) | Firestore paths, fields, enums, revisions, transactions, indexes, rules direction |
 | [`docs/SCHEDULING_ENGINE.md`](docs/SCHEDULING_ENGINE.md) | Planner algorithm, scoring, deadline protection, TC-01–18 |
@@ -39,6 +39,7 @@ Agents: Claude Code reads `CLAUDE.md` (imports `AGENTS.md`), Copilot reads `.git
 | [`docs/AI_TASK_WORKFLOW.md`](docs/AI_TASK_WORKFLOW.md) | Task kickoff checklist and handoff template |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Confirmed and proposed decisions |
 | [`docs/STATUS.md`](docs/STATUS.md) | Actual setup state and blockers |
+| [`docs/FOUNDATION_HANDOFF.md`](docs/FOUNDATION_HANDOFF.md) | Sprint 0 foundation baseline: entry points, shared contracts, fakes and next task per owner |
 | [`docs/planning/`](docs/planning/) | Backlog snapshot (JSON/MD), Jira key mapping, import report |
 
 ## Tech stack

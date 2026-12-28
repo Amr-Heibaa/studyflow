@@ -29,6 +29,8 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 emulator-data/
+# Node tooling for the Firestore rules tests (test/security, SF-002)
+node_modules/
 
 # Env / secrets
 .env

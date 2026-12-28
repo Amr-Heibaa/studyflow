@@ -14,6 +14,7 @@ class PlanInput {
   final WeeklyAvailability weekly;
   final Map<LocalDate, DateOverride> overrides;
   final List<PlannedSession> pinned;   // isPinned sessions to keep/validate
+  final List<PlannedSession> ongoing;  // optional; already-started sessions to reserve, not emit (D-043)
   final List<StudyLogEntry> logsToday; // for daily limit
   final StudyPreferences prefs;    // sessionMinutes, breakMinutes, dailyLimitMinutes
 }
@@ -32,8 +33,8 @@ Seven local calendar days **including today**: `[startOfDay(now), startOfDay(now
 ## Free-time computation (SF-017)
 For each local date in the horizon:
 1. Base = `override.availableSlots` if an override exists for that date, otherwise `weekly.days[dayOfWeek]`.
-2. Subtract `override.blockedSlots`, every class instance for that weekday, and everything before `now`.
-3. Subtract valid pinned sessions **plus** required break buffers around them.
+2. Subtract `override.blockedSlots`, every class instance for that weekday, and everything before `now` + 5 minutes, the time to review and accept the plan (`reviewMinutes`, D-048). In a week when the clocks change, `PlannerSnapshot` also passes the skipped or repeated hour, and the minute before it, as busy time, because a session there cannot be saved (D-042, D-059).
+3. Subtract valid pinned and ongoing sessions **plus** required break buffers around them (D-043). An ongoing session remains immutable, may reserve time across the profile-local midnight, and is counted against its task's remaining workload and its start-day planned budget without decrementing persisted work.
 4. Normalise (sort, merge overlaps), drop fragments shorter than 1 minute.
 5. Day capacity = `min(sum(free minutes), dailyLimitMinutes − loggedToday − alreadyPlannedThatDay)`. **Availability minutes ≠ study capacity** — breaks and the daily limit reduce capacity.
 
@@ -74,19 +75,20 @@ loop:
   slot = earliest free slot usable by pick (before its deadline)
   dur  = min(prefs.sessionMinutes, need[pick], slot.length, dayCapacityLeft, minutesUntilDeadline)
   if dur <= 0: mark slot/task unusable; continue      // guarantees progress, no infinite loop
-  emit session; need[pick] -= dur; reserve dur + breakMinutes (break only if another session follows in that slot)
+  emit session; need[pick] -= dur; reserve through session end + breakMinutes across all same-day free slots (existing gaps count; D-045)
 after loop:
   for t with need > 0:
     deadline within horizon -> SHORTAGE warning (partial allocation shown)
     deadline after horizon  -> BACKLOG note (not a missed deadline)
 ```
-Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends after its task deadline. No padding break after the last session of a slot.
+Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends after its task deadline. The configured minimum break applies between consecutive same-profile-local-day sessions, even across separate availability slots; gaps count toward it. No padding past the day boundary or forced extra study minutes; insufficient capacity follows the existing shortage/backlog behavior (D-045). The deadline-protection simulation uses the identical reservation rule.
 
 ## Proposals, acceptance and manual moves
 - Engine output is a **proposal** with reasons, diffs vs the accepted plan and warnings. Accepted plan is never replaced automatically.
 - Replan triggers (SF-026): task create/edit/delete/complete, duration/priority/difficulty change, class or availability change, preference change, missed session, timer/manual log.
-- Reject ⇒ keep current plan, flag sessions that became invalid.
-- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason.
+- Adaptive replanning (SF-026): the triggers above raise `inputRevision`; a missed session is recognised from its end time (nothing is written). Each situation (revisions + missed sessions) is proposed once, so a rejected or failed proposal does not loop. One that failed, for example because the connection drops in the background, is tried again when the app is resumed. No automatic proposal replaces one that is being reviewed. The first plan is only made when the student asks.
+- Reject ⇒ keep current plan, flag sessions that became invalid (`PlannerSnapshot.invalidSessions`, checked in time order so only the surplus is flagged).
+- Manual move (SF-025) validated against availability, classes, blocks, past time, deadline, overlaps, breaks, daily budget and remaining workload; invalid moves are refused with a reason. A successful manual move pins the session atomically (D-041 amendment, SFP-49); valid moved pins are retained by existing pin validation in subsequent planning. Manual unpinning (SFP-50 / D-041) clears a future planned pin atomically without moving it; the `inputRevision` change makes adaptive replanning offer a new proposal, and only an accepted plan may reschedule it. A later successful move pins it again. No change to engine constraints.
 - Acceptance transaction and stale check: see `DATABASE_DESIGN.md` → Revisions and transactions.
 
 ## Required regression tests (`test/planner/`)
@@ -109,6 +111,8 @@ Short final sessions are allowed (e.g. 65 min ⇒ 50 + 15). No session ends afte
 | TC-15 | Estimate exhausted (remaining 0) but incomplete | Prompt; not scheduled |
 | TC-16 | Stale proposal | Acceptance rejected |
 | TC-17 | Deadline beyond 7 days | Backlog note, not false overdue/missed |
-| TC-18 | Breaks incl. adjacency to pinned sessions | Break buffers respected |
+| TC-18 | Breaks incl. adjacency to pinned sessions and split availability (D-045) | Break buffers respected; generated plan passes repository validation |
+
+`scheduling_regression_test.dart` (SF-036) also checks every rule on seeded random weeks, including clock-change weeks, and accepts each plan through the repository validation. Results: `TEST_RESULTS.md`.
 
 Extra edge cases: deadline inside a short slot, overlapping availability normalisation, day rollover at midnight, DST transitions, duplicate log, cross-account isolation (repository level).

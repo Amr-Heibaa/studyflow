@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "582590891822",
+    "project_id": "studyflow-miu",
+    "storage_bucket": "studyflow-miu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:582590891822:android:0bbb5fa3cb0c15f6ad9cbf",
+        "android_client_info": {
+          "package_name": "edu.miu.studyflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6ZDqtLy3ljPNq83Kv7QILczzKbE_kwHY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

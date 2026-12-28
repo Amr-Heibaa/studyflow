@@ -1,0 +1,383 @@
+rules_version = '2';
+
+// SFP-39 PR B: academic lifecycle validation and revision fences.
+// Integrated with SFP-59 study-log immutability and transaction binding (D-053, #58).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // A document under the same student's account. Never built from another
+    // uid, so a commit can only reference its own account (D-044).
+    function userDoc(uid, collection, id) {
+      return /databases/$(database)/documents/users/$(uid)/$(collection)/$(id);
+    }
+
+    function isNonEmptyId(value) {
+      return value is string && value.size() > 0 && !value.matches('.*/.*');
+    }
+
+    // ---- Study logs (SFP-59, D-053) ----------------------------------------
+    // A log is created only by the recording transaction
+    // (FirebaseStudyLogRepository.recordStudySession) and is never changed.
+    // In the same commit the transaction must: decrement the task's
+    // remainingMinutes to max(0, remaining - actualMinutes); complete the
+    // linked planned session; increment plannerState.inputRevision by exactly
+    // one; and set plannerState.lastStudyLogId to this log's ID, which ties
+    // the commit to one log.
+
+    function studyLogFields() {
+      return ['taskId', 'courseId', 'sessionId', 'studiedAt', 'actualMinutes',
+        'method', 'notes', 'createdAt'];
+    }
+
+    // Manual 1–600, timer 1–1440 (D-053; StudyLog.maxMinutesFor).
+    function maxStudyMinutes(method) {
+      return method == 'timer' ? 1440 : 600;
+    }
+
+    // Client timestamps may be at most five minutes off the server (D-053).
+    function isNearRequestTime(t) {
+      return t is timestamp
+        && t > request.time - duration.value(5, 'm')
+        && t < request.time + duration.value(5, 'm');
+    }
+
+    function hasValidStudyLogShape(log) {
+      return log.keys().hasAll(studyLogFields())
+        && log.keys().hasOnly(studyLogFields())
+        && isNonEmptyId(log.taskId)
+        && isNonEmptyId(log.courseId)
+        && (log.sessionId == null || isNonEmptyId(log.sessionId))
+        && log.method in ['timer', 'manual']
+        && log.actualMinutes is int
+        && log.actualMinutes >= 1
+        && log.actualMinutes <= maxStudyMinutes(log.method)
+        && (log.notes == null
+          || (log.notes is string && log.notes.trim().size() > 0))
+        && log.studiedAt is timestamp;
+    }
+
+    // Timer logs are stamped when the timer finishes; manual logs may be
+    // back-dated by whole days, up to six (ManualLogInput.maxDaysAgo): an
+    // exact 144 h subtraction from the same instant, not a calendar day.
+    function hasValidStudyLogTimes(log) {
+      return isNearRequestTime(log.createdAt)
+        && log.studiedAt <= log.createdAt
+        && (log.method == 'timer'
+          ? log.studiedAt == log.createdAt
+          : log.studiedAt >= log.createdAt - duration.value(144, 'h'));
+    }
+
+    // Session logs use StudyLog.idForSession; other logs never do.
+    function hasValidStudyLogId(logId, log) {
+      return log.sessionId == null
+        ? !logId.matches('session_.*')
+        : logId == 'session_' + log.sessionId;
+    }
+
+    // The task exists, is not deleted, belongs to the log's course and only
+    // loses the logged minutes (clamped at 0). Status and completedAt never
+    // change (D-040), so a completed task stays completed at 0.
+    function decrementsTaskWorkload(uid, log) {
+      let path = userDoc(uid, 'tasks', log.taskId);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return before.get('deletedAt', null) == null
+        && before.courseId == log.courseId
+        && after.diff(before).affectedKeys()
+          .hasOnly(['remainingMinutes', 'updatedAt'])
+        && after.remainingMinutes == (before.remainingMinutes > log.actualMinutes
+          ? before.remainingMinutes - log.actualMinutes
+          : 0);
+    }
+
+    // Exactly one revision step, and the marker names this log.
+    function bindsPlannerState(uid, logId) {
+      let path = userDoc(uid, 'plannerState', 'current');
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return after.diff(before).affectedKeys()
+          .hasOnly(['inputRevision', 'lastStudyLogId'])
+        && after.inputRevision == before.inputRevision + 1
+        && after.get('lastStudyLogId', null) == logId;
+    }
+
+    // Only a session persisted as planned (missed is derived, D-051) of the
+    // same task, which becomes completed in this commit. Its stored course is
+    // not compared: the task may have moved to another course since the plan
+    // was accepted, and the log follows the task's current course, which
+    // decrementsTaskWorkload checks (D-056). The session keeps its history.
+    function completesPlannedSession(uid, sessionId, log) {
+      let path = userDoc(uid, 'studySessions', sessionId);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return before.taskId == log.taskId
+        && before.status == 'planned'
+        && after.status == 'completed'
+        && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isRecordedStudyLog(uid, logId, log) {
+      return hasValidStudyLogShape(log)
+        && hasValidStudyLogTimes(log)
+        && hasValidStudyLogId(logId, log)
+        && decrementsTaskWorkload(uid, log)
+        && bindsPlannerState(uid, logId)
+        && (log.sessionId == null
+          || completesPlannedSession(uid, log.sessionId, log));
+    }
+
+    // plannerState.lastStudyLogId may only change to the ID of a log that
+    // this same commit creates. Unrelated revision updates keep it as is;
+    // legacy documents without it stay valid.
+    function keepsOrBindsStudyLogMarker(uid) {
+      let before = resource.data.get('lastStudyLogId', null);
+      let after = request.resource.data.get('lastStudyLogId', null);
+      return after == before
+        || (isNonEmptyId(after)
+          && !exists(userDoc(uid, 'studyLogs', after))
+          && existsAfter(userDoc(uid, 'studyLogs', after)));
+    }
+
+    function bindsNewLogFor(uid, taskId, sessionId) {
+      let path = statePath(uid);
+      let before = get(path).data.get('lastStudyLogId', null);
+      let after = getAfter(path).data.get('lastStudyLogId', null);
+      return isNonEmptyId(after) && after != before &&
+        (sessionId == null
+          ? getAfter(userDoc(uid, 'studyLogs', after)).data.taskId == taskId
+          : getAfter(userDoc(uid, 'studyLogs', after)).data.sessionId == sessionId);
+    }
+
+    function nonBlank(value) {
+      return value is string && value.matches('(?s).*\\S.*');
+    }
+    function optionalText(value) {
+      return value == null || nonBlank(value);
+    }
+    function optionalTimestamp(value) {
+      return value == null || value is timestamp;
+    }
+    function exactKeys(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+    function statePath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/plannerState/current;
+    }
+    // Both reads target the same account-scoped state document. Missing before
+    // or after data fails the rule; no redundant exists/getAfter calls.
+    function inputAdvanced(uid) {
+      let path = statePath(uid);
+      return getAfter(path).data.inputRevision == get(path).data.inputRevision + 1;
+    }
+    function planAdvanced(uid, expectedRevision) {
+      let path = statePath(uid);
+      let before = get(path).data.planRevision;
+      let after = getAfter(path).data.planRevision;
+      // A delete has no incoming revision; creates and pinned updates do.
+      return after == before + 1 &&
+        (expectedRevision == null || after == expectedRevision);
+    }
+    function activeCourse(uid, id) {
+      return nonBlank(id) && id.matches('[^/]+') &&
+        getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(id)).data.isArchived == false;
+    }
+    function validCourse(d) {
+      return exactKeys(d, ['name', 'code', 'instructor', 'creditHours',
+        'difficulty', 'color', 'isArchived', 'createdAt', 'updatedAt', 'archivedAt']) &&
+        nonBlank(d.name) && optionalText(d.code) && optionalText(d.instructor) &&
+        (d.creditHours == null || (d.creditHours is int && d.creditHours > 0)) &&
+        d.difficulty in ['easy', 'medium', 'hard'] &&
+        d.color is string && d.color.matches('#[0-9A-Fa-f]{6}') &&
+        d.isArchived is bool && d.createdAt is timestamp && d.updatedAt is timestamp &&
+        d.updatedAt >= d.createdAt && optionalTimestamp(d.archivedAt) &&
+        d.isArchived == (d.archivedAt != null);
+    }
+    function courseUpdate(uid, before, after) {
+      return validCourse(after) && after.createdAt == before.createdAt &&
+        (after.isArchived == before.isArchived
+          ? after.archivedAt == before.archivedAt
+          : (after.archivedAt == null || after.archivedAt == after.updatedAt)) &&
+        ((after.difficulty == before.difficulty && after.isArchived == before.isArchived)
+          || inputAdvanced(uid));
+    }
+    function validTask(d) {
+      return exactKeys(d, ['courseId', 'title', 'description', 'type', 'deadline',
+        'priority', 'estimatedMinutes', 'remainingMinutes', 'status', 'source',
+        'createdAt', 'updatedAt', 'completedAt', 'deletedAt']) &&
+        nonBlank(d.courseId) && d.courseId.matches('[^/]+') &&
+        nonBlank(d.title) && optionalText(d.description) &&
+        d.type in ['assignment', 'quiz', 'exam', 'project', 'revision', 'other'] &&
+        d.deadline is timestamp && d.priority in ['low', 'medium', 'high'] &&
+        d.estimatedMinutes is int && d.estimatedMinutes > 0 &&
+        d.remainingMinutes is int && d.remainingMinutes >= 0 &&
+        d.status in ['pending', 'inProgress', 'completed'] &&
+        d.source in ['manual', 'ocr'] && d.createdAt is timestamp &&
+        d.updatedAt is timestamp && d.updatedAt >= d.createdAt &&
+        optionalTimestamp(d.completedAt) && optionalTimestamp(d.deletedAt) &&
+        (d.status == 'completed' ? d.completedAt != null && d.remainingMinutes == 0
+          : d.completedAt == null);
+    }
+    function validEstimateEdit(before, after) {
+      let remaining = after.estimatedMinutes - (before.estimatedMinutes - before.remainingMinutes);
+      return after.remainingMinutes == (before.status == 'completed' ? 0 :
+        (after.estimatedMinutes == before.estimatedMinutes ? before.remainingMinutes :
+          (remaining < 0 ? 0 : remaining)));
+    }
+    function taskUpdate(uid, taskId, before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return validTask(after) && before.deletedAt == null &&
+        after.createdAt == before.createdAt && after.source == before.source &&
+        (before.status != 'completed' ||
+          (after.status == 'completed' && after.completedAt == before.completedAt)) &&
+        inputAdvanced(uid) &&
+        (// Soft delete and explicit completion preserve all other fields, even in archived courses.
+          (after.deletedAt != null && after.deletedAt == after.updatedAt &&
+            changed.hasOnly(['deletedAt', 'updatedAt'])) ||
+          (after.deletedAt == null && before.status != 'completed' &&
+            after.status == 'completed' && after.completedAt == after.updatedAt &&
+            changed.hasOnly(['status', 'completedAt', 'remainingMinutes', 'updatedAt'])) ||
+          // D-053: workload-only changes require the newly bound log.
+          (after.deletedAt == null &&
+            after.remainingMinutes <= before.remainingMinutes &&
+            changed.hasOnly(['remainingMinutes', 'updatedAt']) && bindsNewLogFor(uid, taskId, null)) ||
+          (after.deletedAt == null && (after.status == before.status || after.status != 'completed')) &&
+            after.completedAt == before.completedAt && activeCourse(uid, after.courseId) &&
+            validEstimateEdit(before, after));
+    }
+    function validState(d) {
+      return d.keys().hasAll(['planRevision', 'inputRevision', 'generatedFromInputRevision',
+        'horizonStart', 'horizonEnd', 'lastAcceptedAt']) &&
+        d.keys().hasOnly(['planRevision', 'inputRevision', 'generatedFromInputRevision',
+          'horizonStart', 'horizonEnd', 'lastAcceptedAt', 'lastStudyLogId']) &&
+        (!('lastStudyLogId' in d) || isNonEmptyId(d.lastStudyLogId)) &&
+        d.planRevision is int && d.planRevision >= 0 &&
+        d.inputRevision is int && d.inputRevision >= 0 &&
+        d.generatedFromInputRevision is int && d.generatedFromInputRevision >= 0 &&
+        d.generatedFromInputRevision <= d.inputRevision &&
+        (d.planRevision == 0 ?
+          d.generatedFromInputRevision == 0 && d.horizonStart == null &&
+          d.horizonEnd == null && d.lastAcceptedAt == null :
+          d.horizonStart is timestamp && d.horizonEnd is timestamp &&
+          d.horizonEnd > d.horizonStart && d.lastAcceptedAt is timestamp);
+    }
+    function stateUpdate(uid, before, after) {
+      return validState(after) &&
+        (after == before ||
+          (after.inputRevision == before.inputRevision + 1 &&
+            after.diff(before).affectedKeys().hasOnly(['inputRevision', 'lastStudyLogId']) &&
+            keepsOrBindsStudyLogMarker(uid)) ||
+          (after.planRevision == before.planRevision + 1 &&
+            after.inputRevision == before.inputRevision &&
+            after.generatedFromInputRevision == before.inputRevision &&
+            !after.diff(before).affectedKeys().hasAny(['lastStudyLogId'])));
+    }
+    function validPlanningSettings(d) {
+      return d.sessionMinutes is int && d.sessionMinutes >= 1 && d.sessionMinutes <= 1440 &&
+        d.breakMinutes is int && d.breakMinutes >= 0 && d.breakMinutes <= 1440 &&
+        d.dailyLimitMinutes is int && d.dailyLimitMinutes >= 1 && d.dailyLimitMinutes <= 1440;
+    }
+    // Keep these in sync with the application defaults; initialization is unfenced.
+    function defaultPlanningSettings(d) {
+      return d.sessionMinutes == 50 && d.breakMinutes == 10 && d.dailyLimitMinutes == 240;
+    }
+    function validSession(d) {
+      return exactKeys(d, ['taskId', 'courseId', 'startAt', 'endAt', 'plannedMinutes',
+        'status', 'isPinned', 'planRevision', 'createdAt', 'updatedAt']) &&
+        nonBlank(d.taskId) && nonBlank(d.courseId) &&
+        d.startAt is timestamp && d.endAt is timestamp &&
+        d.plannedMinutes is int && d.plannedMinutes > 0 &&
+        d.endAt - d.startAt == duration.value(d.plannedMinutes, 'm') &&
+        d.status in ['planned', 'completed', 'missed', 'cancelled'] &&
+        d.isPinned is bool && d.planRevision is int && d.planRevision >= 0 &&
+        d.createdAt is timestamp && d.updatedAt is timestamp;
+    }
+    function sessionUpdate(uid, sessionId, before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return validSession(after) && before.status == 'planned' &&
+        ((before.isPinned && changed.hasOnly(['planRevision', 'updatedAt']) &&
+           planAdvanced(uid, after.planRevision)) ||
+         (inputAdvanced(uid) &&
+          ((after.status == 'planned' && after.isPinned &&
+             changed.hasOnly(['startAt', 'endAt', 'isPinned', 'updatedAt'])) ||
+           (before.isPinned && !after.isPinned && changed.hasOnly(['isPinned'])) ||
+           (after.status == 'completed' && changed.hasOnly(['status', 'updatedAt']) &&
+             bindsNewLogFor(uid, before.taskId, sessionId)))));
+    }
+
+    match /users/{uid} {
+      allow read, create: if isOwner(uid);
+      allow update: if isOwner(uid) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['timeZone']) ||
+          (nonBlank(request.resource.data.timeZone) && inputAdvanced(uid)));
+      allow delete: if false;
+
+      match /courses/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validCourse(request.resource.data) &&
+          !request.resource.data.isArchived;
+        allow update: if isOwner(uid) && courseUpdate(uid, resource.data, request.resource.data);
+        allow delete: if false;
+      }
+      match /tasks/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validTask(request.resource.data) &&
+          request.resource.data.deletedAt == null && request.resource.data.status != 'completed' &&
+          activeCourse(uid, request.resource.data.courseId) && inputAdvanced(uid);
+        allow update: if isOwner(uid) && taskUpdate(uid, docId, resource.data, request.resource.data);
+        allow delete: if false;
+      }
+      match /classes/{docId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid) && inputAdvanced(uid);
+      }
+      match /availability/{docId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid) && inputAdvanced(uid);
+      }
+      match /availabilityOverrides/{docId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid) && inputAdvanced(uid);
+      }
+      match /studySessions/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validSession(request.resource.data) &&
+          request.resource.data.status == 'planned' &&
+          planAdvanced(uid, request.resource.data.planRevision);
+        allow update: if isOwner(uid) && sessionUpdate(uid, docId, resource.data, request.resource.data);
+        allow delete: if isOwner(uid) && resource.data.status == 'planned' && planAdvanced(uid, null);
+      }
+      match /studyLogs/{logId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isRecordedStudyLog(uid, logId, request.resource.data);
+        allow update, delete: if false;
+      }
+      match /settings/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && docId == 'main' &&
+          validPlanningSettings(request.resource.data) &&
+          (defaultPlanningSettings(request.resource.data) || inputAdvanced(uid));
+        allow update: if isOwner(uid) && docId == 'main' &&
+          validPlanningSettings(request.resource.data) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(
+            ['sessionMinutes', 'breakMinutes', 'dailyLimitMinutes']) || inputAdvanced(uid));
+        allow delete: if isOwner(uid) && docId == 'main' &&
+          (defaultPlanningSettings(resource.data) || inputAdvanced(uid));
+      }
+      match /plannerState/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && docId == 'current' &&
+          validState(request.resource.data) &&
+          request.resource.data.inputRevision == 0 && request.resource.data.planRevision == 0 &&
+          !('lastStudyLogId' in request.resource.data);
+        allow update: if isOwner(uid) && docId == 'current' &&
+          stateUpdate(uid, resource.data, request.resource.data);
+        allow delete: if false;
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

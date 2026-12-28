@@ -37,7 +37,11 @@ class CalendarScreen extends ConsumerStatefulWidget {
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// Time has passed: perhaps a new day, a missed session or an overdue task.
   late final _lifecycle = AppLifecycleListener(
-    onResume: () => setState(() => ref.invalidate(calendarWeekProvider)),
+    onResume: () => setState(
+      () => ref
+        ..invalidate(calendarTodayProvider)
+        ..invalidate(calendarWeekProvider),
+    ),
   );
 
   @override
@@ -57,9 +61,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final zone = ref.watch(calendarTimeZoneProvider);
     final selectedDay =
         ref.watch(calendarViewProvider).selected ??
-        zone.whenOrNull(
-          data: (id) => todayIn(ref.watch(calendarClockProvider).now(), id),
-        );
+        zone.whenOrNull(data: (_) => ref.watch(calendarTodayProvider));
 
     return Scaffold(
       appBar: AppBar(
@@ -95,7 +97,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           message: 'Could not load your profile time zone.',
           onRetry: () => ref.invalidate(studentProfileOf),
         ),
-        data: (zoneId) => _CalendarBody(timeZoneId: zoneId),
+        data: (zoneId) => TimeZoneConverter.isKnown(zoneId)
+            ? _CalendarBody(timeZoneId: zoneId)
+            : ErrorView(
+                message:
+                    'Your profile has an unknown time zone ($zoneId). '
+                    'Correct it in your profile to see your calendar.',
+              ),
       ),
     );
   }
@@ -115,7 +123,7 @@ class _CalendarBody extends ConsumerWidget {
     final controller = ref.read(calendarViewProvider.notifier);
     final now = ref.watch(calendarClockProvider).now();
     final localNow = TimeZoneConverter.utcToLocal(now, timeZoneId);
-    final today = LocalDate.fromDateTime(localNow);
+    final today = ref.watch(calendarTodayProvider);
     final selected = view.selected ?? today;
     final weekStart = weekStartOf(selected);
     final isThisWeek = weekStart == weekStartOf(today);

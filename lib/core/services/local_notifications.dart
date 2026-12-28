@@ -2,6 +2,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../utils/time_zone_converter.dart';
+
 /// The phone's notifications. Tests override it with a fake.
 final localNotificationsProvider = Provider<LocalNotifications>(
   (ref) => PluginLocalNotifications(),
@@ -240,7 +242,7 @@ final class PluginLocalNotifications implements LocalNotifications {
       // time, which can be ambiguous, or wrong with old zone data on the phone.
       scheduledDate: tz.TZDateTime.from(
         at,
-        weekly ? tz.getLocation(timeZoneId) : tz.UTC,
+        weekly ? TimeZoneConverter.locationOf(timeZoneId) : tz.UTC,
       ),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(

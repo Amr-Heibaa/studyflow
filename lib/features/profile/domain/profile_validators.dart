@@ -1,3 +1,4 @@
+import '../../../core/utils/time_zone_converter.dart';
 import '../../auth/domain/auth_validators.dart';
 
 /// Form validation for the profile and first-time setup (SF-010). Pure Dart.
@@ -8,8 +9,8 @@ abstract final class ProfileValidators {
   static const maxUniversityLength = 120;
 
   /// IANA zone such as `Africa/Cairo`, `America/Argentina/Buenos_Aires` or
-  /// `UTC`. Only the shape is checked: no time-zone database is bundled yet
-  /// (D-035; SF-029 may add one).
+  /// `UTC`. [timeZone] also checks that the app can convert dates in it
+  /// (D-057), so the zone data must be loaded, as `main()` does.
   static final _ianaZone = RegExp(r'^(UTC|[A-Za-z]+(?:/[A-Za-z0-9_+\-]+)+)$');
 
   /// Same rule as registration (SF-009).
@@ -28,6 +29,9 @@ abstract final class ProfileValidators {
     if (zone.isEmpty) return 'Enter your time zone.';
     if (!_ianaZone.hasMatch(zone)) {
       return 'Use a time zone like Africa/Cairo.';
+    }
+    if (!TimeZoneConverter.isKnown(zone)) {
+      return 'Unknown time zone. Use one like Africa/Cairo.';
     }
     return null;
   }

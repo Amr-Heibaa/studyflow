@@ -1,5 +1,4 @@
-// SF-025 (SFP-29): S16 planner, S17 proposal review and S18 session details,
-// driven by in-memory fakes. No Firebase.
+// Tests for the planner screens.
 
 import 'dart:async';
 
@@ -36,7 +35,7 @@ import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
 import '../study_tracking/fake_study_log_repository.dart';
 
-/// Monday 2026-12-14 08:00 UTC = 10:00 in Cairo (UTC+2).
+/// Monday 14 December 2026, 10:00 in Cairo.
 final _now = DateTime.utc(2026, 12, 14, 8);
 
 class _MutableClock implements Clock {
@@ -64,7 +63,7 @@ StudySession _session(
   planRevision: 1,
 );
 
-/// A proposed 50-minute session at a Cairo wall-clock hour.
+/// A suggested 50-minute session.
 ProposedSession _proposed(int day, int hour) => ProposedSession(
   taskId: 't1',
   courseId: 'c1',
@@ -91,7 +90,7 @@ class _Planner implements PlannerProposalRepository {
     changes.add(value);
   }
 
-  Completer<void>? saving; // Holds accept and move until completed.
+  Completer<void>? saving;
   PlannerState state = const PlannerState(
     planRevision: 1,
     inputRevision: 1,
@@ -163,7 +162,6 @@ class _Planner implements PlannerProposalRepository {
     required DateTime from,
     required DateTime to,
   }) => Stream.multi((controller) {
-    // Like Firestore, only sessions that start inside the window.
     void add(List<StudySession> all) => controller.add([
       for (final session in all)
         if (!session.startAt.isBefore(from) && session.startAt.isBefore(to))
@@ -267,7 +265,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-/// Puts the app in the background and opens it again.
+/// Closes the app and opens it again.
 Future<void> _leaveAndReturn(WidgetTester tester) async {
   for (final state in [
     AppLifecycleState.inactive,
@@ -282,7 +280,7 @@ Future<void> _leaveAndReturn(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Saves with [key], presses Back while saving, then lets the save finish.
+/// Presses Back while saving.
 Future<void> _backWhileSaving(
   WidgetTester tester,
   _Planner planner,
@@ -506,7 +504,6 @@ void main() {
       await tester.tap(save);
       await tester.pump();
 
-      // The stream can show the new day before the save returns.
       planner.publish([_session('s1', day: 16, isPinned: true)]);
       await tester.pump();
       await tester.pump();
@@ -516,7 +513,7 @@ void main() {
       planner.saving!.complete();
       while (tester.binding.hasScheduledFrame) {
         await tester.pump(const Duration(milliseconds: 50));
-        expect(gone, findsNothing); // Also while the screen closes.
+        expect(gone, findsNothing);
         if (find.byType(SessionDetailsScreen).evaluate().isEmpty) break;
       }
       await tester.pumpAndSettle();
@@ -770,7 +767,7 @@ void main() {
       expect(find.byKey(const Key('plannerSession-s1')), findsOneWidget);
 
       await _tap(tester, 'plannerGenerate');
-      expect(planner.generated, 1); // Opens the proposal that is waiting.
+      expect(planner.generated, 1);
       await _tap(tester, 'planReject');
       expect(planner.generated, 1);
       expect(planner.accepted, 0);
@@ -804,7 +801,6 @@ void main() {
       expect(planner.generated, 2);
       expect(find.text('Review new plan'), findsOneWidget);
 
-      // A rejected proposal does not come back.
       await _tap(tester, 'plannerGenerate');
       await _tap(tester, 'planReject');
       await _leaveAndReturn(tester);

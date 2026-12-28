@@ -1,7 +1,4 @@
-// Scheduling regression and edge cases (SF-036), on top of TC-01 … TC-18.
-//
-// The random weeks are built from fixed seeds, so a failure prints the seed
-// that reproduces it. TEST DATA ONLY.
+// Planner tests with random weeks and edge cases.
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +20,7 @@ final _stamp = DateTime.utc(2026, 1, 1);
 int _minutes(ProposedSession s) =>
     s.slot.end.difference(s.slot.start).inMinutes;
 
-/// What the student has stored, as the planner repository reads it.
+/// The saved data of one student.
 PlannerSnapshot _stored(
   DateTime now,
   String zone, {
@@ -82,7 +79,7 @@ AcademicTask _task(
   updatedAt: _stamp,
 );
 
-/// Up to [max] intervals, some of them only a few minutes long.
+/// Random time ranges.
 List<MinuteRange> _ranges(Random r, int max) => MinuteRange.normalize([
   for (var i = r.nextInt(max + 1); i > 0; i--)
     () {
@@ -149,8 +146,7 @@ PlannerSnapshot _randomWeek(Random r, DateTime now, String zone) {
   );
 }
 
-/// The same week later, with [accepted] stored as the plan and some of its
-/// sessions pinned. Sessions around the new time are ongoing or missed.
+/// The same week later, with an accepted plan.
 PlannerSnapshot _afterAccepting(
   Random r,
   PlannerSnapshot week,
@@ -183,7 +179,7 @@ PlannerSnapshot _afterAccepting(
   ],
 );
 
-/// Every planning rule, checked without the engine's own validator.
+/// Checks all the planning rules.
 void _expectRulesKept(PlanInput input, PlanResult plan) {
   final fixed = [
     for (final s in input.ongoing)
@@ -249,8 +245,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
     );
   }
 
-  // Planned + reported as missing is exactly the remaining work, and time is
-  // never reported as missing while some of it is still free.
+  // Planned and missing minutes equal the remaining work.
   final left = generateFreeTime(
     PlanInput(
       now: input.now,
@@ -308,7 +303,6 @@ void main() {
             _expectRulesKept(week.inputAt(now), first);
             final accepted = week.validateProposal(first.sessions, now);
 
-            // Replan later, around ongoing and pinned sessions.
             final later = now.add(Duration(minutes: r.nextInt(3 * 1440)));
             final next = _afterAccepting(r, week, accepted, later);
             final input = next.inputAt(later);
@@ -324,7 +318,7 @@ void main() {
   });
 
   group('Clock change inside the study time', () {
-    /// The student studies 22:00-24:00 and 00:00-02:00 every day.
+    /// Free from 22:00 to 02:00 every day.
     List<String> plan(DateTime now) {
       final week = _stored(
         now,

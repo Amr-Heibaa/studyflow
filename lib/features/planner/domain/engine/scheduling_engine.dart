@@ -1,8 +1,4 @@
-/// The rolling 7-day study plan generator (SF-019).
-///
-/// Follows docs/SCHEDULING_ENGINE.md → "Allocation loop". Returns a
-/// proposal only: nothing is written anywhere.
-/// Pure Dart: no Flutter, Firebase, I/O or `DateTime.now()`.
+/// Generates the 7-day study plan.
 library;
 
 import '../../../../models/study_session.dart';
@@ -15,6 +11,7 @@ import 'deadline_protector.dart';
 import 'priority_calculator.dart';
 import 'time_slot_generator.dart';
 
+/// Builds the plan from the student's data.
 class SchedulingEngine implements PlannerEngine {
   const SchedulingEngine();
 
@@ -24,7 +21,7 @@ class SchedulingEngine implements PlannerEngine {
     final warnings = <PlanWarning>[];
     final explanations = <String, String>{};
 
-    // 1. Tasks that cannot be planned.
+    // 1. Skip tasks that cannot be planned.
     final tasks = <PlanTask>[];
     for (final task in input.tasks) {
       if (isOverdue(task, input.now)) {
@@ -52,7 +49,7 @@ class SchedulingEngine implements PlannerEngine {
       }
     }
 
-    // 2. Keep valid pinned sessions, report the others.
+    // 2. Keep valid pinned sessions.
     final validPins = <StudySession>[];
     for (final pin in input.pinned) {
       final task = tasks.where((t) => t.id == pin.taskId).firstOrNull;
@@ -88,7 +85,7 @@ class SchedulingEngine implements PlannerEngine {
       }
     }
 
-    // 3. Minutes still to plan, never more than remaining.
+    // 3. Minutes still needed for each task.
     final need = {
       for (final t in tasks)
         t.id:
@@ -121,7 +118,7 @@ class SchedulingEngine implements PlannerEngine {
         ),
     ];
 
-    // 5. Allocation loop: one session per round.
+    // 5. Add one session each round.
     final unusable = <String>{};
     while (true) {
       final candidates = [
@@ -150,7 +147,7 @@ class SchedulingEngine implements PlannerEngine {
 
       final placed = _placeEarliest(days, pick, need[pick.id]!, input.prefs);
       if (placed == null) {
-        unusable.add(pick.id); // no time left before its deadline
+        unusable.add(pick.id);
         continue;
       }
       sessions.add(
@@ -167,7 +164,7 @@ class SchedulingEngine implements PlannerEngine {
       );
     }
 
-    // 6. Work that did not fit.
+    // 6. Warn about work that did not fit.
     final horizonEnd = LocalDate.fromDateTime(input.now)
         .addDays(PlanInput.horizonDays)
         .midnightLike(input.now);
@@ -199,7 +196,6 @@ class SchedulingEngine implements PlannerEngine {
   }
 }
 
-/// [input] with its pinned sessions replaced by [pins].
 PlanInput _withPins(PlanInput input, List<StudySession> pins) => PlanInput(
   now: input.now,
   timeZone: input.timeZone,
@@ -213,8 +209,7 @@ PlanInput _withPins(PlanInput input, List<StudySession> pins) => PlanInput(
   prefs: input.prefs,
 );
 
-/// Reserves the earliest free time for one session of [task] that ends by
-/// its deadline. Returns the session time, or null if nothing fits.
+/// Finds the first free time for [task], or null.
 TimeSlot? _placeEarliest(
   List<({LocalDate date, List<List<int>> slots, List<int> cap})> days,
   PlanTask task,

@@ -131,8 +131,7 @@ final class PlannerSnapshot {
     );
   }
 
-  /// The stored date changes, plus the time of a clock change as busy time.
-  /// Without it one session in that hour makes the whole plan unacceptable.
+  /// Date changes, plus clock change hours as busy time.
   Map<LocalDate, DateOverride> _planningOverrides() {
     final result = {
       for (final o in overrides)
@@ -253,8 +252,7 @@ final class PlannerSnapshot {
     final ongoing = ongoingSessions(now);
     for (var i = 0; i < candidates.length; i++) {
       final candidate = candidates[i];
-      // The engine keeps ongoing sessions free, so this one started during
-      // the student's review (D-048).
+      // This session started during the review.
       if (ongoing.any(
         (s) =>
             candidate.startAt.isBefore(s.endAt) &&
@@ -314,9 +312,7 @@ final class PlannerSnapshot {
     return next;
   }
 
-  /// Accepted future sessions that no longer fit, by ID, with the reason
-  /// (SF-026). Checked in time order against the earlier sessions that still
-  /// fit, so only the surplus is flagged. Nothing is written.
+  /// Future sessions that no longer fit, with the reason.
   Map<String, String> invalidSessions(DateTime now) {
     final input = inputAt(now);
     final invalid = <String, String>{};

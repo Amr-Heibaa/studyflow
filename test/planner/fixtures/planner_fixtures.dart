@@ -1,22 +1,17 @@
-/// Deterministic planner fixtures (SF-005).
-///
-/// TEST DATA ONLY — not demo data and never shown to students.
-/// Everything is built from one fixed instant, [fixtureNow], so results are
-/// the same on every machine and every run.
+/// Test data for the planner.
 library;
 
 import 'package:studyflow/features/planner/domain/planner_input.dart';
 import 'package:studyflow/features/planner/domain/time_slot.dart';
 import 'package:studyflow/models/study_session.dart';
 
-/// Monday 7 December 2026, 09:00 local time.
+/// Monday 7 December 2026, 09:00.
 final DateTime fixtureNow = DateTime(2026, 12, 7, 9);
 
-/// `fixtureNow`'s date shifted by [daysFromToday], at [hour]:[minute].
 DateTime dayAt(int daysFromToday, int hour, [int minute = 0]) =>
     DateTime(2026, 12, 7 + daysFromToday, hour, minute);
 
-/// 17:00–21:00 every day of the week (240 min/day).
+/// Free from 17:00 to 21:00 every day.
 final WeeklyAvailability eveningsEveryDay = WeeklyAvailability({
   for (var day = 1; day <= 7; day++) day: [MinuteRange(1020, 1260)],
 });
@@ -53,7 +48,7 @@ StudySession pinnedSession(
   planRevision: 1,
 );
 
-/// TC-01: enough free time for everything.
+/// TC-01: enough free time.
 PlanInput normalWeekFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',
@@ -64,8 +59,7 @@ PlanInput normalWeekFixture() => PlanInput(
   ],
 );
 
-/// TC-03: 600 minutes needed before day 2 at 12:00, but only
-/// 18:00–19:00 is free each day (≈120 minutes before the deadline).
+/// TC-03: not enough time before the deadline.
 PlanInput shortageFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',
@@ -75,8 +69,7 @@ PlanInput shortageFixture() => PlanInput(
   tasks: [task('big-project', deadline: dayAt(2, 12), remainingMinutes: 600)],
 );
 
-/// TC-08: 90-min quiz due tomorrow 10:00 with no free time tomorrow, plus a
-/// later project with a higher student priority. Quiz must be done today.
+/// TC-08: a quiz tomorrow and a bigger project later.
 PlanInput imminentDeadlineFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',
@@ -99,8 +92,7 @@ PlanInput imminentDeadlineFixture() => PlanInput(
   ],
 );
 
-/// TC-11 / TC-18: one valid pin tomorrow 17:00–17:50, one pin already in the
-/// past (today 07:00) and one pin overlapping a Wednesday lecture.
+/// TC-11 and TC-18: one valid pin and two invalid pins.
 PlanInput pinnedFixture() => PlanInput(
   now: fixtureNow,
   timeZone: 'Africa/Cairo',

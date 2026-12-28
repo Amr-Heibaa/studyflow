@@ -17,8 +17,7 @@ import '../../providers/course_details_provider.dart';
 import '../widgets/course_card.dart';
 import 'add_edit_course_screen.dart';
 
-/// S07: one course with its progress, classes and tasks (SF-031). An archived
-/// course shows its history without edit or add actions.
+/// Course details: progress, classes and tasks.
 class CourseDetailsScreen extends ConsumerWidget {
   const CourseDetailsScreen({super.key, required this.courseId});
 
@@ -142,6 +141,7 @@ class CourseDetailsScreen extends ConsumerWidget {
   }
 }
 
+/// Course colour, name and details.
 class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.course, required this.studiedMinutes});
 
@@ -201,6 +201,7 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
+/// Completed tasks and study time.
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({required this.progress});
 
@@ -248,6 +249,7 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
+/// A section title with an optional button.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -260,7 +262,6 @@ class _SectionHeader extends StatelessWidget {
   final Key actionKey;
   final String actionLabel;
 
-  /// Null hides the action.
   final VoidCallback? onAction;
 
   @override

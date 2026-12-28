@@ -11,14 +11,14 @@ import '../../domain/planner_repository.dart';
 import '../../domain/time_slot.dart';
 import '../../providers/planner_view_provider.dart';
 
-/// "16:00–16:50" ("24:00" for a session that ends at midnight).
+/// Example: 16:00–16:50.
 String slotTimeLabel(TimeSlot slot) {
   final start = slot.start.hour * 60 + slot.start.minute;
   final minutes = slot.end.difference(slot.start).inMinutes;
   return '${formatClock(start)}–${formatClock(start + minutes)}';
 }
 
-/// "Mon, Dec 14 · 16:00–16:50".
+/// Example: Mon, Dec 14 · 16:00–16:50.
 String slotLabel(TimeSlot slot) {
   final date = LocalDate.fromDateTime(slot.start);
   return '${shortWeekday(date)}, ${shortDateLabel(date)} · '
@@ -34,7 +34,7 @@ String sessionStatusLabel(PlannerView view, StudySession session) =>
         _ => 'Planned',
       };
 
-/// The planner's own safe messages; anything else gets a general one.
+/// The error message shown to the student.
 String plannerErrorMessage(Object? error) => switch (error) {
   InvalidMoveException(:final reason) => reason,
   InvalidUnpinException(:final reason) => reason,
@@ -43,7 +43,7 @@ String plannerErrorMessage(Object? error) => switch (error) {
   _ => 'The planner could not complete this. Try again.',
 };
 
-/// A short tinted message: information, or a warning.
+/// A small info or warning message.
 class PlannerBanner extends StatelessWidget {
   const PlannerBanner(this.message, {super.key, this.isWarning = true});
 
@@ -84,7 +84,7 @@ class PlannerBanner extends StatelessWidget {
   }
 }
 
-/// One session row, used by the day list (S16) and the review (S17).
+/// One session in the list.
 class PlannerSessionTile extends StatelessWidget {
   const PlannerSessionTile({
     super.key,

@@ -1,12 +1,9 @@
-/// Injected time source (SF-005).
-///
-/// Code that needs "now" asks a [Clock] instead of calling `DateTime.now()`
-/// directly, so tests can pin the time and get the same result every run.
+/// The current time, so tests can use a fixed one.
 abstract interface class Clock {
   DateTime now();
 }
 
-/// Real device time. Used by the running app.
+/// The real device time.
 class SystemClock implements Clock {
   const SystemClock();
 
@@ -14,7 +11,7 @@ class SystemClock implements Clock {
   DateTime now() => DateTime.now();
 }
 
-/// A clock frozen at [fixedNow]. Used by tests and fixtures.
+/// A fixed time for tests.
 class FixedClock implements Clock {
   const FixedClock(this.fixedNow);
 

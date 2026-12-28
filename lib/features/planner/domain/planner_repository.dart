@@ -1,8 +1,4 @@
-/// The planner repository contract (SF-005).
-///
-/// Only the interface lives here. The Firestore implementation, with the
-/// atomic acceptance transaction and stale-proposal check, is SF-024 (M2).
-/// Tests use a fake that implements this interface.
+/// The planner repository interface.
 library;
 
 import '../../../models/planner_state.dart';
@@ -10,9 +6,7 @@ import '../../../models/study_session.dart';
 import 'plan_result.dart';
 import 'time_slot.dart';
 
-/// A generated plan waiting for the student's decision.
-/// It remembers which revisions it was built from, so an outdated proposal
-/// can be rejected instead of overwriting newer data.
+/// A plan waiting for the student to accept it.
 class PlanProposal {
   const PlanProposal({
     required this.result,
@@ -27,8 +21,7 @@ class PlanProposal {
   final DateTime generatedAt;
 }
 
-/// Thrown by [PlannerRepository.acceptPlan] when data changed after the
-/// proposal was generated. The UI asks the student to regenerate.
+/// Thrown when the plan is out of date.
 class StaleProposalException implements Exception {
   const StaleProposalException(this.message);
 
@@ -38,11 +31,10 @@ class StaleProposalException implements Exception {
   String toString() => 'StaleProposalException: $message';
 }
 
-/// Thrown by [PlannerRepository.moveSession] when the new time is not allowed.
+/// Thrown when the new time is not allowed.
 class InvalidMoveException implements Exception {
   const InvalidMoveException(this.reason);
 
-  /// Shown to the student, e.g. "Overlaps your Physics lecture".
   final String reason;
 
   @override
@@ -59,23 +51,20 @@ class InvalidUnpinException implements Exception {
   String toString() => 'InvalidUnpinException: $reason';
 }
 
+/// Reads and changes the saved plan.
 abstract interface class PlannerRepository {
-  /// Sessions whose start is in `[from, to)`, updated live.
+  /// Sessions between [from] and [to].
   Stream<List<StudySession>> watchSessions({
     required DateTime from,
     required DateTime to,
   });
 
-  /// The current plannerState document, updated live.
   Stream<PlannerState> watchPlannerState();
 
-  /// Atomically replaces the future planned sessions with [proposal].
-  /// Keeps completed/missed/cancelled history and bumps `planRevision`.
-  /// Throws [StaleProposalException] if revisions no longer match.
+  /// Saves the plan the student accepted.
   Future<void> acceptPlan(PlanProposal proposal);
 
   /// Moves one session to [newSlot] after validation and pins it atomically.
-  /// Throws [InvalidMoveException] with a reason when refused.
   Future<void> moveSession({
     required String sessionId,
     required TimeSlot newSlot,

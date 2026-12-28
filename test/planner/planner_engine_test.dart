@@ -1,8 +1,4 @@
-// Engine regression tests TC-01 … TC-18 (docs/SCHEDULING_ENGINE.md).
-//
-// SF-017 (free time + conflict validation) turned on TC-02/04/06/09/18,
-// SF-018 (scoring + deadline protection) TC-08,
-// SF-019 (plan generator) TC-01/03/05/10/11/14/15/17.
+// Planner engine tests, TC-01 to TC-18.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studyflow/features/planner/domain/engine/conflict_validator.dart';
 import 'package:studyflow/features/planner/domain/engine/deadline_protector.dart';
@@ -17,7 +13,7 @@ import 'package:studyflow/models/study_session.dart';
 
 import 'fixtures/planner_fixtures.dart';
 
-/// Free slots of one horizon day as text, e.g. ['18:00–21:00'].
+/// Free time of one day as text.
 List<String> freeOn(PlanInput input, int daysFromToday) =>
     generateFreeTime(input)[daysFromToday].slots.map((r) => '$r').toList();
 
@@ -34,8 +30,7 @@ PlanInput evenings({
   logsToday: logsToday,
 );
 
-/// TC-08 setup with tight capacity: Monday free only 17:00–18:40,
-/// Tuesday blocked, quiz due Tuesday 10:00, project due Saturday.
+/// TC-08 with little free time.
 ({PlanTask pick, PlanTask quiz, List<PlanTask> tasks, List<DayFreeTime> free})
 quizVsProject({int quizMinutes = 90}) {
   final quiz = task(
@@ -184,7 +179,7 @@ void main() {
         contains('It goes over your daily study limit.'),
       );
     });
-    // TC-07: replanning_test.dart (SF-026).
+    // TC-07 is in replanning_test.dart.
     test('TC-08 imminent quiz protected ahead of a higher-score project', () {
       final c = quizVsProject();
       expect(c.pick.id, 'project'); // project has the higher score
@@ -235,8 +230,6 @@ void main() {
       );
     });
     test('TC-10 completed task not scheduled, even with a pin', () {
-      // Completed tasks are left out of PlanInput.tasks (contract); a pin
-      // that still points to one is reported, not kept.
       final r = engine.generatePlan(
         oneTask(
           task('essay', deadline: dayAt(3, 23), remainingMinutes: 50),
@@ -282,9 +275,7 @@ void main() {
       expect(plannedMinutes(oversized, 'essay'), 120);
     });
     // TC-12: planner_providers_test.dart and the emulator repository suite.
-    // The UI regression is in planner_screens_test.dart (SF-025).
-    // TC-13: replanning_test.dart (SF-026) and the study-log contract tests
-    // (SF-027).
+    // TC-12 is in planner_screens_test.dart, TC-13 in replanning_test.dart.
     test('TC-14 overdue only after the exact deadline (D-025)', () {
       PlanResult at(int minutesFromNow) => engine.generatePlan(
         oneTask(
@@ -346,7 +337,6 @@ void main() {
 
     test('time already gone and the 5 review minutes are not free', () {
       expect(freeOn(evenings(now: dayAt(0, 18, 30)), 0), ['18:35–21:00']);
-      // A partly-gone minute counts as gone.
       final withSeconds = DateTime(2026, 12, 7, 18, 30, 20);
       expect(freeOn(evenings(now: withSeconds), 0), ['18:36–21:00']);
       expect(freeOn(evenings(now: dayAt(0, 18, 30)), 1), ['17:00–21:00']);
@@ -458,7 +448,6 @@ void main() {
     });
 
     test('partial feasible time still goes to the earlier deadline', () {
-      // Quiz needs 120 min but at most 90 fit before its deadline.
       final c = quizVsProject(quizMinutes: 120);
       final next = protectDeadlines(
         pick: c.pick,

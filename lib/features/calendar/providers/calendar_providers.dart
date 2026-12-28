@@ -105,7 +105,7 @@ final calendarOverridesProvider = Provider.autoDispose
       ),
     );
 
-/// The seven [CalendarDay]s of the week starting on Monday [weekStart].
+/// The seven [CalendarDay]s of the week starting on Saturday [weekStart].
 ///
 /// Combines the live course, class, task, session and date-change streams,
 /// so any change to them updates the calendar, and reads the clock again when

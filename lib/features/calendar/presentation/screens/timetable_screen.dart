@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../models/calendar_validation.dart';
 import '../../../../models/course.dart';
 import '../../../../models/timetable_class.dart';
 import '../../../courses/providers/course_providers.dart';
@@ -57,7 +58,7 @@ class TimetableScreen extends ConsumerWidget {
             96,
           ),
           children: [
-            for (var day = 1; day <= 7; day++)
+            for (final day in weekDays)
               if (list.any((c) => c.dayOfWeek == day)) ...[
                 Padding(
                   padding: const EdgeInsets.only(

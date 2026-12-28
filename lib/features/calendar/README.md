@@ -31,7 +31,7 @@ Weekly only (D-P15): the prototype's one-off classes are not built. The planner 
 ## Calendar (SF-016, SFP-20)
 | File | Role |
 |---|---|
-| `domain/calendar_events.dart` | Pure: `buildCalendarDays` (classes by local weekday; deadlines and sessions placed in the profile zone; archived courses, deleted tasks and cancelled sessions hidden; date-change busy periods), `CalendarEvent` / `CalendarDay`, `weekStartOf`, `todayIn`, `formatClock`, `compareCalendarEvents` |
+| `domain/calendar_events.dart` | Pure: `buildCalendarDays` (classes by local weekday; deadlines and sessions placed in the profile zone; archived courses, deleted tasks and cancelled sessions hidden; date-change busy periods), `CalendarEvent` / `CalendarDay`, `weekStartOf` (Saturday, D-P23), `todayIn`, `formatClock`, `compareCalendarEvents` |
 | `providers/calendar_providers.dart` | `calendarViewProvider` (Day/Week + selected date; watches `currentUidProvider`), `calendarTimeZoneProvider` (profile IANA zone), `calendarSessionsProvider` (accepted sessions facade backed by `studySessionsOf`, keyed by repository and UTC window; D-044), `calendarOverridesProvider` (week's date changes), `calendarWeekProvider` (the 7 `CalendarDay`s, reactive to every source) |
 | `presentation/screens/calendar_screen.dart` | S13 Calendar: Day/Week switch, previous/next week, Today, day strip, date-change banner, day list, empty/loading/error states. Tapping opens S14 (class), S11 (deadline), the date change (busy), or S18 (study session, SF-025). App bar: Timetable, Study availability, Add class, profile |
 | `presentation/widgets/calendar_event_views.dart` | Row tile, marks, legend and labels (`calendarEventTitle`, `calendarEventKindLabel`, date labels) |

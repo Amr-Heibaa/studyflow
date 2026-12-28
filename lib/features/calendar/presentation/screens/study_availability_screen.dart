@@ -177,7 +177,7 @@ class _WeeklyAvailabilityTabState extends ConsumerState<WeeklyAvailabilityTab>
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: StudyFlowSpacing.sectionGap),
-                        for (var day = isoMonday; day <= isoSunday; day++)
+                        for (final day in weekDays)
                           _DayCard(
                             day: day,
                             ranges: draft[day] ?? const [],

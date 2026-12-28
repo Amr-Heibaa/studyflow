@@ -109,6 +109,14 @@ void main() {
       final early = _class('b', start: 480, end: 540);
       expect(classesOn(LocalDate(2026, 12, 14), [late, early]), [early, late]);
     });
+
+    test('the week is listed from Saturday to Friday', () {
+      final week = [
+        for (var day = 1; day <= 7; day++)
+          _class('$day', day: day, start: 540, end: 600),
+      ]..sort(compareClasses);
+      expect(week.map((c) => c.dayOfWeek), [6, 7, 1, 2, 3, 4, 5]);
+    });
   });
 
   group('ClassFormRules', () {

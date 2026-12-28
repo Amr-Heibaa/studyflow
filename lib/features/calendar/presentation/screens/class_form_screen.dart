@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../models/calendar_enums.dart';
+import '../../../../models/calendar_validation.dart';
 import '../../../../models/course.dart';
 import '../../../../models/minute_range.dart';
 import '../../../../models/timetable_class.dart';
@@ -336,8 +337,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
                     const _Label('Day of week'),
                     Row(
                       children: [
-                        for (var day = 1; day <= 7; day++) ...[
-                          if (day > 1)
+                        for (final day in weekDays) ...[
+                          if (day != weekDays.first)
                             const SizedBox(width: StudyFlowSpacing.xs),
                           Expanded(
                             child: ChoiceChip(

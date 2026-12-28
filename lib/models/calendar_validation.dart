@@ -13,6 +13,9 @@ const minutesPerDay = 24 * 60;
 const isoMonday = DateTime.monday;
 const isoSunday = DateTime.sunday;
 
+/// ISO weekdays in the order the app shows them: the week starts on Saturday.
+const weekDays = [6, 7, 1, 2, 3, 4, 5];
+
 /// Returns an error when [dayOfWeek] is not an ISO weekday (1 = Monday …
 /// 7 = Sunday).
 List<String> validateIsoWeekday(int dayOfWeek, {String field = 'dayOfWeek'}) {

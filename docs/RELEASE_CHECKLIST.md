@@ -19,7 +19,7 @@ Release candidate: `develop` 6e30500 plus SFP-44. Results: `TEST_RESULTS.md`, se
 `main` has one squashed commit (#3), so a direct merge from `develop` conflicts. Its files are identical to `develop` 9d86beb, an ancestor of today's `develop`, so nothing exists only on `main`. The release branch starts at `develop` and records `main` as merged (`git merge -s ours origin/main`). Check before the merge: `git diff origin/develop <release branch>` prints nothing. Use a merge commit, not a squash, or the next release conflicts again.
 
 ## Before the demo (by hand)
-- [ ] The rules in `firestore.rules` are the ones deployed to `studyflow-miu`
+- [ ] **Blocks a demo with the release APK until checked:** the rules in `firestore.rules` and the indexes are deployed to `studyflow-miu`. The last record in `STATUS.md` (2026-12-06) says that the cloud still refuses everything; no later deployment is recorded. With those rules nobody can register. See `GETTING_STARTED.md`, section 5
 - [ ] Register, log in and save one task with the release APK
 - [ ] A short run on a physical phone
 

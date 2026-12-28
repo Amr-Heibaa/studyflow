@@ -4,7 +4,7 @@ Academic task CRUD with soft delete, search/filter, derived overdue (FR-04; S10-
 
 Layout (create only what the task needs): `data/` (repositories, Firestore mapping) · `domain/` (pure logic) · `providers/` (Riverpod) · `presentation/screens/` · `presentation/widgets/`.
 
-Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore.
+Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore or SQLite.
 
 ## Implemented data layer (SFP-16)
 
@@ -42,6 +42,20 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - S11 opens the manual study log (S22) for an open task of an active course
   (SFP-38).
 
+## Drafts (SFP-62, D-058)
+
+S27, opened from the Tasks app bar: quick notes with a title and optional notes,
+stored only on this phone. They are not tasks: no course, deadline or workload.
+
+- `domain/task_draft.dart`, `data/task_draft_repository.dart` (contract),
+  `data/sqlite_task_draft_repository.dart` and `data/task_draft_failure.dart`.
+- The file and its schema version: `lib/core/services/local_database.dart`.
+- `providers/task_draft_providers.dart`: `taskDraftsProvider` (invalidate
+  `taskDraftsOf` to retry) and `taskDraftControllerProvider`.
+- Every statement names the uid. A logout keeps the drafts for the next login.
+- Tests use `memoryDatabase()` (real SQLite) or `FakeTaskDraftRepository` from
+  `test/tasks/task_draft_test_support.dart`.
+
 ## Jira tasks touching this folder (key — owner — title)
 
 - SFP-7 (SF-003) — M2 Abdallah ELSayed — Define shared student, course and task models/contracts
@@ -49,5 +63,6 @@ Rules: see `/AGENTS.md` and `docs/ARCHITECTURE.md`. Widgets never call Firestore
 - SFP-17 (SF-013) — M2 Abdallah ELSayed — Implement task list, details, forms, search and filters
 - SFP-38 (SF-034) — M1 Amr Heiba — Integrate authentication, onboarding and all module routes
 - SFP-39 (SF-035) — M2 Abdallah ELSayed — Harden task/course lifecycle and Firestore validation rules
+- SFP-62 — M2 Abdallah ELSayed — Add on-device task drafts with SQLite (full CRUD)
 
 Live keys/status: `docs/planning/JIRA_MAPPING.json` and Jira project SFP.

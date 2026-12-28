@@ -50,6 +50,7 @@ Watching `currentUidProvider` alone does **not** isolate accounts. The public na
 | `coursesProvider` | `coursesOf` |
 | `archivedCoursesProvider`, `taskCoursesProvider` | `allCoursesOf` |
 | `tasksProvider` | `tasksOf` |
+| `taskDraftsProvider` | `taskDraftsOf` (a future; the controller reads it again after each change) |
 | `planningSetupProvider`, `plannerAvailabilityInputProvider`, `plannerViewProvider` (retry with `retryPlannerView`), `courseDetailsProvider(courseId)` (retry with `retryCourseDetails`) | derived: retry the sources |
 
 What the next tasks need:
@@ -104,6 +105,7 @@ Signatures are defined **once** in shared code by the Sprint 0 contract tasks an
 | SettingsRepository | watchSettings, updateSettings, editSettings (D-046) | SF-004, SF-023 |
 | PlannerRepository | watchSessions, acceptPlan, moveSession, unpinSession | SF-005 |
 | StudyLogRepository | watchLogs, recordStudySession | SF-006 |
+| TaskDraftRepository | list, add, update, delete (SQLite, D-058) | SFP-62 |
 
 Providers: auth state, profile, courses, tasks, classes, availability, settings, studySessions, studyLogs, plannerState; controllers for planner, scanner, timer; derived providers for dashboard and statistics. Every mutation that affects planning bumps `inputRevision` atomically inside the repository (see `DATABASE_DESIGN.md`).
 
@@ -122,6 +124,8 @@ In `pubspec.yaml` (foundation baseline): `flutter_riverpod ^3.0.0`, `material_ui
 Proposed, added by the owning task after verifying versions against the pinned Flutter SDK: `intl`, `uuid`; optional `fl_chart` (SF-032), `google_fonts`. Every addition: commit `pubspec.lock`, note Android `minSdk` impact, add a `DECISIONS.md` line.
 
 SFP-33 adds `flutter_local_notifications 22.3.3` (exact version) and `desugar_jdk_libs` 2.1.4 under D-049; `minSdk` and `compileSdk` are unchanged.
+
+SFP-62 adds `sqflite ^2.4.8` and, for tests only, `sqflite_common_ffi ^2.4.8` under D-058; `minSdk` and `compileSdk` are unchanged.
 
 SFP-17 adds `timezone ^0.11.2` under D-037. The IANA database is initialized
 once in `main.dart`; `lib/core/utils/time_zone_converter.dart` is the shared

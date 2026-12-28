@@ -17,6 +17,7 @@ import '../widgets/task_card.dart';
 import '../widgets/task_labels.dart';
 import 'add_edit_task_screen.dart';
 import 'task_details_screen.dart';
+import 'task_drafts_screen.dart';
 
 class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key, this.onScanTask});
@@ -32,6 +33,13 @@ class TasksScreen extends ConsumerWidget {
         title: const Text('Tasks'),
         actions: [
           const ProfileButton(),
+          IconButton(
+            tooltip: 'Drafts',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TaskDraftsScreen()),
+            ),
+            icon: const Icon(Icons.edit_note),
+          ),
           IconButton.filledTonal(
             tooltip: 'Add task',
             onPressed: profile.value == null

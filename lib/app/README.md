@@ -20,9 +20,9 @@ All five tabs show their real screen (SFP-38); no placeholder is left:
 | Planner | `PlannerScreen` (S16) | `lib/features/planner/` |
 
 - A tab screen has its own `Scaffold` (app bar, FAB) but no bottom bar.
-- Secondary screens (details, forms) are pushed with `Navigator.of(context).push(...)`. Do not add routes or a routing package. Where each of the 26 views is reached from: `docs/UI_UX_DESIGN.md`.
+- Secondary screens (details, forms) are pushed with `Navigator.of(context).push(...)`. Do not add routes or a routing package. Where each of the 27 views is reached from: `docs/UI_UX_DESIGN.md`.
 - To jump to another tab (e.g. a dashboard shortcut): `ref.read(shellTabProvider.notifier).select(ShellTab.tasks)`.
-- A new view, or a new way to one, also goes into `test/app/route_reachability_test.dart`, which opens all 26 from the real buttons and leaves them with Back.
+- A new view, or a new way to one, also goes into `test/app/route_reachability_test.dart`, which opens all 27 from the real buttons and leaves them with Back.
 
 ## Authentication seam
 - `authStatusProvider` is the **only** thing navigation reads. Since SF-009 it maps `AuthRepository.watchAuthState()` and reports `signedIn` only after the account's profile, settings and planner-state documents are confirmed. Since SF-010 a student whose profile has `onboardingCompleted == false` gets `needsSetup` (`firstTimeSetupProvider`, `lib/features/onboarding/providers/`); a missing or unreadable profile never blocks the tabs. Once that is answered for an account, reading the profile again keeps the answer (SFP-38), unless its profile never loaded: going back to the splash would close the student's screens and lose typed text.

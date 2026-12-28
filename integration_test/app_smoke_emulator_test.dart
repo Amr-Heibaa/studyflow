@@ -54,6 +54,8 @@ import 'package:studyflow/features/study_tracking/presentation/screens/focus_tim
 import 'package:studyflow/features/study_tracking/presentation/screens/manual_study_log_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/add_edit_task_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/task_details_screen.dart';
+import 'package:studyflow/features/tasks/presentation/screens/task_draft_form_screen.dart';
+import 'package:studyflow/features/tasks/presentation/screens/task_drafts_screen.dart';
 import 'package:studyflow/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:studyflow/features/tasks/presentation/widgets/task_card.dart';
 import 'package:studyflow/main.dart' as app;
@@ -66,7 +68,7 @@ const _server = GetOptions(source: Source.server);
 
 /// The approved inventory (docs/UI_UX_DESIGN.md).
 final _inventory = {
-  for (var i = 1; i <= 26; i++) 'S${i.toString().padLeft(2, '0')}',
+  for (var i = 1; i <= 27; i++) 'S${i.toString().padLeft(2, '0')}',
 };
 
 void main() {
@@ -197,6 +199,28 @@ void main() {
     await j.tapKey('taskSaveButton');
     await j.waitGone(find.byType(AddEditTaskScreen));
     await j.waitFor(find.text(a.task));
+
+    // -------------------------------------------------------------- drafts
+    j.step('drafts: add, edit, delete');
+    await j.tap(find.byTooltip('Drafts'));
+    await j.arrive('S27', TaskDraftsScreen, text: 'No drafts yet');
+    for (final title in ['Alpha idea', 'Alpha rubbish']) {
+      await j.tap(find.byTooltip('Add draft'));
+      await j.waitFor(find.byType(TaskDraftFormScreen));
+      await j.enter('draftTitleField', title);
+      await j.tapKey('draftSaveButton');
+      await j.waitGone(find.byType(TaskDraftFormScreen));
+      await j.waitFor(find.text(title));
+    }
+    await j.tap(find.text('Alpha idea'));
+    await j.enter('draftTitleField', 'Alpha draft');
+    await j.enter('draftNotesField', 'Alpha notes');
+    await j.tapKey('draftSaveButton');
+    await j.waitFor(find.text('Alpha notes'));
+    await j.tap(find.byTooltip('Delete draft Alpha rubbish'));
+    await j.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await j.waitGone(find.byTooltip('Delete draft Alpha rubbish'));
+    await j.back(TaskDraftsScreen);
 
     // ------------------------------------------------------------- planner
     j.step('plan: generate, review, accept');
@@ -395,7 +419,7 @@ void main() {
         .where((d) => d['source'] == 'ocr');
     expect(scanned, hasLength(1), reason: 'exactly one task per scan');
 
-    expect(j.visited, _inventory, reason: 'all 26 views were opened');
+    expect(j.visited, _inventory, reason: 'all 27 views were opened');
 
     // --------------------------------------------------------- A → B → A
     j.step('log out');
@@ -436,6 +460,11 @@ void main() {
     for (final tab in ['Courses', 'Tasks', 'Calendar', 'Planner', 'Home']) {
       await j.tab(tab);
       await j.wait(const Duration(milliseconds: 500));
+      if (tab == 'Tasks') {
+        await j.tap(find.byTooltip('Drafts'));
+        await j.waitFor(find.text('No drafts yet'));
+        await j.back(TaskDraftsScreen);
+      }
     }
     expect(j.app.themeMode, ThemeMode.system);
     for (final path in ['', '/tasks/${task.id}', '/settings/main']) {
@@ -474,6 +503,10 @@ void main() {
     await j.tab('Tasks');
     await j.waitFor(find.text(a.task));
     await j.waitFor(find.text('Alpha scanned task'));
+    await j.tap(find.byTooltip('Drafts'));
+    await j.waitFor(find.text('Alpha draft'));
+    await j.waitFor(find.text('Alpha notes'));
+    await j.back(TaskDraftsScreen);
     await j.tab('Courses');
     await j.waitFor(find.text(a.course));
     expect(leaks, isEmpty, reason: 'A never saw B');

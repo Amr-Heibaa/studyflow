@@ -126,6 +126,47 @@ For a due time or a new day the emulator's clock was moved, so these checks say 
 
 A physical phone, manufacturer battery limits, battery saver, Android versions other than 15 for these checks, and the length of a real delay.
 
+## SFP-41 (SF-037) OCR and study tracking — 2026-12-28
+
+**Status: ready for review.** Code: `develop` ab27b76 (with SFP-38 and SFP-59) plus this change, which adds a test and this section only; no app code changed. Flutter 3.50.1, macOS. Device: Android 16 (API 36) emulator `sdk_gphone64_arm64` (Medium Phone API 36.1), debug build, local Auth and Firestore emulators, synthetic students only.
+
+| Command | Result |
+|---|---|
+| `flutter analyze` | No issues found |
+| `flutter test` | 1478 passed, 0 failed |
+| `integration_test/sfp41_ocr_tracking_qa_emulator_test.dart` (new) | 7 passed |
+| `dart format .` | Only the new test file was reformatted (white space), after the run |
+
+### What the new device test checks
+
+The real app, the real `image_picker` adapter (`ImagePickerScanImageSource`), ML Kit, the parser, S19/S20, S21 and the Firestore repositories. Only the `ImagePicker` plugin under the adapter is replaced: it hands back a generated picture in the app cache, as the system camera and gallery do, or the plugin's platform error.
+
+| Case | Result |
+|---|---|
+| Camera opened and cancelled | Nothing saved; S19 stays open with no error |
+| Camera access refused (`camera_access_denied`) | "Camera access is off" with the advice to use the gallery; the gallery then scans normally |
+| Camera photo → review → Save tapped twice quickly | One task, source `ocr`, course CS305 from the text, deadline 20 Jan 2027 23:59 Cairo; the temporary photo is deleted. S20 says "The scanned image has been discarded" while the review is open |
+| Gallery copy → review → Discard | Nothing saved; the temporary copy is deleted |
+| Announcement without a deadline | "No deadline date found", the date stays "Choose date" (nothing invented), Save writes nothing |
+| Picture without text | "We couldn't read this image"; no review, nothing saved |
+| Timer: 1 min focus, 2 min paused, 1 min in the background, Finish confirmed twice | One timer log of 2 minutes (paused time not counted, background time counted); remaining 60 → 58 |
+
+Two required fields are never read from the text and were entered as a student would: the estimate and the priority.
+
+### Checked by hand (Android 16 emulator)
+
+| Check | Result |
+|---|---|
+| Real system camera opened from S19, then back without a photo | Back on S19, no task |
+| StudyFlow's permissions | StudyFlow asks for no camera permission: it uses the system camera app through `image_picker` (only Notifications is listed) |
+| Camera permission removed from the system Camera app, camera opened from StudyFlow | StudyFlow did not crash and created no task; the gallery still worked |
+
+### Not covered
+
+- A physical phone and a real camera photo of a printed announcement: no Android phone was available. The emulator's camera is its virtual scene; the Mac webcam was not used.
+- The real system gallery app (the device test replaces it with a cached copy, as above).
+- A timer left in the background for a long time, and Android stopping the app while the camera is open (`recoverLost`).
+- The app cache could not be listed after the run (the test build is removed at the end); the deletions above are asserted by the test itself.
 ## SFP-62 on-device task drafts with SQLite — 2026-12-28
 
 **Status: ready for review.** Code: `develop` ab27b76 plus this change. Flutter 3.50.1, Windows 11. Device: Android 17 (API 37) emulator, Pixel 10 Pro XL, debug build, local Auth and Firestore emulators, synthetic students only.

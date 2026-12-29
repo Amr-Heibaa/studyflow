@@ -4,13 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'double_tap_guard.dart';
 import 'shell_destinations.dart';
 
-/// Signed-in tab shell: Material 3 [NavigationBar] + [IndexedStack].
-///
-/// [IndexedStack] keeps every tab's widget tree (scroll position, form input,
-/// local state) alive while another tab is shown. On Android back, a non-Home
-/// tab returns to Home before the app closes. The shell is only built for a
-/// signed-in student (`AuthGate`), and is torn down on logout, so no widget
-/// state survives into another account.
+/// The main screen with the five bottom tabs.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 

@@ -15,15 +15,13 @@ import '../../providers/theme_providers.dart';
 import '../widgets/save_error_text.dart';
 import '../widgets/study_preferences_sheet.dart';
 
-/// Notification Preferences (S26, SF-029), opened from Settings. Null shows the
-/// entry as unavailable.
+/// The screen the notifications row opens.
 final notificationPreferencesScreenProvider = Provider<WidgetBuilder?>(
   (ref) =>
       (_) => const NotificationPreferencesScreen(),
 );
 
-/// S25 — Settings (SF-023): theme, study preferences, links to Study
-/// availability (S15) and Notification Preferences (S26), and log out.
+/// The settings screen.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -50,8 +48,6 @@ class SettingsScreen extends ConsumerWidget {
         ),
         _ => const LoadingView(label: 'Loading settings…'),
       },
-      // Always reachable, whatever state the settings are in; down here a
-      // snack bar appears above it instead of covering it.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
@@ -67,6 +63,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
+/// A section title.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
 
@@ -85,6 +82,7 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
+/// The light, dark and system choices.
 class _ThemeCard extends ConsumerWidget {
   const _ThemeCard();
 
@@ -142,6 +140,7 @@ class _ThemeCard extends ConsumerWidget {
   }
 }
 
+/// Links to study preferences and availability.
 class _PlanningCard extends StatelessWidget {
   const _PlanningCard(this.settings);
 
@@ -181,6 +180,7 @@ class _PlanningCard extends StatelessWidget {
   );
 }
 
+/// The link to notification settings.
 class _NotificationsCard extends ConsumerWidget {
   const _NotificationsCard();
 

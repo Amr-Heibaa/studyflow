@@ -3,22 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'studyflow_colors.dart';
 import 'studyflow_tokens.dart';
 
-/// Central Material 3 light and dark themes for StudyFlow (SF-007).
-///
-/// Use `AppTheme.light()` / `AppTheme.dark()` only in `StudyFlowApp`; feature
-/// code reads `Theme.of(context)` and `context.studyFlowColors`.
+/// The light and dark themes.
 abstract final class AppTheme {
-  /// Font family of the whole app.
-  ///
-  /// TEMPORARY DEVIATION (decision D-010, open delivery question D-P05): the
-  /// approved design font is
-  /// **Inter**, but SF-007 ships with the platform default font (Roboto on
-  /// Android) so no font asset or package is added during parallel Sprint 0
-  /// work. Integration point for Inter: set this to `'Inter'` once the font is
-  /// bundled under `assets/fonts/` and declared in `pubspec.yaml` (or provided
-  /// by an approved package). Nothing else needs to change.
   static const String? fontFamily = null;
 
+  /// Builds the light theme.
   static ThemeData light() {
     final scheme =
         ColorScheme.fromSeed(
@@ -28,7 +17,6 @@ abstract final class AppTheme {
           primary: StudyFlowPalette.primary,
           onPrimary: Colors.white,
           tertiary: StudyFlowPalette.success,
-          // Text-safe: the urgent fill reaches only 3.6:1 here (D-047).
           error: StudyFlowPalette.urgentText,
           surface: StudyFlowPalette.backgroundLight,
           onSurface: StudyFlowPalette.textPrimary,
@@ -39,6 +27,7 @@ abstract final class AppTheme {
     return _build(scheme, StudyFlowColors.light);
   }
 
+  /// Builds the dark theme.
   static ThemeData dark() {
     final scheme =
         ColorScheme.fromSeed(
@@ -57,7 +46,7 @@ abstract final class AppTheme {
     return _build(scheme, StudyFlowColors.dark);
   }
 
-  /// Type scale from prototype V1.2 (size / weight).
+  /// Sets the text sizes and weights.
   static TextTheme _textTheme(ColorScheme scheme) {
     TextStyle style(double size, FontWeight weight, Color color) =>
         TextStyle(fontSize: size, fontWeight: weight, color: color);
@@ -75,6 +64,7 @@ abstract final class AppTheme {
     );
   }
 
+  /// Builds a theme from the given colours.
   static ThemeData _build(ColorScheme scheme, StudyFlowColors semantic) {
     final isDark = scheme.brightness == Brightness.dark;
     final textTheme = _textTheme(scheme);
@@ -98,7 +88,6 @@ abstract final class AppTheme {
       extensions: <ThemeExtension<dynamic>>[semantic],
       cardTheme: CardThemeData(
         color: scheme.surfaceContainer,
-        // Light: elevation 1 shadow. Dark: no shadow, 1px outline.
         elevation: isDark ? 0 : 1,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(

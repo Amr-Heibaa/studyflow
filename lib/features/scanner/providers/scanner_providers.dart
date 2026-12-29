@@ -9,20 +9,23 @@ import '../data/scan_image_store.dart';
 import '../data/text_recognition_service.dart';
 import '../domain/scan_problem.dart';
 
+/// Gives access to the camera and gallery.
 final scanImageSourceProvider = Provider<ScanImageSource>(
   (ref) => ImagePickerScanImageSource(),
 );
 
+/// Gives access to the temporary images.
 final scanImageStoreProvider = Provider<ScanImageStore>(
   (ref) => ScanImageStore(),
 );
 
+/// Creates the text reader.
 final textRecognitionServiceFactoryProvider =
     Provider<TextRecognitionService Function()>(
       (ref) => MlKitTextRecognitionService.new,
     );
 
-/// One recognizer per open scanner; closed when the scanner closes.
+/// The text reader of the open scanner.
 final textRecognitionServiceProvider =
     Provider.autoDispose<TextRecognitionService>((ref) {
       final service = ref.watch(textRecognitionServiceFactoryProvider)();
@@ -30,8 +33,7 @@ final textRecognitionServiceProvider =
       return service;
     });
 
-/// Deletes scan images left by a killed app. `AuthGate` watches it, so it runs
-/// at app start and when the account changes, never before the account is known.
+/// Deletes old scan images when the app starts.
 final scanImageCleanupProvider = FutureProvider<void>((ref) async {
   final (known, uid) = ref.watch(
     authStateProvider.select((auth) => (auth.hasValue, auth.value?.uid)),
@@ -39,23 +41,10 @@ final scanImageCleanupProvider = FutureProvider<void>((ref) async {
   if (known) await ref.watch(scanImageStoreProvider).cleanUpAbandoned(uid);
 });
 
-enum ScannerPhase {
-  /// Recovering a lost image and deleting leftovers.
-  preparing,
+/// The steps of a scan.
+enum ScannerPhase { preparing, idle, picking, scanning, recognized }
 
-  /// Waiting for the student, with or without an image.
-  idle,
-
-  /// The system camera or gallery is open.
-  picking,
-
-  /// ML Kit is reading the image.
-  scanning,
-
-  /// Text was found; the image is already deleted.
-  recognized,
-}
-
+/// What the scanner screen shows now.
 @immutable
 class ScannerState {
   const ScannerState({
@@ -67,46 +56,40 @@ class ScannerState {
 
   final ScannerPhase phase;
 
-  /// Temporary image to preview; `null` when there is none.
   final String? imagePath;
 
-  /// Shown until the next action.
   final ScanProblem? problem;
 
-  /// Set only in [ScannerPhase.recognized].
   final String? recognizedText;
 
+  /// True while the scanner is working.
   bool get isBusy =>
       phase == ScannerPhase.preparing ||
       phase == ScannerPhase.picking ||
       phase == ScannerPhase.scanning;
 
+  /// True when an image is ready to scan.
   bool get canScan => !isBusy && imagePath != null;
 }
 
+/// Gives the scanner screen its controller.
 final scannerControllerProvider =
     NotifierProvider.autoDispose<ScannerController, ScannerState>(
       ScannerController.new,
     );
 
-/// S19: one image at a time, from choosing it to its recognized text.
-///
-/// The controller owns the temporary image: it deletes the image after a
-/// successful scan, on replacement and when the scanner closes. Results that
-/// arrive after the student moved on are dropped and their files deleted.
+/// Runs the scan from choosing an image to reading it.
 class ScannerController extends Notifier<ScannerState> {
   late ScanImageSource _source;
   late ScanImageStore _store;
   late TextRecognitionService _recognizer;
 
-  /// Identifies the latest action; older ones must not touch the state.
   int _action = 0;
   String? _imagePath;
   String? _uid;
 
   @override
   ScannerState build() {
-    // User-scoped (SF-009): another account never sees this student's scan.
     _uid = ref.watch(currentUidProvider);
     _source = ref.watch(scanImageSourceProvider);
     _store = ref.watch(scanImageStoreProvider);
@@ -121,6 +104,7 @@ class ScannerController extends Notifier<ScannerState> {
     return const ScannerState(phase: ScannerPhase.preparing);
   }
 
+  /// Cleans up and gets back a lost image.
   Future<void> _prepare(int action, String? uid) async {
     const empty = ScannerState(phase: ScannerPhase.idle);
     String? recovered;
@@ -130,7 +114,6 @@ class ScannerController extends Notifier<ScannerState> {
     } on ScanFailure catch (failure) {
       problem = failure.problem;
     }
-    // Another account may have signed in since the picker was opened.
     final owner = await _store.takeOwner();
     if (owner == null || owner != uid) {
       if (recovered != null) await _store.discard(recovered);
@@ -143,7 +126,7 @@ class ScannerController extends Notifier<ScannerState> {
     state = _withProblem(empty, problem);
   }
 
-  /// Opens the camera or gallery. Cancelling leaves everything as it was.
+  /// Opens the camera or gallery.
   Future<void> pick(ScanImageOrigin origin) async {
     if (state.isBusy) return;
     final previous = state;
@@ -164,12 +147,12 @@ class ScannerController extends Notifier<ScannerState> {
     }
     await _store.takeOwner();
     if (path != null) return _accept(path, action, previous: previous);
-    // A cancelled capture leaves an empty file, a failed choice a partial copy.
     await _store.sweepLeftovers(keep: _imagePath);
     if (action != _action) return;
     state = problem == null ? previous : _withProblem(previous, problem);
   }
 
+  /// Checks the new image and shows it.
   Future<void> _accept(
     String path,
     int action, {
@@ -186,7 +169,7 @@ class ScannerController extends Notifier<ScannerState> {
     if (replaced != null) await _store.discard(replaced);
   }
 
-  /// Reads the text in the current image.
+  /// Reads the text in the image.
   Future<void> scan() async {
     final path = _imagePath;
     if (path == null || state.isBusy) return;
@@ -200,7 +183,6 @@ class ScannerController extends Notifier<ScannerState> {
         state = _withProblem(ready, ScanProblem.noText);
         return;
       }
-      // S19 tells the student the image is gone, so delete it first.
       await _dropImage();
       if (action != _action) return;
       state = ScannerState(
@@ -218,25 +200,27 @@ class ScannerController extends Notifier<ScannerState> {
     }
   }
 
-  /// Stops waiting for the running scan and keeps the image.
+  /// Cancels the scan and keeps the image.
   void cancelScan() {
     if (state.phase != ScannerPhase.scanning) return;
     _action++;
     state = ScannerState(phase: ScannerPhase.idle, imagePath: _imagePath);
   }
 
-  /// Clears a finished scan, e.g. after its text was handed to S20.
+  /// Clears the last scan.
   void startOver() {
     if (state.phase != ScannerPhase.recognized) return;
     state = const ScannerState(phase: ScannerPhase.idle);
   }
 
+  /// Deletes the current image.
   Future<void> _dropImage() async {
     final path = _imagePath;
     _imagePath = null;
     if (path != null) await _store.discard(path);
   }
 
+  /// Adds an error to the state.
   static ScannerState _withProblem(ScannerState base, ScanProblem? problem) =>
       ScannerState(
         phase: base.phase,
@@ -245,7 +229,6 @@ class ScannerController extends Notifier<ScannerState> {
         problem: problem,
       );
 
-  /// At least one word: ML Kit can return stray symbols for a photo without
-  /// text.
+  /// Checks that the text has at least one word.
   static bool _isReadable(String text) => text.contains(RegExp('[A-Za-z]{2}'));
 }

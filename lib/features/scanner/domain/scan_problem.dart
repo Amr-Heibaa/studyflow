@@ -1,7 +1,4 @@
-/// Everything that can go wrong on S19, with the text the student sees.
-///
-/// Cancelling the camera, the gallery or a scan is not a problem and has no
-/// entry here.
+/// The scanner errors and their messages.
 enum ScanProblem {
   cameraPermissionDenied(
     'Camera access is off',
@@ -45,7 +42,7 @@ enum ScanProblem {
   final String message;
 }
 
-/// Thrown by the scanner data layer. Carries no path, image or plugin text.
+/// The error thrown when a scan step fails.
 final class ScanFailure implements Exception {
   const ScanFailure(this.problem);
 

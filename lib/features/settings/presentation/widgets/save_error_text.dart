@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_colors.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 
-/// Tells the student that a change on S25 was not saved.
+/// Shows that a change was not saved.
 class SaveErrorText extends StatelessWidget {
   const SaveErrorText(this.message, {super.key});
 

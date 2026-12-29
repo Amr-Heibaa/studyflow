@@ -8,42 +8,31 @@ import '../../tasks/data/task_repository_failure.dart';
 import '../../tasks/domain/task_form_input.dart';
 import '../../tasks/providers/task_providers.dart';
 
-/// Saves the one task of an open S20, auto-disposed with the screen.
+/// Gives the review screen its controller.
 final taskReviewControllerProvider =
     NotifierProvider.autoDispose<TaskReviewController, AsyncValue<void>>(
       TaskReviewController.new,
     );
 
-/// Writes a confirmed scan to the shared `TaskRepository` exactly once.
-///
-/// One scan has one task ID, reused by every retry, and the repository never
-/// overwrites an existing ID. When a write fails without a clear answer the
-/// task may be stored already, so "already exists" on the retry means that the
-/// earlier write landed. Fields the student edited since then are applied to
-/// that same task; everything else keeps its stored value, because the task may
-/// have been changed, studied or completed elsewhere (D-036, D-039).
+/// Saves the scanned task only once.
 class TaskReviewController extends Notifier<AsyncValue<void>> {
   late String? _owner;
   late String _taskId;
   bool _saved = false;
 
-  /// Versions whose write failed without saying whether it landed.
   final _unconfirmed = <AcademicTask>[];
 
-  /// Whether an earlier attempt may have stored the task.
+  /// True if an earlier try may have saved the task.
   bool get mayBeSaved => _unconfirmed.isNotEmpty;
 
-  /// Whether a save that ended with [failure] may still have been stored.
+  /// Checks if a failed save may still have worked.
   static bool isUnconfirmed(TaskRepositoryFailure failure) =>
       failure.code == TaskRepositoryError.unavailable ||
       failure.code == TaskRepositoryError.unknown;
 
   @override
   AsyncValue<void> build() {
-    // User-scoped (SF-009): another account starts with another task.
     _owner = ref.watch(currentUidProvider);
-    // Keeps the local copy of the tasks current for [_stored], whose first
-    // answer may come from Firestore's cache.
     ref.listen(tasksProvider, (_, _) {});
     _taskId = ref.watch(taskIdGeneratorProvider)();
     _saved = false;
@@ -51,10 +40,9 @@ class TaskReviewController extends Notifier<AsyncValue<void>> {
     return const AsyncData(null);
   }
 
-  /// Saves [input], which must be valid. Returns whether the task is stored.
+  /// Saves the task and returns true if it worked.
   Future<bool> save(TaskFormInput input) async {
-    final owner = _owner; // Reading the state may already rebuild this.
-    // The answer, or the tap, may come after the account has changed.
+    final owner = _owner;
     bool isStale() => !ref.mounted || ref.read(currentUidProvider) != owner;
     if (isStale() || state.isLoading || _saved) return false;
     final task = input
@@ -78,6 +66,7 @@ class TaskReviewController extends Notifier<AsyncValue<void>> {
     }
   }
 
+  /// Adds the task, or updates it after a retry.
   Future<void> _write(AcademicTask task) async {
     final repository = ref.read(taskRepositoryProvider);
     final earlier = List.of(_unconfirmed);
@@ -95,10 +84,11 @@ class TaskReviewController extends Notifier<AsyncValue<void>> {
     }
   }
 
+  /// Checks if two tasks have the same details.
   static bool _hasSameContent(AcademicTask a, AcademicTask b) =>
       a.copyWith(createdAt: b.createdAt, updatedAt: b.updatedAt) == b;
 
-  /// The stored task, once the local copy has it.
+  /// Gets the saved task.
   static Future<AcademicTask> _stored(TaskRepository repository, String id) =>
       repository
           .watchTasks(includeDeleted: true)
@@ -106,7 +96,7 @@ class TaskReviewController extends Notifier<AsyncValue<void>> {
           .first
           .timeout(const Duration(seconds: 10));
 
-  /// [stored] with the fields of [task] that differ from an [earlier] version.
+  /// Applies the student's new edits to the saved task.
   static AcademicTask _withEdits(
     AcademicTask stored,
     List<AcademicTask> earlier,
@@ -123,7 +113,6 @@ class TaskReviewController extends Notifier<AsyncValue<void>> {
       type: pick((task) => task.type),
       deadline: pick((task) => task.deadline),
       priority: pick((task) => task.priority),
-      // The repository derives the remaining minutes from the estimate.
       estimatedMinutes: pick((task) => task.estimatedMinutes),
     );
   }

@@ -6,11 +6,7 @@ import '../../domain/auth_validators.dart';
 import '../../providers/auth_providers.dart';
 import '../widgets/auth_widgets.dart';
 
-/// Signed-out flow: Login (S02) ⇄ Register (S03).
-///
-/// The two forms swap in place instead of being pushed as routes, so when
-/// sign-in succeeds the auth gate replaces the whole flow and no auth screen
-/// is left on the navigation stack.
+/// Switches between login and register.
 class AuthFlowScreen extends ConsumerStatefulWidget {
   const AuthFlowScreen({super.key});
 
@@ -21,6 +17,7 @@ class AuthFlowScreen extends ConsumerStatefulWidget {
 class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
   bool _registering = false;
 
+  /// Opens the login or the register form.
   void _show({required bool register}) {
     ref.read(authControllerProvider.notifier).clearError();
     setState(() => _registering = register);
@@ -40,7 +37,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
   }
 }
 
-/// S02 — Login.
+/// The login screen.
 class LoginForm extends ConsumerStatefulWidget {
   const LoginForm({super.key, required this.onRegister});
 
@@ -62,6 +59,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     super.dispose();
   }
 
+  /// Checks the fields, then logs in.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -138,7 +136,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
   }
 }
 
-/// S03 — Register.
+/// The register screen.
 class RegisterForm extends ConsumerStatefulWidget {
   const RegisterForm({super.key, required this.onLogin});
 
@@ -163,6 +161,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     super.dispose();
   }
 
+  /// Checks the fields, then creates the account.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -290,6 +289,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
   }
 }
 
+/// The page layout both forms use.
 class _AuthScaffold extends StatelessWidget {
   const _AuthScaffold({required this.child});
 
@@ -313,6 +313,7 @@ class _AuthScaffold extends StatelessWidget {
   }
 }
 
+/// The app logo and name.
 class _BrandRow extends StatelessWidget {
   const _BrandRow();
 
@@ -346,6 +347,7 @@ class _BrandRow extends StatelessWidget {
   }
 }
 
+/// The link to the other form.
 class _SwitchPrompt extends StatelessWidget {
   const _SwitchPrompt({
     required this.question,

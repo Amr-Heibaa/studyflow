@@ -1,13 +1,11 @@
-/// Form validation for the auth screens (SF-009). Pure Dart.
-///
-/// Each function returns null when the value is valid, otherwise a short
-/// student-facing message (the `FormField.validator` convention).
+/// Checks the login and register fields.
 abstract final class AuthValidators {
   static const minPasswordLength = 8;
   static const maxNameLength = 100;
 
   static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
+  /// Checks the name.
   static String? fullName(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Enter your full name.';
@@ -17,6 +15,7 @@ abstract final class AuthValidators {
     return null;
   }
 
+  /// Checks the email.
   static String? email(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return 'Enter your email.';
@@ -24,13 +23,11 @@ abstract final class AuthValidators {
     return null;
   }
 
-  /// Login only checks presence: the password policy is never revealed on
-  /// the login screen, and older accounts are not locked out by it.
+  /// Checks that a password was typed.
   static String? loginPassword(String? value) =>
       (value == null || value.isEmpty) ? 'Enter your password.' : null;
 
-  /// Registration policy from the approved design: 8+ characters with a
-  /// number and a capital letter.
+  /// Checks the rules for a new password.
   static String? newPassword(String? value) {
     final password = value ?? '';
     if (password.isEmpty) return 'Enter a password.';
@@ -44,14 +41,14 @@ abstract final class AuthValidators {
     return null;
   }
 
+  /// Checks that both passwords match.
   static String? confirmPassword(String? value, String password) {
     if (value == null || value.isEmpty) return 'Re-enter your password.';
     if (value != password) return 'Passwords do not match.';
     return null;
   }
 
-  /// 0–4 for the strength meter: length ≥ 8, a number, a capital letter,
-  /// and length ≥ 12 or a symbol.
+  /// Scores the password from 0 to 4.
   static int passwordStrength(String password) {
     var score = 0;
     if (password.length >= minPasswordLength) score++;

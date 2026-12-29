@@ -7,9 +7,7 @@ import '../../auth/providers/auth_providers.dart';
 import '../data/firebase_settings_repository.dart';
 import '../data/settings_repository.dart';
 
-/// The signed-in student's [SettingsRepository] (SF-015). Watches
-/// [currentUidProvider], so it is rebuilt for another account. Tests override
-/// it with a fake.
+/// The signed-in student's settings repository.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {
@@ -21,13 +19,13 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   );
 });
 
-/// One account's settings stream (SFP-48). Invalidate it to retry a read.
+/// Loads one student's settings.
 final userSettingsOf = StreamProvider.autoDispose
     .family<UserSettings, SettingsRepository>(
       (ref, repository) => repository.watchSettings(),
     );
 
-/// The student's settings; defaults while the document does not exist.
+/// The signed-in student's settings.
 final userSettingsProvider = Provider.autoDispose<AsyncValue<UserSettings>>(
   (ref) =>
       watchAccountData(ref, settingsRepositoryProvider, userSettingsOf.call),

@@ -1,9 +1,4 @@
-/// Derived state of the Home dashboard (S05, SF-033, D-054).
-///
-/// Nothing here reads Firestore or stores a value: every provider combines the
-/// account-keyed streams (D-044), so a change of a task, class, session, log or
-/// setting reaches the dashboard by itself. The totals on the "Today" and "Last
-/// 7 days" cards come straight from `studyStatisticsProvider` (D-052).
+/// Prepares the data for the Home screen.
 library;
 
 import 'dart:async';
@@ -27,9 +22,7 @@ import '../../statistics/providers/statistics_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import '../domain/dashboard.dart';
 
-/// The instant the dashboard describes. One timer moves it on when time alone
-/// changes something shown (see [nextDashboardRefresh]); there is no ticking
-/// clock and no new read. [refreshDashboardTime] moves it after a resume.
+/// The current time, updated when Home needs it.
 final dashboardNowProvider = Provider.autoDispose<DateTime>((ref) {
   final now = ref.watch(calendarClockProvider).now().toUtc();
   final next = nextDashboardRefresh(
@@ -45,10 +38,11 @@ final dashboardNowProvider = Provider.autoDispose<DateTime>((ref) {
   return now;
 });
 
-/// The planner view, or its error: it throws for a time zone it cannot use.
+/// Reads the planner data.
 AsyncValue<PlannerView> _plannerView(Ref ref) =>
     _guard(() => ref.watch(plannerViewProvider));
 
+/// Turns a thrown error into an error state.
 AsyncValue<T> _guard<T>(AsyncValue<T> Function() build) {
   try {
     return build();
@@ -57,13 +51,14 @@ AsyncValue<T> _guard<T>(AsyncValue<T> Function() build) {
   }
 }
 
-/// Date and greeting on the student's own clock.
+/// The date, greeting and name.
 typedef DashboardHeader = ({
   LocalDate today,
   String greeting,
   String firstName,
 });
 
+/// Prepares the header.
 final dashboardHeaderProvider =
     Provider.autoDispose<AsyncValue<DashboardHeader>>((ref) {
       final zone = ref.watch(calendarTimeZoneProvider);
@@ -82,6 +77,7 @@ final dashboardHeaderProvider =
       );
     });
 
+/// Prepares today's classes.
 final dashboardClassesProvider =
     Provider.autoDispose<AsyncValue<DashboardClasses>>((ref) {
       final zone = ref.watch(calendarTimeZoneProvider);
@@ -101,6 +97,7 @@ final dashboardClassesProvider =
       );
     });
 
+/// Prepares the overdue and upcoming tasks.
 final dashboardDeadlinesProvider =
     Provider.autoDispose<AsyncValue<DashboardDeadlines>>((ref) {
       final zone = ref.watch(calendarTimeZoneProvider);
@@ -136,16 +133,14 @@ class DashboardSession {
   final AcademicTask task;
   final Course course;
 
-  /// Its time on the student's own clock.
   final TimeSlot slot;
   final LocalDate today;
   final bool isRunning;
 
-  /// Why it no longer fits the student's data (SF-026), or null.
   final String? conflict;
 }
 
-/// What the dashboard shows of the accepted plan.
+/// The plan details Home needs.
 class DashboardPlan {
   const DashboardPlan({
     required this.next,
@@ -158,12 +153,12 @@ class DashboardPlan {
   final bool needsReplan;
 }
 
+/// Prepares the next session and the plan status.
 final dashboardPlanProvider = Provider.autoDispose<AsyncValue<DashboardPlan>>((
   ref,
 ) {
   final view = _plannerView(ref);
   final courses = ref.watch(coursesProvider);
-  // Only a badge: the section does not wait for it, or fail with it.
   final conflicts = _guard(() => ref.watch(invalidSessionsProvider)).value;
   final now = ref.watch(dashboardNowProvider);
   return _guard(
@@ -191,7 +186,6 @@ final dashboardPlanProvider = Provider.autoDispose<AsyncValue<DashboardPlan>>((
                 ),
                 today: todayIn(now, v.timeZone),
                 isRunning: isRunning,
-                // The planner does not check a session that has started.
                 conflict: isRunning ? null : conflicts?[next.id],
               ),
         hasPlan: v.state.planRevision > 0,
@@ -201,7 +195,7 @@ final dashboardPlanProvider = Provider.autoDispose<AsyncValue<DashboardPlan>>((
   );
 });
 
-/// First steps of a new account; the card disappears when all are done.
+/// Which setup steps are done.
 class DashboardSetup {
   const DashboardSetup({
     required this.hasCourse,
@@ -221,6 +215,7 @@ class DashboardSetup {
   bool get isDone => doneCount == stepCount;
 }
 
+/// Checks the setup steps.
 final dashboardSetupProvider = Provider.autoDispose<AsyncValue<DashboardSetup>>(
   (ref) {
     final courses = ref.watch(coursesProvider);
@@ -239,25 +234,28 @@ final dashboardSetupProvider = Provider.autoDispose<AsyncValue<DashboardSetup>>(
   },
 );
 
-/// Reads the clock again after the app was in the background.
+/// Updates the time when the app comes back.
 void refreshDashboardTime(WidgetRef ref) {
   ref.invalidate(dashboardNowProvider);
   ref.invalidate(statisticsNowProvider);
   ref.invalidate(plannerViewProvider);
 }
 
+/// Loads the classes again.
 void retryDashboardClasses(WidgetRef ref) {
   ref.invalidate(studentProfileOf);
   ref.invalidate(coursesOf);
   ref.invalidate(timetableClassesOf);
 }
 
+/// Loads the deadlines again.
 void retryDashboardDeadlines(WidgetRef ref) {
   ref.invalidate(studentProfileOf);
   ref.invalidate(coursesOf);
   ref.invalidate(tasksOf);
 }
 
+/// Loads the plan again.
 void retryDashboardPlan(WidgetRef ref) {
   retryPlannerView(ref);
   ref.invalidate(coursesOf);

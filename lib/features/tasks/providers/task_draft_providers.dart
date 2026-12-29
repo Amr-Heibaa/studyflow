@@ -9,36 +9,37 @@ import '../data/task_draft_repository.dart';
 import '../domain/task_draft.dart';
 import 'task_providers.dart';
 
+/// Turns off automatic retries.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// The drafts of the signed-in student (SFP-62). It uses neither Firestore nor
-/// the profile, so it works without a connection.
+/// The signed-in student's draft repository.
 final taskDraftRepositoryProvider = Provider<TaskDraftRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) throw const TaskDraftFailure(TaskDraftError.signedOut);
   return SqliteTaskDraftRepository(ref.watch(localDatabaseProvider), uid: uid);
 });
 
-/// One account's drafts (SFP-48). Invalidate it to read them again.
+/// Loads one student's drafts.
 final taskDraftsOf = FutureProvider.autoDispose
     .family<List<TaskDraft>, TaskDraftRepository>(
       (ref, repository) => repository.list(),
       retry: _noRetry,
     );
 
+/// The signed-in student's drafts.
 final taskDraftsProvider = Provider.autoDispose<AsyncValue<List<TaskDraft>>>(
   (ref) =>
       watchAccountData(ref, taskDraftRepositoryProvider, taskDraftsOf.call),
 );
 
+/// Gives the draft screens their controller.
 final taskDraftControllerProvider =
     NotifierProvider.autoDispose<TaskDraftController, AsyncValue<void>>(
       TaskDraftController.new,
       retry: _noRetry,
     );
 
-/// Saves one change at a time and then reads the list again. Every action
-/// returns null on success.
+/// Adds, edits and deletes drafts.
 class TaskDraftController extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() {
@@ -46,6 +47,7 @@ class TaskDraftController extends Notifier<AsyncValue<void>> {
     return const AsyncData(null);
   }
 
+  /// Adds a new draft.
   Future<TaskDraftFailure?> add({
     required String id,
     required String title,
@@ -62,6 +64,7 @@ class TaskDraftController extends Notifier<AsyncValue<void>> {
     return _run((drafts) => drafts.add(draft));
   }
 
+  /// Saves changes to a draft.
   Future<TaskDraftFailure?> edit(
     TaskDraft existing, {
     required String title,
@@ -77,13 +80,15 @@ class TaskDraftController extends Notifier<AsyncValue<void>> {
     return _run((drafts) => drafts.update(draft));
   }
 
+  /// Deletes a draft.
   Future<TaskDraftFailure?> delete(String draftId) =>
       _run((drafts) => drafts.delete(draftId));
 
+  /// Runs one change, then reloads the list.
   Future<TaskDraftFailure?> _run(
     Future<void> Function(TaskDraftRepository drafts) action,
   ) async {
-    final ref = this.ref; // Unmounted once the account changes.
+    final ref = this.ref;
     if (ref.read(currentUidProvider) == null) {
       return const TaskDraftFailure(TaskDraftError.signedOut);
     }

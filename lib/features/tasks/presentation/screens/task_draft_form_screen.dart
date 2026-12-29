@@ -6,11 +6,10 @@ import '../../domain/task_draft.dart';
 import '../../providers/task_draft_providers.dart';
 import '../../providers/task_providers.dart';
 
-/// The add/edit form of S27. It closes itself once the draft is stored.
+/// The form to add or edit a draft.
 class TaskDraftFormScreen extends ConsumerStatefulWidget {
   const TaskDraftFormScreen({super.key, this.draft});
 
-  /// The draft to edit, or null for a new one.
   final TaskDraft? draft;
 
   @override
@@ -22,7 +21,6 @@ class _TaskDraftFormScreenState extends ConsumerState<TaskDraftFormScreen> {
   late final _title = TextEditingController(text: widget.draft?.title);
   late final _notes = TextEditingController(text: widget.draft?.notes);
 
-  /// Fixed for this form, so a repeated save cannot store two drafts.
   late final String _id =
       widget.draft?.id ?? ref.read(taskIdGeneratorProvider)();
   String? _titleError;
@@ -67,7 +65,6 @@ class _TaskDraftFormScreenState extends ConsumerState<TaskDraftFormScreen> {
             enabled: !saving,
             minLines: 3,
             maxLines: 8,
-            // Android cannot read back a row of more than about 2 MB.
             maxLength: 10000,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
@@ -86,12 +83,11 @@ class _TaskDraftFormScreenState extends ConsumerState<TaskDraftFormScreen> {
     );
   }
 
+  /// Checks the title, then saves the draft.
   Future<void> _save() async {
     final missing = _title.text.trim().isEmpty;
     setState(() => _titleError = missing ? 'Draft title is required.' : null);
     if (missing) return;
-    // Back during the save closes the form, not the save: its result is still
-    // shown, and only this form is closed.
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final route = ModalRoute.of(context)!;
@@ -100,7 +96,6 @@ class _TaskDraftFormScreenState extends ConsumerState<TaskDraftFormScreen> {
     final failure = draft == null
         ? await controller.add(id: _id, title: _title.text, notes: _notes.text)
         : await controller.edit(draft, title: _title.text, notes: _notes.text);
-    // The messenger ends with the session, so another account sees nothing.
     if (!messenger.mounted) return;
     if (failure == null && route.isCurrent) navigator.pop();
     messenger.showSnackBar(

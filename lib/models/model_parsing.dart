@@ -1,5 +1,6 @@
 import 'model_date_codec.dart';
 
+// Reads a required string field.
 String readString(Map<String, Object?> map, String field) {
   final value = map[field];
   if (value is String) {
@@ -8,6 +9,7 @@ String readString(Map<String, Object?> map, String field) {
   throw FormatException('Expected "$field" to be a string.');
 }
 
+// Reads a nullable string field.
 String? readOptionalString(Map<String, Object?> map, String field) {
   final value = map[field];
   if (value == null || value is String) {
@@ -16,6 +18,7 @@ String? readOptionalString(Map<String, Object?> map, String field) {
   throw FormatException('Expected "$field" to be a string or null.');
 }
 
+// Reads a required integer field.
 int readInt(Map<String, Object?> map, String field) {
   final value = map[field];
   if (value is int) {
@@ -24,6 +27,7 @@ int readInt(Map<String, Object?> map, String field) {
   throw FormatException('Expected "$field" to be an integer.');
 }
 
+// Reads a nullable integer field.
 int? readOptionalInt(Map<String, Object?> map, String field) {
   final value = map[field];
   if (value == null || value is int) {
@@ -32,6 +36,7 @@ int? readOptionalInt(Map<String, Object?> map, String field) {
   throw FormatException('Expected "$field" to be an integer or null.');
 }
 
+// Reads a required boolean field.
 bool readBool(Map<String, Object?> map, String field) {
   final value = map[field];
   if (value is bool) {
@@ -40,6 +45,7 @@ bool readBool(Map<String, Object?> map, String field) {
   throw FormatException('Expected "$field" to be a boolean.');
 }
 
+// Reads a stored enum value by name.
 T readEnum<T extends Enum>(
   Map<String, Object?> map,
   String field,
@@ -54,6 +60,7 @@ T readEnum<T extends Enum>(
   throw FormatException('Unknown "$field" value "$raw".');
 }
 
+// Decodes a required timestamp.
 DateTime readDateTime(
   Map<String, Object?> map,
   String field,
@@ -70,6 +77,7 @@ DateTime readDateTime(
   }
 }
 
+// Decodes a nullable timestamp.
 DateTime? readOptionalDateTime(
   Map<String, Object?> map,
   String field,

@@ -1,9 +1,7 @@
 import '../../../core/utils/time_zone_converter.dart';
 import '../domain/time_slot.dart';
 
-/// A UTC-shaped DateTime carrying wall-clock fields, NOT a UTC instant.
-/// Keeping all engine arithmetic on this representation avoids depending on
-/// the device's selected zone (including its DST transitions).
+/// Uses UTC-shaped wall-clock fields, not actual UTC instants.
 DateTime wallFields(DateTime value) => DateTime.utc(
   value.year,
   value.month,
@@ -15,9 +13,11 @@ DateTime wallFields(DateTime value) => DateTime.utc(
   value.microsecond,
 );
 
+// Converts an instant to profile-local wall time.
 DateTime profileWallTime(DateTime instant, String zone) =>
     wallFields(TimeZoneConverter.utcToLocal(instant, zone));
 
+// Converts profile-local wall time to an actual instant.
 DateTime profileInstant(DateTime wall, String zone) =>
     TimeZoneConverter.localToUtc(
       timeZoneId: zone,
@@ -31,9 +31,7 @@ DateTime profileInstant(DateTime wall, String zone) =>
       microsecond: wall.microsecond,
     );
 
-/// Start of the local calendar day, even if midnight falls in a DST gap.
-/// A repeated midnight uses the first instant. This is a calendar boundary,
-/// not a student-entered/session time (which is always strict).
+/// Finds the local day boundary even when midnight is skipped or repeated.
 DateTime profileDayBoundary(LocalDate date, String zone) {
   final midnight = DateTime.utc(date.year, date.month, date.day);
   for (var minute = 0; minute <= 1440; minute++) {
@@ -71,8 +69,7 @@ List<TimeSlot> clockChangeSlots(LocalDate from, int days, String zone) {
   return result;
 }
 
-/// A session's wall-clock interval must map to unambiguous actual instants
-/// with the SAME elapsed minutes. Do not silently move it over a DST jump.
+/// Rejects ambiguous times or DST changes that alter session duration.
 TimeSlot resolveProfileSlot(TimeSlot slot, String zone) {
   final startWall = wallFields(slot.start);
   final endWall = wallFields(slot.end);

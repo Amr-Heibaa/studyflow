@@ -8,6 +8,7 @@ final _hexColourPattern = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
 /// A course owned by the authenticated student.
 final class Course {
+  // Creates a validated course.
   factory Course({
     required String id,
     required String name,
@@ -65,6 +66,7 @@ final class Course {
     required this.archivedAt,
   });
 
+  // Reads a course from stored fields.
   factory Course.fromMap({
     required String id,
     required Map<String, Object?> map,
@@ -95,6 +97,7 @@ final class Course {
   final DateTime updatedAt;
   final DateTime? archivedAt;
 
+  // Checks the course fields.
   static List<String> validateFields({
     required String id,
     required String name,
@@ -131,6 +134,7 @@ final class Course {
     return errors;
   }
 
+  // Converts the course to storage fields.
   Map<String, Object?> toMap({
     ModelDateCodec dateCodec = ModelDateCodec.dateTime,
   }) {
@@ -149,6 +153,7 @@ final class Course {
     return map;
   }
 
+  // Creates an updated copy of the course.
   Course copyWith({
     String? id,
     String? name,

@@ -7,6 +7,7 @@ abstract final class TimeZoneBootstrap {
 
   static bool get isInitialized => _initialized;
 
+  // Loads the IANA time zone database once.
   static void initialize() {
     if (_initialized) return;
     time_zone_data.initializeTimeZones();
@@ -14,9 +15,7 @@ abstract final class TimeZoneBootstrap {
   }
 }
 
-/// Converts UTC instants and wall-clock fields using an authoritative IANA ID.
-///
-/// This utility never reads or falls back to the device's local time zone.
+/// Converts time using the student’s IANA zone, never the device zone.
 abstract final class TimeZoneConverter {
   /// Whether dates can be converted in [timeZoneId]: it is `UTC` or in the
   /// bundled database, which has no outdated names such as `Asia/Calcutta`.
@@ -35,11 +34,7 @@ abstract final class TimeZoneConverter {
     return tz.TZDateTime.from(instant.toUtc(), location);
   }
 
-  /// Converts wall-clock fields in [timeZoneId] to one unambiguous UTC instant.
-  ///
-  /// A daylight-saving gap has no matching instant and a repeated local time
-  /// has two. Both cases are rejected explicitly so a caller can ask the
-  /// student for another time instead of silently changing their deadline.
+  /// Rejects missing or repeated local times instead of guessing a UTC instant.
   static DateTime localToUtc({
     required String timeZoneId,
     required int year,
@@ -73,9 +68,7 @@ abstract final class TimeZoneConverter {
       microsecond,
     );
 
-    // Collect every offset in the transition window, then retain only UTC
-    // candidates that round-trip to the requested wall-clock fields. This
-    // detects zones with non-hour changes as well as ordinary DST changes.
+    // Checks all offsets so missing and repeated local times are detected.
     final offsets = <Duration>{};
     for (var hourDelta = -48; hourDelta <= 48; hourDelta++) {
       final sample = wallClockAsUtc.add(Duration(hours: hourDelta));
@@ -132,6 +125,7 @@ abstract final class TimeZoneConverter {
     }
   }
 
+  // Checks the local date and time fields.
   static void _validateFields({
     required int year,
     required int month,
@@ -167,6 +161,7 @@ abstract final class TimeZoneConverter {
     }
   }
 
+  // Checks whether the converted time matches the requested fields.
   static bool _hasFields(
     DateTime value, {
     required int year,

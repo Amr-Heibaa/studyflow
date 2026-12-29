@@ -1,5 +1,4 @@
-/// Safe repository failure for use by downstream providers/UI. The original
-/// Firebase error or student data is never included in the message.
+/// Exposes a safe planner error without raw Firebase details.
 final class PlannerRepositoryFailure implements Exception {
   const PlannerRepositoryFailure(this.message);
 

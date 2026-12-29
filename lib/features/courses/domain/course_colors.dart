@@ -1,7 +1,4 @@
-/// Suggested colours from the approved course form prototype.
-///
-/// Course colours remain user-chosen `#RRGGBB` values; this list only defines
-/// the swatches offered by the current form.
+/// Lists the approved color swatches for the course form.
 const courseColorOptions = <CourseColorOption>[
   CourseColorOption('Indigo', '#635BDB'),
   CourseColorOption('Ocean', '#0369A1'),

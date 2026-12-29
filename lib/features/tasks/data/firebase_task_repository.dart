@@ -37,6 +37,7 @@ final class FirebaseTaskRepository implements TaskRepository {
   DocumentReference<Map<String, dynamic>> get _plannerStateRef =>
       _userRef.collection('plannerState').doc('current');
 
+  // Streams the owner's tasks.
   @override
   Stream<List<AcademicTask>> watchTasks({bool includeDeleted = false}) {
     Query<Map<String, dynamic>> query = _tasksRef;
@@ -73,6 +74,7 @@ final class FirebaseTaskRepository implements TaskRepository {
         );
   }
 
+  // Creates a task and updates the planning revision atomically.
   @override
   Future<void> add(AcademicTask task) async {
     if (task.id.trim().isEmpty ||
@@ -110,6 +112,7 @@ final class FirebaseTaskRepository implements TaskRepository {
     }
   }
 
+  // Updates a task while preserving study progress.
   @override
   Future<void> update(AcademicTask task) async {
     if (task.id.trim().isEmpty || task.courseId.trim().isEmpty) {
@@ -173,14 +176,17 @@ final class FirebaseTaskRepository implements TaskRepository {
     }
   }
 
+  // Soft-deletes the task.
   @override
   Future<void> delete(String taskId) =>
       _mutateLifecycle(taskId, operation: _TaskLifecycleOperation.delete);
 
+  // Marks the task as completed.
   @override
   Future<void> complete(String taskId) =>
       _mutateLifecycle(taskId, operation: _TaskLifecycleOperation.complete);
 
+  // Applies a task lifecycle change in one transaction.
   Future<void> _mutateLifecycle(
     String taskId, {
     required _TaskLifecycleOperation operation,
@@ -232,6 +238,7 @@ final class FirebaseTaskRepository implements TaskRepository {
     }
   }
 
+  // Decodes a Firestore task document.
   AcademicTask _taskFromSnapshot(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) {
@@ -246,6 +253,7 @@ final class FirebaseTaskRepository implements TaskRepository {
     );
   }
 
+  // Checks that the selected course is active.
   void _requireActiveCourse(DocumentSnapshot<Map<String, dynamic>> snapshot) {
     final data = snapshot.data();
     if (!snapshot.exists || data == null) {
@@ -261,6 +269,7 @@ final class FirebaseTaskRepository implements TaskRepository {
     }
   }
 
+  // Checks that planner state exists.
   void _requirePlannerState(DocumentSnapshot<Map<String, dynamic>> snapshot) {
     if (!snapshot.exists) {
       throw const TaskRepositoryFailure(
@@ -269,20 +278,20 @@ final class FirebaseTaskRepository implements TaskRepository {
     }
   }
 
+  // Increments the planner's input revision.
   void _incrementInputRevision(Transaction transaction) {
     transaction.update(_plannerStateRef, {
       'inputRevision': FieldValue.increment(1),
     });
   }
 
+  // Sorts tasks by deadline and ID.
   static int _compareTasks(AcademicTask left, AcademicTask right) {
     final byDeadline = left.deadline.compareTo(right.deadline);
     return byDeadline != 0 ? byDeadline : left.id.compareTo(right.id);
   }
 
-  /// Preserves the latest persisted study progress when an edit changes the
-  /// estimate (D-036). The caller's remaining minutes are deliberately
-  /// ignored because a form may predate a concurrent study-log transaction.
+  /// Uses persisted study progress, not potentially stale form values (D-036).
   static int _remainingAfterEstimateEdit(
     AcademicTask current,
     int newEstimatedMinutes,
@@ -304,6 +313,7 @@ Object _mapWatchError(Object error) => switch (error) {
   _ => error,
 };
 
+// Maps Firebase errors to task failures.
 TaskRepositoryFailure _mapFirebaseFailure(FirebaseException error) {
   final code = switch (error.code) {
     'permission-denied' => TaskRepositoryError.permissionDenied,

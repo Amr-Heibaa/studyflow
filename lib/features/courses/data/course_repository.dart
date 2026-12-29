@@ -1,19 +1,19 @@
 import '../../../models/course.dart';
 
-/// Owner-scoped course persistence contract.
-///
-/// Implementations own authentication scoping, timestamp mapping, validation,
-/// atomic revision updates and storage-specific failures. UI code consumes this
-/// contract through Riverpod and never talks to Firestore directly.
+/// Defines owner-scoped course operations.
 abstract interface class CourseRepository {
   /// Watches courses ordered by name, then by stable document ID.
   Stream<List<Course>> watchCourses({bool includeArchived = false});
 
+  // Adds a new course.
   Future<void> add(Course course);
 
+  // Updates an existing course.
   Future<void> update(Course course);
 
+  // Archives a course without deleting its history.
   Future<void> archive(String courseId);
 
+  // Restores an archived course.
   Future<void> restore(String courseId);
 }

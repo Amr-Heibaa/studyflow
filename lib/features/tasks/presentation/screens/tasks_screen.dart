@@ -25,6 +25,7 @@ class TasksScreen extends ConsumerWidget {
   /// Opens the scanner (S19). The app shell supplies it (D-038).
   final VoidCallback? onScanTask;
 
+  // Displays the task list and search or filter controls.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(studentProfileProvider);
@@ -68,6 +69,7 @@ class TasksScreen extends ConsumerWidget {
     );
   }
 
+  // Opens the add task form.
   static Future<void> _openAdd(BuildContext context, String timeZoneId) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -94,6 +96,7 @@ class _TaskBody extends ConsumerStatefulWidget {
 class _TaskBodyState extends ConsumerState<_TaskBody> {
   Timer? _deadlineRefresh;
 
+  // Initializes the search or filter controls.
   @override
   void initState() {
     super.initState();
@@ -102,6 +105,7 @@ class _TaskBodyState extends ConsumerState<_TaskBody> {
     });
   }
 
+  // Releases the screen controllers.
   @override
   void dispose() {
     _deadlineRefresh?.cancel();
@@ -219,6 +223,7 @@ class _TaskBodyState extends ConsumerState<_TaskBody> {
     );
   }
 
+  // Opens the task filter sheet.
   Future<void> _showFilters(
     BuildContext context,
     WidgetRef ref,
@@ -240,6 +245,7 @@ class _TaskSearchField extends ConsumerStatefulWidget {
 class _TaskSearchFieldState extends ConsumerState<_TaskSearchField> {
   late final TextEditingController _controller;
 
+  // Initializes the search or filter controls.
   @override
   void initState() {
     super.initState();
@@ -248,6 +254,7 @@ class _TaskSearchFieldState extends ConsumerState<_TaskSearchField> {
     );
   }
 
+  // Releases the screen controllers.
   @override
   void dispose() {
     _controller.dispose();
@@ -314,6 +321,7 @@ class _TaskList extends ConsumerWidget {
     },
   );
 
+  // Finds the course name for a task.
   String _courseName(String id) {
     for (final course in courses) {
       if (course.id == id) {

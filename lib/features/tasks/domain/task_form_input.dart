@@ -34,6 +34,7 @@ final class TaskFormInput {
   final bool isEditingCompleted;
   final DateTime? preservedDeadlineUtc;
 
+  // Returns errors for invalid task form values.
   Map<String, String> validate() {
     final errors = <String, String>{};
     if (courseId.trim().isEmpty) {
@@ -74,6 +75,7 @@ final class TaskFormInput {
     return errors;
   }
 
+  // Creates a task from the form values.
   AcademicTask createTask({required String id, required DateTime now}) {
     _throwIfInvalid();
     final timestamp = now.toUtc();
@@ -95,6 +97,7 @@ final class TaskFormInput {
     );
   }
 
+  // Applies form changes to an existing task.
   AcademicTask updateTask(AcademicTask existing, {required DateTime now}) {
     _throwIfInvalid();
     return existing.copyWith(
@@ -126,11 +129,13 @@ final class TaskFormInput {
     );
   }
 
+  // Stops saving when the task form is invalid.
   void _throwIfInvalid() {
     final errors = validate();
     if (errors.isNotEmpty) throw TaskFormValidationException(errors);
   }
 
+  // Converts blank optional text to null.
   static String? _optional(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;

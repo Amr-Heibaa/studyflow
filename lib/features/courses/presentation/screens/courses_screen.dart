@@ -14,6 +14,7 @@ import 'course_details_screen.dart';
 class CoursesScreen extends ConsumerWidget {
   const CoursesScreen({super.key});
 
+  // Displays the active courses and their actions.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final courses = ref.watch(coursesProvider);
@@ -94,6 +95,7 @@ class CoursesScreen extends ConsumerWidget {
     );
   }
 
+  // Opens the add course form.
   static Future<void> _openForm(BuildContext context) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const AddEditCourseScreen()),
@@ -145,6 +147,7 @@ class _CourseList extends ConsumerWidget {
     },
   );
 
+  // Opens the form for an existing course.
   Future<void> _edit(BuildContext context, Course course) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -157,6 +160,7 @@ class _CourseList extends ConsumerWidget {
     }
   }
 
+  // Confirms and archives the selected course.
   Future<void> _archive(
     BuildContext context,
     WidgetRef ref,
@@ -182,6 +186,7 @@ class _CourseList extends ConsumerWidget {
   }
 }
 
+// Returns a friendly course loading error.
 String _loadMessage(Object error) => error is CourseRepositoryFailure
     ? error.message
     : 'Could not load courses. Please try again.';

@@ -21,6 +21,7 @@ class CourseCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onArchive;
 
+  // Displays the course and its available actions.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -216,6 +217,7 @@ String courseDifficultyLabel(CourseDifficulty difficulty) =>
       CourseDifficulty.hard => 'Hard',
     };
 
+// Builds initials from the course name.
 String _initials(String name) {
   final words = name.trim().split(RegExp(r'\s+'));
   if (words.isEmpty || words.first.isEmpty) return '?';

@@ -1,17 +1,10 @@
-/// Encodes and decodes timestamps without coupling shared models to Firebase.
-///
-/// Repositories can provide a codec backed by Firestore `Timestamp`. Pure Dart
-/// callers and tests use [ModelDateCodec.dateTime], which stores [DateTime]
-/// values directly.
+/// Maps timestamps without a Firebase dependency.
 final class ModelDateCodec {
   const ModelDateCodec({required this.encode, required this.decode});
 
   final Object Function(DateTime value) encode;
 
-  /// Decodes a storage timestamp.
-  ///
-  /// The nullable input lets a repository resolve a pending server timestamp.
-  /// The default codec rejects null because model timestamps are required.
+  /// Decodes a storage timestamp; the default rejects null.
   final DateTime Function(Object? value) decode;
 
   static const dateTime = ModelDateCodec(
@@ -20,8 +13,10 @@ final class ModelDateCodec {
   );
 }
 
+// Keeps the DateTime value for pure Dart storage.
 Object _encodeDateTime(DateTime value) => value;
 
+// Reads a required DateTime value.
 DateTime _decodeDateTime(Object? value) {
   if (value case final DateTime dateTime) {
     return dateTime;

@@ -23,6 +23,7 @@ class TaskDetailsScreen extends ConsumerWidget {
   final String taskId;
   final String timeZoneId;
 
+  // Displays the selected task and its actions.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(tasksProvider);
@@ -76,6 +77,7 @@ class TaskDetailsScreen extends ConsumerWidget {
     );
   }
 
+  // Displays task details and available actions.
   Widget _content(
     BuildContext context,
     WidgetRef ref,
@@ -180,6 +182,7 @@ class TaskDetailsScreen extends ConsumerWidget {
     );
   }
 
+  // Opens the edit task form.
   Future<void> _edit(BuildContext context, AcademicTask task) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -192,6 +195,7 @@ class TaskDetailsScreen extends ConsumerWidget {
     }
   }
 
+  // Confirms and completes the task.
   Future<void> _complete(
     BuildContext context,
     WidgetRef ref,
@@ -219,6 +223,7 @@ class TaskDetailsScreen extends ConsumerWidget {
     );
   }
 
+  // Confirms and soft-deletes the task.
   Future<void> _delete(
     BuildContext context,
     WidgetRef ref,
@@ -248,6 +253,7 @@ class TaskDetailsScreen extends ConsumerWidget {
     }
   }
 
+  // Finds the name of the task's course.
   static String _courseName(List<Course> courses, String courseId) {
     for (final course in courses) {
       if (course.id == courseId) {

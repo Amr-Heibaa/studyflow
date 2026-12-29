@@ -18,15 +18,14 @@ import 'planner_profile_time.dart';
 import 'planner_repository_failure.dart';
 import 'planner_snapshot.dart';
 
-/// Feature-local generation seam, leaving the existing SF-005 repository
-/// contract unchanged. The proposal is not persisted until acceptance.
+/// Defines proposal generation without persisting it.
 abstract interface class PlannerProposalRepository
     implements PlannerRepository {
+  // Generates a plan proposal without writing data.
   Future<PlanProposal> generateProposal();
 }
 
-/// One authenticated student's planning repository. No task or study-log
-/// writes: planning never consumes persisted remaining workload.
+/// Plans for one owner without changing persisted workload.
 final class FirebasePlannerRepository implements PlannerProposalRepository {
   FirebasePlannerRepository({
     required FirebaseFirestore firestore,
@@ -54,6 +53,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       _user.collection('studySessions');
   DateTime get _now => _clock.now().toUtc();
 
+  // Streams the owner's accepted study sessions.
   @override
   Stream<List<StudySession>> watchSessions({
     required DateTime from,
@@ -116,6 +116,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
           ..close(),
       );
 
+  // Generates a plan proposal without writing data.
   @override
   Future<PlanProposal> generateProposal() => _guard(() async {
     final PlannerSnapshot snapshot;
@@ -125,8 +126,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       snapshot = await _readSnapshot();
       now = _now;
       result = _engine.generatePlan(snapshot.inputAt(now));
-      // Surface unsafe or ambiguous times immediately rather than exposing a
-      // proposal that could not be accepted. There are no writes here.
+      // Validates proposed times before presenting them; no writes here.
       snapshot.validateProposal(result.sessions, now);
     } on StaleProposalException {
       throw const PlannerRepositoryFailure(
@@ -148,6 +148,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     );
   });
 
+  // Revalidates and saves the accepted plan atomically.
   @override
   Future<void> acceptPlan(PlanProposal proposal) => _guard(
     () async {
@@ -157,15 +158,11 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
       final snapshot = await _readSnapshot();
       _requireProposalRevisions(snapshot.state, proposal);
       await _transaction((transaction) async {
-        // Firestore client transactions cannot query collections. The server
-        // reads are protected by the revision document, read INSIDE the
-        // transaction; any compliant concurrent mutation changes the revision
-        // and forces a retry/rejection rather than a stale write.
+        // Read revisions inside the transaction to detect concurrent input changes.
         final current = _decodeState(await transaction.get(_state));
         _requireProposalRevisions(current, proposal);
         _requireSameRevisions(current, snapshot.state);
-        // Also read each planned session document before writing, so a change
-        // to a target cannot overwrite its status/history.
+        // Recheck session documents so concurrent updates cannot overwrite history.
         await _verifySessions(transaction, snapshot.sessions);
         final now = _now;
         if (proposal.generatedAt.toUtc().isAfter(now) ||
@@ -182,8 +179,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
             if (s.id.isNotEmpty) s.id,
         };
         final removed = future.where((s) => !keptIds.contains(s.id)).toList();
-        // Do not split a replacement across transactions. If a pathological
-        // one-minute plan exceeds the transaction write limit, fail closed.
+        // Reject oversized replacements rather than splitting the transaction.
         if (removed.length + candidates.length + 1 > 500) {
           throw const PlannerRepositoryFailure(
             'The plan is too large to save atomically. Increase the session duration and regenerate.',
@@ -201,7 +197,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
         }
         for (final session in candidates) {
           if (session.id.isNotEmpty) {
-            // Kept valid pin: preserve its identity and original createdAt.
+            // Keep the valid pin’s document ID and original creation time.
             transaction.update(_sessions.doc(session.id), {
               'planRevision': current.planRevision + 1,
               'updatedAt': stamp,
@@ -225,6 +221,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     ),
   );
 
+  // Validates and saves a manual session move.
   @override
   Future<void> moveSession({
     required String sessionId,
@@ -288,8 +285,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     });
   });
 
-  /// A consistent view requires server snapshots and identical revisions at
-  /// both ends of the read. Never use latency-compensated pending local data.
+  /// Read server snapshots with unchanged revisions; never use pending local data.
   Future<PlannerSnapshot> _readSnapshot() async {
     final before = _decodeState(await _serverDocument(_state));
     final profile = StudentProfile.fromMap(
@@ -308,7 +304,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     final courses = await _serverQuery(_user.collection('courses'));
     final tasks = await _serverQuery(_user.collection('tasks'));
     final classes = await _serverQuery(_user.collection('classes'));
-    // Include the next extra day in case midnight passes during the read.
+    // Include an extra local day in case midnight passes.
     final overrides = await _serverQuery(
       _user
           .collection('availabilityOverrides')
@@ -321,7 +317,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     final sessions = await _serverQuery(
       _sessions.where('status', isEqualTo: SessionStatus.planned.name),
     );
-    // A two-day UTC margin covers the profile's local day and clock changes.
+    // Allow a UTC margin for local-day and clock changes.
     final logs = await _serverQuery(
       _user
           .collection('studyLogs')
@@ -404,6 +400,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     );
   }
 
+  // Reads a document from the server.
   Future<DocumentSnapshot<Map<String, dynamic>>> _serverDocument(
     DocumentReference<Map<String, dynamic>> ref,
   ) async {
@@ -412,6 +409,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     return snapshot;
   }
 
+  // Reads a query from the server.
   Future<QuerySnapshot<Map<String, dynamic>>> _serverQuery(
     Query<Map<String, dynamic>> query,
   ) async {
@@ -423,6 +421,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     return snapshot;
   }
 
+  // Rejects cached or pending local snapshots.
   static void _requireServer(SnapshotMetadata metadata) {
     if (metadata.isFromCache || metadata.hasPendingWrites) {
       throw const PlannerRepositoryFailure(
@@ -431,16 +430,19 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     }
   }
 
+  // Returns the data from a required document.
   static Map<String, dynamic> _requiredData(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) =>
       snapshot.data() ??
       (throw const PlannerRepositoryFailure('Account setup is incomplete.'));
 
+  // Decodes planner state from Firestore.
   static PlannerState _decodeState(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) => decodePlannerState(_requiredData(snapshot));
 
+  // Rejects data when planner revisions differ.
   static void _requireSameRevisions(PlannerState a, PlannerState b) {
     if (!sameRevisions(a, b)) {
       throw const StaleProposalException(
@@ -449,6 +451,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     }
   }
 
+  // Rejects a stale plan proposal.
   static void _requireProposalRevisions(
     PlannerState state,
     PlanProposal proposal,
@@ -461,6 +464,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     }
   }
 
+  // Checks session documents before writes.
   Future<void> _verifySessions(
     Transaction tx,
     List<StudySession> sessions,
@@ -540,6 +544,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     }
   }
 
+  // Runs a planner operation and maps its failures.
   Future<T> _guard<T>(
     Future<T> Function() action, {
     Exception invalidTime = const PlannerRepositoryFailure(
@@ -573,6 +578,7 @@ final class FirebasePlannerRepository implements PlannerProposalRepository {
     }
   }
 
+  // Maps a Firebase error to a planner failure.
   static PlannerRepositoryFailure _failure(FirebaseException error) =>
       PlannerRepositoryFailure(switch (error.code) {
         'permission-denied' ||

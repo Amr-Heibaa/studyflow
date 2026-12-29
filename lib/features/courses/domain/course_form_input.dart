@@ -41,6 +41,7 @@ final class CourseFormInput {
     return errors;
   }
 
+  // Creates a course from the form values.
   Course createCourse({required String id, required DateTime now}) {
     _throwIfInvalid();
     final timestamp = now.toUtc();
@@ -58,6 +59,7 @@ final class CourseFormInput {
     );
   }
 
+  // Applies form changes to an existing course.
   Course updateCourse(Course existing, {required DateTime now}) {
     _throwIfInvalid();
     return existing.copyWith(
@@ -76,6 +78,7 @@ final class CourseFormInput {
     return value.isEmpty ? null : int.parse(value);
   }
 
+  // Stops saving when form input is invalid.
   void _throwIfInvalid() {
     final errors = validate();
     if (errors.isNotEmpty) {
@@ -83,6 +86,7 @@ final class CourseFormInput {
     }
   }
 
+  // Converts blank optional text to null.
   static String? _optional(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;

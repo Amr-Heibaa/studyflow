@@ -5,6 +5,7 @@ import '../../../models/model_parsing.dart';
 import '../../../models/planner_state.dart';
 import '../../../models/study_session.dart';
 
+// Reads planner state from Firestore fields.
 PlannerState decodePlannerState(Map<String, Object?> data) {
   final plan = readInt(data, 'planRevision');
   final input = readInt(data, 'inputRevision');
@@ -33,6 +34,7 @@ PlannerState decodePlannerState(Map<String, Object?> data) {
   );
 }
 
+// Reads a study session from Firestore fields.
 StudySession decodeStudySession(String id, Map<String, Object?> data) {
   final taskId = readString(data, 'taskId');
   final courseId = readString(data, 'courseId');
@@ -61,6 +63,7 @@ StudySession decodeStudySession(String id, Map<String, Object?> data) {
   );
 }
 
+// Converts a new session to storage fields.
 Map<String, Object?> encodeNewSession(StudySession session, DateTime now) => {
   'taskId': session.taskId,
   'courseId': session.courseId,
@@ -74,5 +77,6 @@ Map<String, Object?> encodeNewSession(StudySession session, DateTime now) => {
   'updatedAt': Timestamp.fromDate(now),
 };
 
+// Checks whether both planner revisions match.
 bool sameRevisions(PlannerState a, PlannerState b) =>
     a.inputRevision == b.inputRevision && a.planRevision == b.planRevision;

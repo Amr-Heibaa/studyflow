@@ -16,6 +16,7 @@ typedef PlannerRepositoryFactory = PlannerProposalRepository Function(
 );
 typedef PlannerSessionWindow = ({DateTime from, DateTime to});
 
+// Disables automatic provider retries.
 Duration? _noRetry(int count, Object error) => null;
 
 final plannerClockProvider = Provider<Clock>((ref) => const SystemClock());
@@ -29,7 +30,7 @@ final plannerRepositoryFactoryProvider = Provider<PlannerRepositoryFactory>((
       FirebasePlannerRepository(firestore: firestore, uid: uid, clock: clock);
 });
 
-/// All planner data and proposal state are scoped to the current account.
+/// Scopes planner data to the signed-in account.
 final plannerRepositoryProvider = Provider<PlannerProposalRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {
@@ -74,8 +75,7 @@ final plannerStateProvider = Provider.autoDispose<AsyncValue<PlannerState>>(
       watchAccountData(ref, plannerRepositoryProvider, plannerStateOf.call),
 );
 
-/// The proposal is transient; the accepted plan streams are separate.
-/// Explicit rejection never calls the persistence layer.
+/// Keeps proposals transient; rejecting one never writes data.
 final plannerProposalProvider =
     NotifierProvider.autoDispose<
       PlannerProposalController,
@@ -92,9 +92,11 @@ class PlannerProposalController extends Notifier<AsyncValue<PlanProposal?>> {
     return const AsyncData(null);
   }
 
+  // Requests a new plan proposal.
   Future<bool> generate() =>
       _run((repository) => repository.generateProposal());
 
+  // Accepts the current proposal.
   Future<bool> accept() {
     if (state.isLoading) return Future.value(false);
     final proposal = state.value;
@@ -105,10 +107,12 @@ class PlannerProposalController extends Notifier<AsyncValue<PlanProposal?>> {
     });
   }
 
+  // Discards the proposal without writing data.
   void reject() {
     if (!state.isLoading) state = const AsyncData(null);
   }
 
+  // Requests a manual session move.
   Future<bool> moveSession({
     required String sessionId,
     required TimeSlot newSlot,
@@ -124,6 +128,7 @@ class PlannerProposalController extends Notifier<AsyncValue<PlanProposal?>> {
         return null;
       });
 
+  // Runs a planner action and reports its result.
   Future<bool> _run(
     Future<PlanProposal?> Function(PlannerProposalRepository) action,
   ) async {

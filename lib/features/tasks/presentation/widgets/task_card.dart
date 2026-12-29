@@ -23,6 +23,7 @@ class TaskCard extends StatelessWidget {
   final DateTime now;
   final VoidCallback onTap;
 
+  // Displays a task summary and its status.
   @override
   Widget build(BuildContext context) {
     DateTime? localDeadline;

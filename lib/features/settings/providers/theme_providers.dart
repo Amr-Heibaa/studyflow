@@ -7,12 +7,7 @@ import '../../auth/providers/auth_providers.dart';
 import '../data/settings_repository.dart';
 import 'settings_providers.dart';
 
-/// The theme of the whole app (SF-023), read by `StudyFlowApp`.
-///
-/// Derived from the signed-in student's stored settings, so it can never be
-/// another account's. [ThemeMode.system] while signed out, while settings
-/// load, and when they cannot be read. Change it with
-/// [themeControllerProvider].
+/// The theme the app uses now.
 final themeModeProvider = Provider<ThemeMode>(
   (ref) => switch (ref.watch(selectedThemeProvider)) {
     ThemePreference.light => ThemeMode.light,
@@ -21,8 +16,7 @@ final themeModeProvider = Provider<ThemeMode>(
   },
 );
 
-/// The choice the theme control shows: the one being saved, else the stored
-/// one.
+/// The theme selected in settings.
 final selectedThemeProvider = Provider<ThemePreference>((ref) {
   final choice = ref.watch(themeControllerProvider.select((c) => c.choice));
   final stored = ref.watch(
@@ -31,17 +25,14 @@ final selectedThemeProvider = Provider<ThemePreference>((ref) {
   return choice ?? stored ?? ThemePreference.system;
 });
 
-/// Progress of the last theme change.
+/// The progress of a theme change.
 @immutable
 final class ThemeChange {
   const ThemeChange({this.choice, this.saving = false, this.failed = false});
 
-  /// Shown instead of the stored theme until the settings stream reports the
-  /// save; null when there is nothing to bridge.
   final ThemePreference? choice;
   final bool saving;
 
-  /// The last change could not be saved; the stored theme is shown again.
   final bool failed;
 
   @override
@@ -55,17 +46,15 @@ final class ThemeChange {
   int get hashCode => Object.hash(choice, saving, failed);
 }
 
+/// Gives settings the theme controller.
 final themeControllerProvider = NotifierProvider<ThemeController, ThemeChange>(
   ThemeController.new,
 );
 
-/// Saves the theme of the student who chose it. Saves run one at a time, so
-/// an older one can never finish after a newer one.
+/// Changes and saves the theme.
 class ThemeController extends Notifier<ThemeChange> {
-  /// Whether the stream reported the choice while its save was running.
   var _reported = false;
 
-  /// Themes saved before the latest choice. The stream may still report them.
   final _older = <ThemePreference>{};
 
   @override
@@ -85,8 +74,9 @@ class ThemeController extends Notifier<ThemeChange> {
     return const ThemeChange();
   }
 
+  /// Shows the new theme, then saves it.
   Future<void> select(ThemePreference theme) async {
-    final ref = this.ref; // Unmounted once the account changes.
+    final ref = this.ref;
     final running = state.saving;
     final shown = state.choice ?? ref.read(userSettingsProvider).value?.theme;
     if (!running && theme == shown) {
@@ -94,7 +84,7 @@ class ThemeController extends Notifier<ThemeChange> {
       return;
     }
     state = ThemeChange(choice: theme, saving: true);
-    if (running) return; // The loop below saves the latest choice.
+    if (running) return;
 
     _older.clear();
     final SettingsRepository repository;
@@ -117,7 +107,6 @@ class ThemeController extends Notifier<ThemeChange> {
       }
       if (!ref.mounted) return;
       final choice = state.choice;
-      // Reading the state can rebuild this controller for another account.
       if (!ref.mounted || choice == null) return;
       if (choice != saving) {
         if (!failed) _older.add(saving);

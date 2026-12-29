@@ -2,16 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'studyflow_tokens.dart';
 
-/// Semantic colours that Material's [ColorScheme] does not cover.
-///
-/// Read them with `context.studyFlowColors` (or
-/// `Theme.of(context).extension<StudyFlowColors>()!`). Never hard-code the hex
-/// values in widgets.
-///
-/// * `success` / `warning` / `urgent` — fills, dots, progress, badges.
-/// * `on…Tint` — text and icons placed on a tinted background of that hue
-///   (for example a "High" priority pill).
-/// * `…Tint` — the tinted background itself.
+/// Extra colours such as urgent, success and warning.
 @immutable
 class StudyFlowColors extends ThemeExtension<StudyFlowColors> {
   const StudyFlowColors({
@@ -36,7 +27,6 @@ class StudyFlowColors extends ThemeExtension<StudyFlowColors> {
   final Color warningTint;
   final Color urgentTint;
 
-  /// Light theme values (prototype V1.2).
   static const StudyFlowColors light = StudyFlowColors(
     success: StudyFlowPalette.success,
     warning: StudyFlowPalette.warning,
@@ -49,9 +39,6 @@ class StudyFlowColors extends ThemeExtension<StudyFlowColors> {
     urgentTint: Color(0xFFFDECEC),
   );
 
-  /// Dark theme values. Fills keep the approved hues; text on tints uses the
-  /// fill hue itself because the darker "on" tones lack contrast on dark
-  /// surfaces.
   static const StudyFlowColors dark = StudyFlowColors(
     success: StudyFlowPalette.success,
     warning: StudyFlowPalette.warning,
@@ -106,7 +93,7 @@ class StudyFlowColors extends ThemeExtension<StudyFlowColors> {
   }
 }
 
-/// Shortcut: `context.studyFlowColors.urgent`.
+/// A shortcut to read these colours in a widget.
 extension StudyFlowColorsContext on BuildContext {
   StudyFlowColors get studyFlowColors =>
       Theme.of(this).extension<StudyFlowColors>() ?? StudyFlowColors.light;

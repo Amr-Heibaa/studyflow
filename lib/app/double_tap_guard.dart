@@ -3,20 +3,10 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Keeps a double tap that began on one [page] from pressing the next one.
-///
-/// A tab switch pushes no route: the first tap of a double tap on a shortcut
-/// switches the tab, and one frame later the second tap would press whatever
-/// the new tab shows at that point, for example "Generate plan" (D-054).
-///
-/// Nothing is blocked. Only a finger that lands within Flutter's own double-tap
-/// time and distance of a tap on another page is watched, and only if it lifts
-/// again as a tap does the guard win it in the gesture arena. Scrolls, long
-/// presses, taps elsewhere and screen-reader actions reach the page as usual.
+/// Stops a double tap from pressing a button on the next page.
 class DoubleTapGuard extends StatefulWidget {
   const DoubleTapGuard({required this.page, required this.child, super.key});
 
-  /// Identifies what [child] shows now.
   final Object page;
   final Widget child;
 
@@ -28,10 +18,8 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
   late final _recognizer = _ClaimTapRecognizer(_remember);
   Timer? _expiry;
 
-  /// The last tap: where it was, and the page its double tap began on.
   ({Object page, Offset position})? _last;
 
-  /// The page each finger landed on, for fingers that are not watched.
   final _landedOn = <int, Object>{};
 
   @override
@@ -41,12 +29,14 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
     super.dispose();
   }
 
+  /// Saves where and when the last tap happened.
   void _remember(Object page, Offset position) {
     _last = (page: page, position: position);
     _expiry?.cancel();
     _expiry = Timer(kDoubleTapTimeout, () => _last = null);
   }
 
+  /// Checks if a new tap is part of a double tap.
   void _onDown(PointerDownEvent event) {
     final last = _last;
     if (last == null ||
@@ -60,13 +50,12 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
       ..addPointer(event);
   }
 
+  /// Forgets or records the tap when the finger lifts.
   void _onUp(PointerUpEvent event) {
     final page = _landedOn.remove(event.pointer);
     if (page != null) {
       _remember(page, event.position);
     } else {
-      // A watched finger ends the series, unless the recognizer, which is
-      // called after this, claims its tap.
       _last = null;
     }
   }
@@ -83,15 +72,12 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
   }
 }
 
-/// Wins the arena when its finger lifts as a tap, so no button under it does.
-/// It gives up when the finger moves or stays down as long as a long press.
+/// Takes the second tap so no button gets it.
 class _ClaimTapRecognizer extends PrimaryPointerGestureRecognizer {
   _ClaimTapRecognizer(this.onClaimed) : super(deadline: kLongPressTimeout);
 
   final void Function(Object page, Offset position) onClaimed;
 
-  /// The page the double tap began on. A third or fourth quick tap still
-  /// belongs to the same series.
   late Object page;
 
   @override

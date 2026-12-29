@@ -7,11 +7,7 @@ import 'parsed_announcement.dart';
 
 export 'parsed_announcement.dart';
 
-/// Reads one academic task from recognized English text (SF-021).
-///
-/// Deterministic and local. A value is returned only when the text states it;
-/// everything else is a [FieldIssue] for the student to resolve in S20.
-/// [courses] are the student's courses; archived ones are never matched.
+/// Turns the scanned text into one task.
 ParsedAnnouncement parseAnnouncement(
   String text, {
   Iterable<Course> courses = const [],
@@ -58,7 +54,7 @@ ParsedAnnouncement parseAnnouncement(
   );
 }
 
-/// Undoes harmless OCR and typography differences; keeps line breaks.
+/// Cleans up the scanned text.
 String _normalize(String text) {
   final lines = text
       .replaceAll(RegExp(r'\r\n?'), '\n')
@@ -78,9 +74,6 @@ String _normalize(String text) {
   return lines.join('\n');
 }
 
-// ---------------------------------------------------------------------------
-// Course
-
 typedef _Span = ({int start, int end});
 typedef _CourseResult = ({
   ParsedField<String> field,
@@ -92,7 +85,6 @@ final _courseCode = RegExp(
   r'(?<![A-Za-z0-9])[A-Z]{2,4}[ -]?\d{3}(?![A-Za-z0-9])',
 );
 
-/// Words that may stand next to a course name without being part of it.
 const _besideCourseName = {
   'course', 'subject', 'module', 'in', 'for', 'the', 'of', 'on', 'dear', //
   'assignment', 'homework', 'quiz', 'exam', 'midterm', 'final', 'project',
@@ -100,6 +92,7 @@ const _besideCourseName = {
   'announcement', 'task', 'title', 'type', 'sheet', 'report', 'milestone',
 };
 
+/// Finds the course in the text.
 _CourseResult _matchCourse(String source, Iterable<Course> courses) {
   final byCode = <String>{};
   final byName = <String>{};
@@ -129,7 +122,6 @@ _CourseResult _matchCourse(String source, Iterable<Course> courses) {
       '(?<![A-Za-z0-9])$name(?![A-Za-z0-9])',
       caseSensitive: false,
     ).allMatches(source)) {
-      // Lower case means an ordinary word ("scheduling algorithms").
       final first = source[match.start];
       if (first == first.toLowerCase() && first != first.toUpperCase()) {
         continue;
@@ -161,7 +153,6 @@ _CourseResult _matchCourse(String source, Iterable<Course> courses) {
     if (codeSpans.any((s) => s.start < match.end && match.start < s.end)) {
       continue;
     }
-    // A code counts only at the start of a line; "Room HB 101" is a place.
     if (match.start > 0 && source[match.start - 1] != '\n') continue;
     unknownCode ??= match[0];
     unknownSpans.add((start: match.start, end: match.end));
@@ -183,8 +174,7 @@ _CourseResult _matchCourse(String source, Iterable<Course> courses) {
   );
 }
 
-/// Whether the words around a match make it a different course, such as
-/// "Advanced Programming" or "Programming 2" for the course "Programming".
+/// Checks if the name belongs to a different course.
 bool _isPartOfLongerName(String source, _Span span) {
   bool extendsName(String word) =>
       word[0] == word[0].toUpperCase() &&
@@ -206,31 +196,28 @@ bool _isPartOfLongerName(String source, _Span span) {
   return next != null && extendsName(next) && !_isMonthOrDay(next);
 }
 
+/// Checks if a word is a month or a day.
 bool _isMonthOrDay(String word) => monthOrWeekday.hasMatch(word);
 
-// ---------------------------------------------------------------------------
-// Sentences
-
+/// One sentence of the text.
 final class _Sentence {
   const _Sentence(this.text, {required this.line, required this.isCourse});
 
   final String text;
   final int line;
 
-  /// Only names the course.
   final bool isCourse;
 }
 
 final _sentenceEnd = RegExp(r'(?<=[A-Za-z0-9)][.;!?]) (?=[A-Z])');
 
+/// Splits the text into sentences.
 List<_Sentence> _split(String source, List<_Span> courseSpans) {
   final sentences = <_Sentence>[];
   var offset = 0;
   var line = 0;
-  // A course name may wrap: how much of the next line still belongs to it.
   var wrapped = 0;
   for (final text in source.split('\n')) {
-    // Cut the leading course mention, so its words are not read as a task.
     var start = wrapped;
     var found = start < text.length;
     while (found) {
@@ -255,7 +242,6 @@ List<_Sentence> _split(String source, List<_Span> courseSpans) {
     } else {
       final parts = rest.split(_sentenceEnd);
       for (final (index, part) in parts.indexed) {
-        // "MATH210 Linear Algebra": the rest is the name of the course.
         final isName =
             index == 0 &&
             hadCourse &&
@@ -270,9 +256,6 @@ List<_Sentence> _split(String source, List<_Span> courseSpans) {
   return sentences;
 }
 
-// ---------------------------------------------------------------------------
-// Task headings, title and type
-
 const _types = <String, AcademicTaskType>{
   r'assignments?|homeworks?|hw|lab reports?|problem sets?':
       AcademicTaskType.assignment,
@@ -283,7 +266,6 @@ const _types = <String, AcademicTaskType>{
   r'revision|revise': AcademicTaskType.revision,
 };
 
-/// Task words that do not say which of the supported types is meant.
 const _untyped = 'labs?|presentations?|exercises?|essays?|worksheets?|reports?';
 
 final _typePatterns = {
@@ -305,7 +287,6 @@ final _heading = RegExp(
   caseSensitive: false,
 );
 
-/// Words before a heading that do not belong to the title.
 final _leadIn = RegExp(
   r"^(?:(?:reminder|note|important|attention|announcement|notice|task|title)"
   r"[:!-]+ ?|dear (?:all|students),? ?|(?:please|kindly) |(?:be )?note(?:d)? that |(?:students|you) must |"
@@ -314,7 +295,6 @@ final _leadIn = RegExp(
   caseSensitive: false,
 );
 
-/// Where a title ends inside its sentence.
 final _titleEnd = RegExp(
   r'[,;(]? ?\b(?:will|is|are|was|has|have|must|should|due|deadline|covers?|'
   r'covering|before|by|starts?|takes place|postponed|moved|extended|changed|results?|scheduled|to be|submission|'
@@ -325,7 +305,6 @@ final _titleEnd = RegExp(
   caseSensitive: false,
 );
 
-/// "Assignment 2: What is an OS": the verb belongs to the topic.
 final _questionTopic = RegExp(
   r': (?:what|how|why|when|where|which|who)\b',
   caseSensitive: false,
@@ -335,6 +314,7 @@ final _verb = RegExp(
   caseSensitive: false,
 );
 
+/// A task heading such as "Assignment 2".
 final class _Heading {
   _Heading({
     required this.sentence,
@@ -351,9 +331,9 @@ final class _Heading {
   final AcademicTaskType? type;
   final int? number;
 
-  /// Names a task by itself: numbered, titled or with its own deadline.
   final bool standsAlone;
 
+  /// Checks if two headings mean the same task.
   bool isSameTaskAs(_Heading other) {
     if (type != other.type || (type == null && word != other.word)) {
       return false;
@@ -374,13 +354,14 @@ final class _Heading {
   }
 }
 
-/// The heading that opens [text], after its lead-in.
+/// Finds the heading at the start of a text.
 RegExpMatch? _headingAt(String text) {
   final rest = text.replaceFirst(_leadIn, '');
   final match = _heading.firstMatch(rest);
   return match != null && match.start == 0 ? match : null;
 }
 
+/// Finds all headings in a sentence.
 List<_Heading> _headingsIn(_Sentence sentence) {
   if (sentence.isCourse || _label.hasMatch(sentence.text)) return const [];
   final rest = sentence.text.replaceFirst(_leadIn, '');
@@ -389,7 +370,6 @@ List<_Heading> _headingsIn(_Sentence sentence) {
   final title = _cutTitle(rest);
   final colon = title.indexOf(':');
 
-  // "Assignment 1 and Quiz 2 are due …" names two tasks in one sentence.
   final joined = <RegExpMatch>[first];
   for (final match in _heading.allMatches(colon < 0 ? title : '')) {
     if (match.start == 0) continue;
@@ -422,6 +402,7 @@ final _titleLabel = RegExp(
   caseSensitive: false,
 );
 
+/// Finds the task title.
 _Title? _findTitle(List<_Sentence> sentences, _Heading? heading) {
   for (final sentence in sentences) {
     if (!_titleLabel.hasMatch(sentence.text)) continue;
@@ -437,14 +418,12 @@ _Title? _findTitle(List<_Sentence> sentences, _Heading? heading) {
       sentence: heading.sentence,
     );
   }
-  // A heading without number or deadline, such as "Course project".
   for (final sentence in sentences) {
     final headings = _headingsIn(sentence);
     if (headings.isEmpty || _isInstruction(sentence.text)) continue;
     final found = headings.first;
     return (title: found.title, type: found.type, sentence: sentence);
   }
-  // "The next quiz will be …", "Please form your project teams …".
   for (final sentence in sentences) {
     if (sentence.isCourse || _label.hasMatch(sentence.text)) continue;
     final request = RegExp(
@@ -478,15 +457,15 @@ _Title? _findTitle(List<_Sentence> sentences, _Heading? heading) {
   return null;
 }
 
-/// "Submit your assignment on Moodle" says how to submit, not what.
+/// Checks if the text only says how to submit.
 bool _isInstruction(String text) => RegExp(
   r'^(?:please |kindly )?(?:submit|upload|hand in|send|email)\b|'
   r'\b(?:files?|must be|should be)\b',
   caseSensitive: false,
 ).hasMatch(text);
 
+/// Removes extra words from the title.
 String _cutTitle(String text) {
-  // "Quiz next week on chapters 5-6" keeps its topic.
   var title = text.replaceFirst(
     RegExp(r' (?:next|this) (?:week|month)(?= on )', caseSensitive: false),
     '',
@@ -501,6 +480,7 @@ String _cutTitle(String text) {
   return title.isEmpty ? '' : title[0].toUpperCase() + title.substring(1);
 }
 
+/// Finds the task type in a text.
 AcademicTaskType? _typeOf(String text) {
   AcademicTaskType? type;
   int? start;
@@ -517,6 +497,7 @@ AcademicTaskType? _typeOf(String text) {
 
 final _typeLabel = RegExp(r'^(?:task )?type: ?', caseSensitive: false);
 
+/// Finds the type of the task.
 ParsedField<AcademicTaskType> _findType(
   List<_Sentence> sentences,
   _Title? title,
@@ -532,16 +513,11 @@ ParsedField<AcademicTaskType> _findType(
     for (final sentence in sentences)
       if (!sentence.isCourse) ?_typeOf(sentence.text),
   };
-  // A type named elsewhere is a hint about something, not about this task.
   return mentioned.isEmpty
       ? const ParsedField.missing()
       : ParsedField.ambiguous(List.unmodifiable(mentioned));
 }
 
-// ---------------------------------------------------------------------------
-// Description
-
-/// Lines that only label another field.
 final _label = RegExp(
   r'^(?:(?:submission |final )?(?:deadline|date|time|due)(?: date| time)?|'
   r'(?:task )?type|posted|published|course|subject|module)\b ?:',
@@ -552,6 +528,7 @@ final _descriptionLabel = RegExp(
   caseSensitive: false,
 );
 
+/// Collects the rest as the description.
 ParsedField<String> _findDescription(
   List<_Sentence> sentences,
   _Sentence? titleSentence,

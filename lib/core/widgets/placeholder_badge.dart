@@ -3,11 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/studyflow_colors.dart';
 import '../theme/studyflow_tokens.dart';
 
-/// Small tag marking UI that is a placeholder, simulated or demo content —
-/// the app equivalent of the prototype's "SIMULATED" pill.
-///
-/// Use it wherever the screen could otherwise be mistaken for a real,
-/// implemented feature or real student data (e.g. `label: 'DEMO DATA'`).
+/// A small tag for demo or placeholder content.
 class PlaceholderBadge extends StatelessWidget {
   const PlaceholderBadge({super.key, this.label = 'PLACEHOLDER'});
 

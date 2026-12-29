@@ -1,29 +1,23 @@
 import '../domain/auth_user.dart';
 
-/// Email/password authentication contract (SF-009, `ARCHITECTURE.md`).
-///
-/// Every failure is thrown as an [AuthException] whose message is safe to
-/// show. Widgets never call this directly: they go through `AuthController`.
+/// The sign-in actions the app needs.
 abstract interface class AuthRepository {
-  /// Emits the signed-in account, or null when signed out. Emits the current
-  /// value first.
+  /// Watches who is signed in.
   Stream<AuthUser?> watchAuthState();
 
-  /// Creates the Firebase account and its empty `users/{uid}` profile,
-  /// `settings/main` (defaults) and `plannerState/current` (revisions 0).
+  /// Creates a new account.
   Future<AuthUser> register({
     required String fullName,
     required String email,
     required String password,
   });
 
+  /// Signs the student in.
   Future<AuthUser> login({required String email, required String password});
 
+  /// Signs the student out.
   Future<void> logout();
 
-  /// Creates whichever of the profile, settings and planner-state documents
-  /// are missing, and never overwrites an existing one. Safe to call any
-  /// number of times (retry after a failed registration, every sign-in).
-  /// Writes no academic data: a new account starts empty.
+  /// Creates the student's starting data if it is missing.
   Future<void> ensureAccountInitialized(AuthUser user);
 }

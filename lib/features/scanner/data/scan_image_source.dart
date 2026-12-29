@@ -3,31 +3,26 @@ import 'package:image_picker/image_picker.dart';
 
 import '../domain/scan_problem.dart';
 
+/// Where the image comes from.
 enum ScanImageOrigin { camera, gallery }
 
-/// Where S19 gets its image from.
+/// Gets an image to scan.
 abstract interface class ScanImageSource {
-  /// Path of the chosen image, or `null` when the student cancelled.
-  /// Throws [ScanFailure].
+  /// Gets an image from the camera or gallery.
   Future<String?> pick(ScanImageOrigin origin);
 
-  /// The image (or [ScanFailure]) Android could not deliver because it
-  /// destroyed the app while the camera or gallery was open; `null` if none.
+  /// Gets back an image lost when Android closed the app.
   Future<String?> recoverLost();
 }
 
-/// System camera and gallery through `image_picker` (D-033).
-///
-/// On Android both write into the app cache: the camera saves its photo there
-/// and a gallery choice is copied there, so the original is never handed to
-/// the app. No size limit is passed: resizing would write a second copy, so
-/// `ScanImageStore.prepare` shrinks very large photos instead.
+/// Uses the phone's camera and gallery.
 class ImagePickerScanImageSource implements ScanImageSource {
   ImagePickerScanImageSource([ImagePicker? picker])
     : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 
+  /// Opens the camera or gallery.
   @override
   Future<String?> pick(ScanImageOrigin origin) async {
     try {
@@ -45,6 +40,7 @@ class ImagePickerScanImageSource implements ScanImageSource {
     }
   }
 
+  /// Gets back an image lost when Android closed the app.
   @override
   Future<String?> recoverLost() async {
     try {
@@ -59,6 +55,7 @@ class ImagePickerScanImageSource implements ScanImageSource {
     }
   }
 
+  /// Turns a camera error into a scan problem.
   static ScanProblem _problemFor(PlatformException error) =>
       switch (error.code) {
         'camera_access_denied' => ScanProblem.cameraPermissionDenied,

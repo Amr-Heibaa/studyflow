@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../domain/auth_validators.dart';
 
-/// Labelled form field matching the prototype (label above the input).
+/// A text field with a label.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
@@ -63,7 +63,7 @@ class AuthTextField extends StatelessWidget {
   }
 }
 
-/// Password field with a show/hide toggle.
+/// A password field with a show/hide button.
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
@@ -123,7 +123,7 @@ class _PasswordFieldState extends State<PasswordField> {
   }
 }
 
-/// Four-segment strength meter under the register password (prototype S03).
+/// Shows how strong the password is.
 class PasswordStrengthMeter extends StatelessWidget {
   const PasswordStrengthMeter({super.key, required this.password});
 
@@ -157,7 +157,7 @@ class PasswordStrengthMeter extends StatelessWidget {
   }
 }
 
-/// Error banner for a failed auth action. Shows only safe messages.
+/// Shows a sign-in error.
 class AuthErrorBanner extends StatelessWidget {
   const AuthErrorBanner({super.key, required this.message});
 
@@ -187,7 +187,7 @@ class AuthErrorBanner extends StatelessWidget {
   }
 }
 
-/// Primary submit button that shows a spinner while [loading].
+/// The submit button, with a spinner while loading.
 class AuthSubmitButton extends StatelessWidget {
   const AuthSubmitButton({
     super.key,

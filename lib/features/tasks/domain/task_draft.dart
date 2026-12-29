@@ -1,9 +1,6 @@
 import '../../../models/model_validation_exception.dart';
 
-/// A quick note about a possible task, stored only on this phone (SFP-62).
-///
-/// It is not an `AcademicTask`: no course, deadline or workload, and the
-/// planner never sees it.
+/// A quick note saved on the phone.
 final class TaskDraft {
   factory TaskDraft({
     required String id,

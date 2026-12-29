@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/studyflow_tokens.dart';
 
-/// A labelled row of duration chips with one selected. Each chip has the key
-/// `<keyPrefix>-<minutes>`. Used by first-time setup (S04) and Settings (S25).
+/// A row of minute options to choose from.
 class MinuteChoiceGroup extends StatelessWidget {
   const MinuteChoiceGroup({
     super.key,

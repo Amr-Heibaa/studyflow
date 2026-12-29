@@ -10,15 +10,10 @@ import '../../data/scan_image_source.dart';
 import '../../domain/scan_problem.dart';
 import '../../providers/scanner_providers.dart';
 
-/// S19 — choose or take a photo of an English announcement and read its text
-/// on the phone (SF-020).
+/// The scanner screen.
 class AcademicScannerScreen extends ConsumerWidget {
   const AcademicScannerScreen({super.key, this.onTextRecognized});
 
-  /// Handoff to S20 (SF-021): called once per successful scan with the
-  /// recognized text, line breaks included. The image is already deleted and
-  /// the scanner is reset, so coming back starts a new scan. Without a
-  /// callback the text is shown here.
   final ValueChanged<String>? onTextRecognized;
 
   @override
@@ -115,7 +110,7 @@ class AcademicScannerScreen extends ConsumerWidget {
   }
 }
 
-/// Empty state or preview, with the progress shown over it while scanning.
+/// Shows the image, or a message if there is none.
 class _ImageArea extends StatelessWidget {
   const _ImageArea({required this.state, required this.onCancelScan});
 
@@ -177,8 +172,7 @@ class _ImageArea extends StatelessWidget {
   }
 }
 
-/// Shows the temporary image, decoded at screen size, and drops the decoded
-/// pixels from Flutter's image cache when the image is replaced or closed.
+/// Shows the chosen image.
 class _Preview extends StatefulWidget {
   const _Preview({super.key, required this.path});
 
@@ -226,6 +220,7 @@ class _PreviewState extends State<_Preview> {
   );
 }
 
+/// Shows a scan error.
 class _ProblemBanner extends StatelessWidget {
   const _ProblemBanner(this.problem);
 
@@ -277,6 +272,7 @@ class _ProblemBanner extends StatelessWidget {
   }
 }
 
+/// Shows the text that was read.
 class _RecognizedText extends StatelessWidget {
   const _RecognizedText(this.text);
 
@@ -287,7 +283,6 @@ class _RecognizedText extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Card(
       margin: EdgeInsets.zero,
-      // Otherwise screen readers get the title and note as the text's hint.
       semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(StudyFlowSpacing.cardPadding),

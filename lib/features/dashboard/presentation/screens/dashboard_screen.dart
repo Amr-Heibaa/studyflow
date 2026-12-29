@@ -18,11 +18,7 @@ import '../../providers/dashboard_providers.dart';
 import '../widgets/dashboard_sections.dart';
 import '../widgets/dashboard_setup_card.dart';
 
-/// S05 Home: what matters today, and shortcuts to the screens that own it
-/// (SF-033). It only reads; every change is made on the screen it opens.
-///
-/// The app shell supplies the callbacks that switch tabs or open the scanner,
-/// because features never import `lib/app`.
+/// The Home screen.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({
     super.key,
@@ -42,7 +38,6 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
-  /// Timers do not run reliably in the background: read the clock again.
   late final _lifecycle = AppLifecycleListener(
     onResume: () => refreshDashboardTime(ref),
   );
@@ -59,12 +54,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
+  /// Opens a screen.
   Future<T?> _open<T>(Widget screen) =>
       Navigator.of(context)
           .push<T>(MaterialPageRoute<T>(builder: (_) => screen));
 
+  /// Opens statistics.
   void _openStatistics() => _open<void>(const StatisticsScreen());
 
+  /// Opens the add task form.
   Future<void> _addTask(String timeZone) async {
     final saved = await _open<bool>(AddEditTaskScreen(timeZoneId: timeZone));
     if (saved == true && mounted) {
@@ -73,6 +71,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
   }
 
+  /// Opens the calendar on today.
   void _openCalendarToday() {
     ref.read(calendarViewProvider.notifier).showToday();
     widget.onOpenCalendar();
@@ -81,7 +80,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final header = ref.watch(dashboardHeaderProvider).value;
-    // Without the profile zone a deadline cannot be entered or shown.
     final timeZone = ref.watch(calendarTimeZoneProvider).value;
     final addTask = timeZone == null ? null : () => _addTask(timeZone);
     void openTask(String id) {
@@ -95,7 +93,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        // Not a lazy list: a section scrolled away would drop its reads.
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
           child: Column(
@@ -139,10 +136,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
+/// The date, greeting, statistics and profile buttons.
 class _Header extends StatelessWidget {
   const _Header({required this.header, required this.onStatistics});
 
-  /// Null until the profile is loaded, or when it cannot be.
   final DashboardHeader? header;
   final VoidCallback onStatistics;
 
@@ -190,6 +187,7 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// The add, scan and plan shortcuts.
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
     required this.onAdd,

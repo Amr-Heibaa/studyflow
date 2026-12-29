@@ -7,7 +7,7 @@ import '../domain/auth_user.dart';
 import 'auth_repository.dart';
 import 'initial_account_documents.dart';
 
-/// [AuthRepository] backed by Firebase Auth (email/password) and Firestore.
+/// Handles accounts with Firebase Auth and Firestore.
 class FirebaseAuthRepository implements AuthRepository {
   FirebaseAuthRepository({
     required this._auth,
@@ -19,17 +19,15 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseFirestore _firestore;
   final Clock _clock;
 
-  /// Names typed at registration, by lower-cased email, until the profile is
-  /// written. Lets a concurrent [ensureAccountInitialized] (from the auth
-  /// gate) use the real name instead of a fallback.
   final _registeredNames = <String, String>{};
 
-  /// One initialisation per UID at a time; concurrent callers share it.
   final _inFlight = <String, Future<void>>{};
 
+  /// Watches who is signed in.
   @override
   Stream<AuthUser?> watchAuthState() => _auth.authStateChanges().map(_toUser);
 
+  /// Creates the account and its starting data.
   @override
   Future<AuthUser> register({
     required String fullName,
@@ -50,16 +48,16 @@ class FirebaseAuthRepository implements AuthRepository {
     }
     final firebaseUser = credential.user!;
     try {
-      // Best effort: lets another device repair the profile with this name.
       await firebaseUser.updateDisplayName(fullName.trim());
     } on FirebaseAuthException {
-      // The profile document is the source of truth for the name.
+      // The profile already has the name.
     }
     final user = _toUser(firebaseUser)!;
     await ensureAccountInitialized(user);
     return user;
   }
 
+  /// Signs in with email and password.
   @override
   Future<AuthUser> login({
     required String email,
@@ -76,19 +74,19 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  /// Signs out of Firebase.
   @override
   Future<void> logout() => _auth.signOut();
 
+  /// Runs account setup once at a time.
   @override
   Future<void> ensureAccountInitialized(AuthUser user) {
-    // Block body on purpose: `Map.remove` returns this same future, and
-    // `whenComplete` waits for a returned future, so an arrow body would make
-    // the future wait on itself forever.
     return _inFlight[user.uid] ??= _initialize(user).whenComplete(() {
       _inFlight.remove(user.uid);
     });
   }
 
+  /// Saves the profile, settings and planner state if missing.
   Future<void> _initialize(AuthUser user) async {
     final key = user.email.toLowerCase();
     final userRef = _firestore.collection('users').doc(user.uid);
@@ -97,8 +95,6 @@ class FirebaseAuthRepository implements AuthRepository {
     final plannerRef = userRef.collection('plannerState').doc('current');
     try {
       await _firestore.runTransaction((tx) async {
-        // All reads before any write (Firestore transaction rule). A
-        // document that already exists is never overwritten.
         final profile = await tx.get(profileRef);
         final settings = await tx.get(settingsRef);
         final planner = await tx.get(plannerRef);
@@ -123,6 +119,7 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  /// Turns a Firebase user into an app user.
   static AuthUser? _toUser(User? user) => user == null
       ? null
       : AuthUser(
@@ -132,8 +129,7 @@ class FirebaseAuthRepository implements AuthRepository {
         );
 }
 
-/// Maps Firebase Auth error codes to safe messages. Unknown codes fall back
-/// to a generic message; the raw code/message is never shown.
+/// Turns a Firebase error code into an app error.
 AuthErrorCode mapFirebaseAuthCode(String code) => switch (code) {
   'invalid-credential' ||
   'wrong-password' ||

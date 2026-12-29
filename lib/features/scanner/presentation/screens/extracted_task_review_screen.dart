@@ -17,11 +17,7 @@ import '../../../tasks/providers/task_providers.dart';
 import '../../domain/announcement_parser.dart';
 import '../../providers/task_review_providers.dart';
 
-/// S20 — review, correct and confirm the one task read from an announcement
-/// (SF-021). Pops `true` once the task is saved.
-///
-/// Everything stays in memory until the student confirms. The draft belongs
-/// to the account that scanned it and closes when the account changes.
+/// The screen to check a scanned task before saving.
 class ExtractedTaskReviewScreen extends ConsumerStatefulWidget {
   const ExtractedTaskReviewScreen({super.key, required this.recognizedText});
 
@@ -36,7 +32,6 @@ class _ExtractedTaskReviewScreenState
     extends ConsumerState<ExtractedTaskReviewScreen> {
   late final String? _owner;
 
-  /// Parsed once, so later course changes never undo the student's edits.
   ParsedAnnouncement? _parsed;
 
   @override
@@ -49,7 +44,6 @@ class _ExtractedTaskReviewScreenState
   Widget build(BuildContext context) {
     ref.listen(currentUidProvider, (_, uid) {
       if (uid == _owner) return;
-      // Also closes an open picker or dialog of the draft.
       Navigator.of(context).popUntil((route) => route.isFirst);
     });
     if (ref.watch(currentUidProvider) != _owner) return const Scaffold();
@@ -88,6 +82,7 @@ class _ExtractedTaskReviewScreenState
   }
 }
 
+/// The form with the scanned details.
 class _ReviewForm extends ConsumerStatefulWidget {
   const _ReviewForm({
     required this.parsed,
@@ -121,7 +116,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   AcademicTaskPriority? _priority;
   bool _reviewed = false;
 
-  /// Errors are shown after the first attempt to save.
   bool _submitted = false;
   final _errorKeys = {
     for (final field in _fieldOrder) field: GlobalKey(debugLabel: field),
@@ -142,6 +136,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     }
   }
 
+  /// Redraws the form after typing.
   void _refresh() => setState(() {});
 
   @override
@@ -152,12 +147,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     super.dispose();
   }
 
-  /// The chosen course, unless it was archived in the meantime.
+  /// The chosen course, if it is still active.
   String? get _activeCourseId =>
       widget.courses.any((course) => course.id == _courseId) ? _courseId : null;
 
-  /// Type and priority have no "not chosen" value in the shared input;
-  /// [_errors] rejects them first, so the stand-ins are never saved.
+  /// Collects the values to save.
   TaskFormInput get _input => TaskFormInput(
     courseId: _activeCourseId ?? '',
     title: _title.text,
@@ -172,6 +166,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     status: AcademicTaskStatus.pending,
   );
 
+  /// Lists the fields that need fixing.
   Map<String, String> get _errors => {
     ..._input.validate(),
     if (_type == null) 'type': 'Choose the task type.',
@@ -262,6 +257,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     );
   }
 
+  /// Lets the student pick one task.
   Widget _taskChoices(bool saving) => _Banner(
     key: const Key('reviewMultipleTasks'),
     icon: Icons.warning_amber_outlined,
@@ -284,6 +280,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ]),
   );
 
+  /// The title field.
   Widget _titleField(bool saving, Map<String, String> errors) => _Field(
     key: _errorKeys['title'],
     label: 'Task title',
@@ -306,6 +303,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ),
   );
 
+  /// The course field.
   Widget _courseField(bool saving, Map<String, String> errors) {
     final candidates = [
       for (final course in widget.courses)
@@ -354,9 +352,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     );
   }
 
+  /// The course code and name.
   static String _courseLabel(Course course) =>
       course.code == null ? course.name : '${course.code} · ${course.name}';
 
+  /// The task type field.
   Widget _typeField(bool saving, Map<String, String> errors) => _Field(
     key: _errorKeys['type'],
     label: 'Task type',
@@ -373,6 +373,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ]),
   );
 
+  /// The date and time fields.
   Widget _deadlineField(
     bool saving,
     Map<String, String> allErrors,
@@ -392,7 +393,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           'This deadline has already passed.',
         'Time zone: ${widget.timeZoneId}',
       ].join('\n'),
-      // A clock-change problem is shown at once: the text itself has it.
       error: isComplete ? allErrors['deadline'] : errors['deadline'],
       child: Wrap(
         spacing: StudyFlowSpacing.lg,
@@ -440,12 +440,14 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     FieldIssue.invalid: 'The announcement has a time that does not exist. Choose the right one.',
   };
 
+  /// Explains why a value is missing.
   static String? _issueHint(
     ParsedField<Object> parsed,
     Object? current,
     Map<FieldIssue, String> hints,
   ) => current == null ? hints[parsed.issue] : null;
 
+  /// Checks if the date came from the scan.
   bool get _dateIsDetected {
     final parsed = _parsed.date.value;
     final date = _date;
@@ -456,7 +458,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         parsed.day == date.day;
   }
 
-  /// Only called for a deadline that exists once in the profile time zone.
+  /// Checks if the deadline is in the past.
   bool get _hasPassed => TimeZoneConverter.localToUtc(
     timeZoneId: widget.timeZoneId,
     year: _date!.year,
@@ -466,6 +468,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     minute: _minuteOfDay! % 60,
   ).isBefore(ref.read(taskClockProvider).now().toUtc());
 
+  /// A button that opens the date or time picker.
   Widget _picker({
     required String label,
     required Key buttonKey,
@@ -487,6 +490,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ],
   );
 
+  /// The description field.
   Widget _descriptionField(bool saving) => _Field(
     label: 'Description (optional)',
     status: _status(
@@ -504,6 +508,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ),
   );
 
+  /// The study time field.
   Widget _estimateField(bool saving, Map<String, String> errors) => _Field(
     key: _errorKeys['estimatedMinutes'],
     label: 'Estimated duration (minutes)',
@@ -525,6 +530,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ),
   );
 
+  /// The priority field.
   Widget _priorityField(bool saving, Map<String, String> errors) => _Field(
     key: _errorKeys['priority'],
     label: 'Priority',
@@ -544,6 +550,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ]),
   );
 
+  /// Shows the scanned text.
   Widget _recognizedText(TextTheme textTheme) => Card(
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
@@ -560,6 +567,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ),
   );
 
+  /// The "I've reviewed" checkbox.
   Widget _reviewedField(bool saving, Map<String, String> errors) => Column(
     key: _errorKeys['reviewed'],
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,12 +590,14 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     ],
   );
 
+  /// Lays out the choices in rows.
   static Widget _chips(List<Widget> chips) => Wrap(
     spacing: StudyFlowSpacing.sm,
     runSpacing: StudyFlowSpacing.xs,
     children: chips,
   );
 
+  /// Checks where a field's value came from.
   static _FieldStatus _status<T extends Object>(
     ParsedField<T> parsed,
     Object? current, [
@@ -605,13 +615,14 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     };
   }
 
+  /// Opens the date picker.
   Future<void> _pickDate() async {
     final now = ref.read(taskClockProvider).now();
     DateTime today;
     try {
       today = TimeZoneConverter.utcToLocal(now, widget.timeZoneId);
     } on InvalidTimeZoneException {
-      return; // The form already asks to fix the profile time zone.
+      return;
     }
     final first = DateTime(today.year - 5);
     final last = DateTime(today.year + 20);
@@ -627,6 +638,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     if (value != null && mounted) setState(() => _date = value);
   }
 
+  /// Opens the time picker.
   Future<void> _pickTime() async {
     final minutes = _minuteOfDay ?? 17 * 60;
     final value = await showTimePicker(
@@ -638,6 +650,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     }
   }
 
+  /// Checks the form, then saves the task.
   Future<void> _save() async {
     final errors = _errors;
     if (errors.isNotEmpty) {
@@ -659,12 +672,14 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
     if (saved && mounted) Navigator.of(context).pop(true);
   }
 
+  /// Picks the message for a failed save.
   String _saveMessage(TaskRepositoryFailure failure) =>
       TaskReviewController.isUnconfirmed(failure)
       ? 'We could not confirm that the task was saved. Check your connection '
             'and try again. Trying again will not create a second task.'
       : taskErrorMessage(failure);
 
+  /// Asks before leaving without saving.
   Future<void> _confirmDiscard() async {
     final mayBeSaved = ref
         .read(taskReviewControllerProvider.notifier)
@@ -684,7 +699,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   }
 }
 
-/// Where a field's current value comes from.
+/// Where a field's value came from.
 enum _FieldStatus {
   detected('Detected'),
   added('Added by you'),
@@ -700,6 +715,7 @@ enum _FieldStatus {
   bool get isDone => this == detected || this == added;
 }
 
+/// The field's label and status.
 class _FieldHeader extends StatelessWidget {
   const _FieldHeader({required this.label, required this.status});
 
@@ -739,7 +755,7 @@ class _FieldHeader extends StatelessWidget {
   }
 }
 
-/// Label and status, the control, a hint and an error.
+/// The layout of one field.
 class _Field extends StatelessWidget {
   const _Field({
     super.key,
@@ -753,10 +769,8 @@ class _Field extends StatelessWidget {
 
   final String label;
 
-  /// [child] is a single input without a label of its own.
   final bool control;
 
-  /// `null` when the parts of the field have their own status.
   final _FieldStatus? status;
   final String? hint;
   final String? error;
@@ -774,7 +788,6 @@ class _Field extends StatelessWidget {
         else
           _FieldHeader(label: label, status: status),
         const SizedBox(height: StudyFlowSpacing.sm),
-        // One node: screen readers hear the label on the control itself.
         if (control)
           MergeSemantics(
             child: Semantics(label: label, child: child),
@@ -791,11 +804,12 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// The approved urgent text colour (D-011).
+/// The style of error text.
 TextStyle? _errorStyle(BuildContext context) =>
     Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: context.studyFlowColors.onUrgentTint);
 
+/// Shows an error under a field.
 class _ErrorText extends StatelessWidget {
   const _ErrorText(this.message);
 
@@ -811,6 +825,7 @@ class _ErrorText extends StatelessWidget {
   );
 }
 
+/// A message box on the form.
 class _Banner extends StatelessWidget {
   const _Banner({
     super.key,

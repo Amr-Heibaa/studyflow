@@ -10,6 +10,7 @@ import '../../providers/planner_view_provider.dart';
 import '../../providers/replanning_provider.dart';
 import '../widgets/planner_widgets.dart';
 
+/// The tabs of the screen.
 enum _Tab { changes, current, suggested }
 
 /// The screen where the student accepts or rejects a new plan.
@@ -21,16 +22,23 @@ class PlanReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
+  /// The open tab.
   _Tab _tab = _Tab.changes;
+
+  /// The plan is being saved.
   bool _isAccepting = false;
+
+  /// Saving the plan failed.
   bool _hasAcceptFailed = false;
 
   @override
   void initState() {
     super.initState();
+    // No automatic plans during the review.
     ref.read(adaptiveReplanProvider.notifier).startReview();
   }
 
+  /// Saves the new plan and closes the screen.
   Future<void> _accept() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -48,6 +56,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     );
   }
 
+  /// Closes the screen and keeps the current plan.
   void _reject() {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -57,6 +66,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     );
   }
 
+  /// Makes a new plan after an error.
   void _generateAgain() {
     ref.invalidate(plannerStateOf);
     ref.invalidate(studySessionsOf);
@@ -68,8 +78,10 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
   Widget build(BuildContext context) {
     final proposal = ref.watch(plannerProposalProvider);
     final view = ref.watch(plannerViewProvider);
+    // Keep the automatic replanning running.
     ref.listen(adaptiveReplanProvider, (_, _) {});
     return PopScope(
+      // Back does not work while saving.
       canPop: !_isAccepting,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) ref.read(adaptiveReplanProvider.notifier).endReview();
@@ -97,6 +109,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
                   data: (view) => _review(view, proposal),
                 ),
         ),
+        // The Reject and Accept buttons.
         bottomNavigationBar: proposal.value == null || !view.hasValue
             ? null
             : SafeArea(
@@ -127,15 +140,19 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     );
   }
 
+  /// The page: numbers, warnings, tabs and sessions.
   Widget _review(PlannerView view, PlanProposal proposal) {
     final textTheme = Theme.of(context).textTheme;
     final result = proposal.result;
+    // The future sessions of the current plan.
     final accepted = <AcceptedSlot>[
       for (final s in view.sessions)
         if (view.canMove(s) && !s.startAt.isBefore(proposal.generatedAt))
           (taskId: s.taskId, slot: view.localSlot(s)),
     ];
+    // Compare the two plans.
     final changes = diffPlans(accepted, result.sessions);
+    // What the open tab shows.
     final shown = switch (_tab) {
       _Tab.changes => [
         for (final c in changes)
@@ -151,6 +168,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
       ],
     };
 
+    // One number with its label.
     Widget count(PlanChangeKind kind, String label) => Expanded(
       child: Column(
         children: [
@@ -176,7 +194,9 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
           ],
         ),
         const SizedBox(height: StudyFlowSpacing.md),
+        // Warnings from the engine.
         for (final warning in result.warnings) PlannerBanner(warning.message),
+        // The tabs.
         SegmentedButton<_Tab>(
           showSelectedIcon: false,
           segments: const [
@@ -199,6 +219,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
                   : 'Nothing is scheduled in this view.',
             ),
           ),
+        // The sessions.
         for (final change in shown)
           _tile(view, change, result.explanations[change.taskId]),
         Text(
@@ -210,6 +231,7 @@ class _PlanReviewScreenState extends ConsumerState<PlanReviewScreen> {
     );
   }
 
+  /// One session with its time, reason and label.
   Widget _tile(PlannerView view, PlanChange change, String? reason) {
     final previous = change.previousSlot;
     return PlannerSessionTile(

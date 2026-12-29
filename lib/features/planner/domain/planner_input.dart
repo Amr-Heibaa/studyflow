@@ -13,6 +13,7 @@ enum PlanLevel {
 
   const PlanLevel(this.score);
 
+  /// The number used in the task score.
   final int score;
 }
 
@@ -32,13 +33,16 @@ class PlanTask {
   final String courseId;
   final String title;
 
+  /// The last time to finish the task.
   final DateTime deadline;
 
   /// Minutes still to study.
   final int remainingMinutes;
 
+  /// How important the task is.
   final PlanLevel priority;
 
+  /// How hard the course is.
   final PlanLevel difficulty;
 }
 
@@ -54,6 +58,8 @@ class ClassSlot {
 
   /// 1 = Monday, 7 = Sunday.
   final int dayOfWeek;
+
+  /// Start and end of the class.
   final MinuteRange time;
 }
 
@@ -61,8 +67,10 @@ class ClassSlot {
 class WeeklyAvailability {
   const WeeklyAvailability(this.days);
 
+  /// No free time.
   const WeeklyAvailability.none() : days = const {};
 
+  /// Day number (1 = Monday) and the free times of that day.
   final Map<int, List<MinuteRange>> days;
 }
 
@@ -73,6 +81,7 @@ class DateOverride {
   /// Null keeps the weekly time.
   final List<MinuteRange>? availableSlots;
 
+  /// Busy times on this date.
   final List<MinuteRange> blockedSlots;
 }
 
@@ -85,6 +94,8 @@ class LoggedStudy {
   }) : assert(actualMinutes > 0);
 
   final String taskId;
+
+  /// When and how long the student studied.
   final DateTime studiedAt;
   final int actualMinutes;
 }
@@ -109,6 +120,7 @@ class StudyPreferences {
         dailyLimitMinutes: settings.dailyLimitMinutes,
       );
 
+  /// Session length, break and most minutes per day.
   final int sessionMinutes;
   final int breakMinutes;
   final int dailyLimitMinutes;
@@ -129,16 +141,20 @@ class PlanInput {
     this.prefs = const StudyPreferences(),
   });
 
+  /// The time now for the student.
   final DateTime now;
 
   final String timeZone;
 
+  /// The tasks to plan.
   final List<PlanTask> tasks;
 
+  /// Classes, weekly free time and changes for some dates.
   final List<ClassSlot> classes;
   final WeeklyAvailability weekly;
   final Map<LocalDate, DateOverride> overrides;
 
+  /// Sessions with a time the student chose.
   final List<StudySession> pinned;
 
   /// Already-started, not-ended accepted sessions. Reserve their time and
@@ -146,8 +162,10 @@ class PlanInput {
   /// start. Optional for existing engine callers (D-043).
   final List<StudySession> ongoing;
 
+  /// What the student studied today.
   final List<LoggedStudy> logsToday;
 
+  /// Session length, break and daily limit.
   final StudyPreferences prefs;
 
   /// The plan covers 7 days.

@@ -38,6 +38,7 @@ import '../study_tracking/fake_study_log_repository.dart';
 /// Monday 14 December 2026, 10:00 in Cairo.
 final _now = DateTime.utc(2026, 12, 14, 8);
 
+/// A clock the test can change.
 class _MutableClock implements Clock {
   _MutableClock(this.value);
   DateTime value;
@@ -45,6 +46,7 @@ class _MutableClock implements Clock {
   DateTime now() => value;
 }
 
+/// A saved 50-minute session.
 StudySession _session(
   String id, {
   int day = 14,
@@ -73,6 +75,7 @@ ProposedSession _proposed(int day, int hour) => ProposedSession(
   ),
 );
 
+/// A fake planner repository.
 class _Planner implements PlannerProposalRepository {
   _Planner({this.sessions = const []});
 
@@ -85,11 +88,13 @@ class _Planner implements PlannerProposalRepository {
   int unpinCalls = 0;
   final changes = StreamController<List<StudySession>>.broadcast();
 
+  /// Sends new sessions to the screen.
   void publish(List<StudySession> value) {
     sessions = value;
     changes.add(value);
   }
 
+  /// Makes saving wait until the test ends it.
   Completer<void>? saving;
   PlannerState state = const PlannerState(
     planRevision: 1,
@@ -177,6 +182,7 @@ class _Planner implements PlannerProposalRepository {
   });
 }
 
+/// Opens the planner screen with fake data.
 Future<void> _pump(
   WidgetTester tester,
   _Planner planner, {
@@ -259,6 +265,7 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// Taps a button by its key.
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.tap(find.byKey(Key(key)));
@@ -300,6 +307,7 @@ Future<void> _backWhileSaving(
 void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
+  // The planner screen.
   group('S16 planner', () {
     for (final brightness in Brightness.values) {
       testWidgets('shows seven days from today (${brightness.name})', (
@@ -337,6 +345,7 @@ void main() {
     });
   });
 
+  // The review screen.
   group('S17 review', () {
     _Planner withChanges() =>
         _Planner(sessions: [_session('s1'), _session('s2', day: 15)])
@@ -446,6 +455,7 @@ void main() {
     });
   });
 
+  // The session details screen.
   group('S18 session details', () {
     testWidgets('an invalid move is refused with its reason', (tester) async {
       final planner = _Planner(sessions: [_session('s1')])
@@ -749,6 +759,7 @@ void main() {
     });
   });
 
+  // Automatic new plans.
   group('SF-026 replanning', () {
     const changed = PlannerState(
       planRevision: 1,

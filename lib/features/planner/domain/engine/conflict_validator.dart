@@ -14,24 +14,30 @@ List<String> validateSession(
   List<StudySession> otherSessions = const [],
 }) {
   final reasons = <String>[];
+  // The day and length of the session.
   final date = LocalDate.fromDateTime(slot.start);
   final minutes = slot.end.difference(slot.start).inMinutes;
 
+  // Not in the past.
   if (slot.start.isBefore(input.now)) {
     reasons.add('This time has already passed.');
   }
+  // Inside the 7 days.
   if (!horizonDates(input).contains(date)) {
     reasons.add('Pick a time within the next 7 days.');
   }
+  // Starts and ends on the same day.
   final endMinute = exclusiveEndMinute(date, slot.end);
   if (endMinute == null || endMinute <= minuteOfDay(slot.start)) {
     reasons.add('A session must end on the same day it starts.');
     return reasons;
   }
+  // Before the deadline.
   if (slot.end.isAfter(task.deadline)) {
     reasons.add('The session ends after the task deadline.');
   }
 
+  // Not during a class.
   final range = MinuteRange(minuteOfDay(slot.start), endMinute);
   for (final c in input.classes) {
     if (c.dayOfWeek == date.isoWeekday && c.time.overlaps(range)) {
@@ -39,6 +45,7 @@ List<String> validateSession(
       break;
     }
   }
+  // Inside the student's free time.
   final fitsOpenTime = openTimeOn(input, date).any(
     (open) =>
         open.startMinute <= range.startMinute &&
@@ -48,6 +55,7 @@ List<String> validateSession(
     reasons.add('It is outside your available study time.');
   }
 
+  // Not over another session, and with a break between them.
   final sameDay = otherSessions
       .where((s) => LocalDate.fromDateTime(s.startAt) == date)
       .toList();
@@ -75,6 +83,7 @@ List<String> validateSession(
     }
   }
 
+  // Not over the daily limit.
   final loggedToday = date == LocalDate.fromDateTime(input.now)
       ? input.logsToday.fold(0, (sum, log) => sum + log.actualMinutes)
       : 0;
@@ -83,6 +92,7 @@ List<String> validateSession(
     reasons.add('It goes over your daily study limit.');
   }
 
+  // Not more than the task needs.
   final plannedForTask = otherSessions
       .where((s) => s.taskId == task.id)
       .fold(0, (sum, s) => sum + s.plannedMinutes);

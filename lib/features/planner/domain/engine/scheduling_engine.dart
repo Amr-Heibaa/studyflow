@@ -53,6 +53,7 @@ class SchedulingEngine implements PlannerEngine {
     final validPins = <StudySession>[];
     for (final pin in input.pinned) {
       final task = tasks.where((t) => t.id == pin.taskId).firstOrNull;
+      // Check that the pinned time is still allowed.
       final reasons = task == null
           ? ['Its task is no longer active.']
           : validateSession(
@@ -106,6 +107,7 @@ class SchedulingEngine implements PlannerEngine {
           cap: [day.capacityMinutes],
         ),
     ];
+    // The free time that is left now.
     List<DayFreeTime> currentFree() => [
       for (final d in days)
         DayFreeTime(
@@ -121,12 +123,14 @@ class SchedulingEngine implements PlannerEngine {
     // 5. Add one session each round.
     final unusable = <String>{};
     while (true) {
+      // Tasks that still need time.
       final candidates = [
         for (final t in tasks)
           if (need[t.id]! > 0 && !unusable.contains(t.id)) t,
       ];
       if (candidates.isEmpty) break;
 
+      // Give each task a score. The highest is first.
       final free = currentFree();
       final scores = [
         for (final t in candidates)
@@ -137,6 +141,7 @@ class SchedulingEngine implements PlannerEngine {
           ),
       ]..sort(compareScores);
       final top = scores.first;
+      // Choose a closer deadline if it is in danger.
       final pick = protectDeadlines(
         pick: top.task,
         candidates: candidates,
@@ -145,6 +150,7 @@ class SchedulingEngine implements PlannerEngine {
         prefs: input.prefs,
       );
 
+      // Put the session in the first free time.
       final placed = _placeEarliest(days, pick, need[pick.id]!, input.prefs);
       if (placed == null) {
         unusable.add(pick.id);
@@ -153,8 +159,10 @@ class SchedulingEngine implements PlannerEngine {
       sessions.add(
         ProposedSession(taskId: pick.id, courseId: pick.courseId, slot: placed),
       );
+      // The task needs less time now.
       need[pick.id] =
           need[pick.id]! - placed.end.difference(placed.start).inMinutes;
+      // Save the reason for the student.
       explanations.putIfAbsent(
         pick.id,
         () => pick.id == top.task.id
@@ -187,6 +195,7 @@ class SchedulingEngine implements PlannerEngine {
       );
     }
 
+    // Sort by time.
     sessions.sort((a, b) => a.slot.start.compareTo(b.slot.start));
     return PlanResult(
       sessions: sessions,
@@ -196,6 +205,7 @@ class SchedulingEngine implements PlannerEngine {
   }
 }
 
+/// The same data with only the valid pinned sessions.
 PlanInput _withPins(PlanInput input, List<StudySession> pins) => PlanInput(
   now: input.now,
   timeZone: input.timeZone,
@@ -218,8 +228,11 @@ TimeSlot? _placeEarliest(
 ) {
   for (final day in days) {
     final dayStart = day.date.midnightLike(task.deadline);
+    // This day is after the deadline.
     if (!task.deadline.isAfter(dayStart)) return null;
+    // This day is full.
     if (day.cap[0] <= 0) continue;
+    // On the deadline day, stop at the deadline.
     final cutoff =
         task.deadline.isBefore(day.date.addDays(1).midnightLike(task.deadline))
         ? minuteOfDay(task.deadline)
@@ -228,6 +241,7 @@ TimeSlot? _placeEarliest(
       final end = slot[1] < cutoff ? slot[1] : cutoff;
       var dur = end - slot[0];
       if (dur <= 0) continue;
+      // Not more than one session, the work left or the day limit.
       for (final limit in [prefs.sessionMinutes, need, day.cap[0]]) {
         if (dur > limit) dur = limit;
       }

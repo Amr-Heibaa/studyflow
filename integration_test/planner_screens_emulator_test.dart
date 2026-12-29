@@ -32,10 +32,13 @@ import 'package:studyflow/models/models.dart';
 import '../test/notifications/fake_local_notifications.dart';
 
 const _password = 'Password1';
+
+/// Read from the server, not from the phone.
 const _server = GetOptions(source: Source.server);
 final _start = DateTime.utc(2026, 12, 14, 8, 0, 20); // Monday 10:00:20 Cairo
 final _created = _start.subtract(const Duration(days: 3));
 
+/// A clock the test can change.
 class _MutableClock implements Clock {
   DateTime value = _start;
   @override
@@ -48,6 +51,8 @@ typedef _Stored = ({
   Map<String, dynamic> task,
   Map<String, Map<String, dynamic>> sessions,
 });
+
+/// A test student with one task.
 typedef _Account = ({String uid, String email, String task});
 
 void main() {
@@ -59,6 +64,7 @@ void main() {
   late FirebaseAuthRepository auth;
   late _MutableClock clock;
 
+  // Connect to the emulators once.
   setUpAll(() async {
     TimeZoneBootstrap.initialize();
     environment = await FirebaseBootstrap.initialize();
@@ -159,6 +165,7 @@ void main() {
     return (uid: uid, email: email, task: task);
   }
 
+  /// Reads the saved plan, task and sessions.
   Future<_Stored> stored(_Account account) async {
     final user = db.collection('users').doc(account.uid);
     final sessions = await user.collection('studySessions').get(_server);
@@ -178,6 +185,7 @@ void main() {
     expect(now.sessions, before.sessions);
   }
 
+  /// Opens the app on the Planner tab.
   Future<ProviderContainer> openPlanner(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -585,6 +593,7 @@ List<({DateTime start, DateTime end, int minutes})> _plan(
       ),
 ]..sort((a, b) => a.start.compareTo(b.start));
 
+/// Opens the Planner tab.
 Future<void> _selectPlanner(WidgetTester tester) async {
   final tab = find.descendant(
     of: find.byType(NavigationBar),
@@ -596,6 +605,7 @@ Future<void> _selectPlanner(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Makes a new plan and accepts it.
 Future<void> _generateAgainAndAccept(WidgetTester tester) async {
   await tester.tap(find.text('Generate again'));
   await _waitFor(tester, find.byKey(const Key('planAccept')));
@@ -603,6 +613,7 @@ Future<void> _generateAgainAndAccept(WidgetTester tester) async {
   await _waitUntilGone(tester, find.byType(PlanReviewScreen));
 }
 
+/// Taps a button by its key.
 Future<void> _tap(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
   await tester.ensureVisible(finder);
@@ -611,12 +622,15 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pump();
 }
 
+/// Waits until the widget is on the screen.
 Future<void> _waitFor(WidgetTester tester, Finder finder) =>
     _waitUntil(tester, () => finder.evaluate().isNotEmpty, '$finder');
 
+/// Waits until the widget is gone.
 Future<void> _waitUntilGone(WidgetTester tester, Finder finder) =>
     _waitUntil(tester, () => finder.evaluate().isEmpty, 'no $finder');
 
+/// Waits up to 20 seconds.
 Future<void> _waitUntil(
   WidgetTester tester,
   bool Function() done,

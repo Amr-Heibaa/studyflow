@@ -37,6 +37,7 @@ extension PlannerMinuteRange on MinuteRange {
 class TimeSlot {
   TimeSlot(this.start, this.end) : assert(end.isAfter(start));
 
+  /// When it starts and ends.
   final DateTime start;
   final DateTime end;
 

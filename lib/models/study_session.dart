@@ -1,14 +1,10 @@
-/// Shared models for planned study sessions (SF-005).
-///
-/// Mirrors `users/{uid}/studySessions/{sessionId}` in docs/DATABASE_DESIGN.md.
-/// Pure Dart: no Flutter or Firebase imports. Firestore `Timestamp` mapping is
-/// done by the repository (SF-024), never here.
+/// Models for study sessions.
 library;
 
-/// Lifecycle of a study session.
+/// The status of a session.
 enum SessionStatus { planned, completed, missed, cancelled }
 
-/// A study session that belongs to the accepted plan (or its history).
+/// A planned study session.
 class StudySession {
   const StudySession({
     required this.id,
@@ -23,17 +19,20 @@ class StudySession {
   });
 
   final String id;
+
+  /// The task and course to study.
   final String taskId;
   final String courseId;
+
+  /// When it starts and ends.
   final DateTime startAt;
   final DateTime endAt;
   final int plannedMinutes;
   final SessionStatus status;
 
-  /// A pinned session was fixed by the student; the engine keeps it if it is
-  /// still valid and reports it otherwise.
+  /// The student chose this time.
   final bool isPinned;
 
-  /// The `plannerState.planRevision` this session was accepted in.
+  /// The number of the plan that made it.
   final int planRevision;
 }

@@ -1,4 +1,4 @@
-// SF-026 (SFP-30): when a new plan is proposed automatically. No Firebase.
+// Tests for automatic replanning.
 
 import 'dart:async';
 
@@ -24,14 +24,17 @@ import 'package:studyflow/models/models.dart';
 import '../models/model_fixtures.dart';
 import '../study_tracking/fake_study_log_repository.dart';
 
+/// Monday 14 December 2026, 10:00 in Cairo.
 final _now = DateTime.utc(2026, 12, 14, 8);
 
+/// A clock the test can change.
 class _Clock implements Clock {
   DateTime value = _now;
   @override
   DateTime now() => value;
 }
 
+/// The signed-in student.
 class _Account extends Notifier<String?> {
   @override
   String? build() => 'student-a';
@@ -40,6 +43,7 @@ class _Account extends Notifier<String?> {
 
 final _accountProvider = NotifierProvider<_Account, String?>(_Account.new);
 
+/// A 30-minute session.
 StudySession _session(String id, DateTime start) => StudySession(
   id: id,
   taskId: 't1',
@@ -52,7 +56,7 @@ StudySession _session(String id, DateTime start) => StudySession(
   planRevision: 1,
 );
 
-/// Stores revisions and sessions like Firestore does, and streams them.
+/// A fake planner repository.
 class _Planner implements PlannerProposalRepository {
   _Planner(this.clock);
 
@@ -64,12 +68,16 @@ class _Planner implements PlannerProposalRepository {
     inputRevision: 1,
     generatedFromInputRevision: 1,
   );
+
+  /// Makes generating wait until the test ends it.
   Completer<void>? gate;
   Exception? error;
+
+  /// How many plans were made and accepted.
   int generated = 0;
   int accepted = 0;
 
-  /// What every planning-affecting repository write does.
+  /// The student's data changed.
   void bumpInput() {
     state = PlannerState(
       planRevision: state.planRevision,
@@ -80,6 +88,7 @@ class _Planner implements PlannerProposalRepository {
     _changes.add(null);
   }
 
+  /// Sends the value now and after every change.
   Stream<T> _live<T>(T Function() read) => Stream.multi((controller) {
     final changes = _changes.stream.listen((_) => controller.add(read()));
     controller.onCancel = changes.cancel;
@@ -138,6 +147,7 @@ void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
   late _Clock clock;
+  // One fake planner for each student.
   late _Planner a;
   late _Planner b;
   setUp(() {
@@ -146,6 +156,7 @@ void main() {
     b = _Planner(clock);
   });
 
+  /// Starts the providers with fake data.
   Future<ProviderContainer> start({int remainingMinutes = 120}) async {
     final container = ProviderContainer(
       overrides: [
@@ -181,6 +192,7 @@ void main() {
     return container;
   }
 
+  /// The plan that is waiting now.
   PlanProposal? proposal(ProviderContainer c) =>
       c.read(plannerProposalProvider).value;
 
@@ -207,7 +219,6 @@ void main() {
     expect(proposal(container)?.basedOnInputRevision, 2);
     expect(a.accepted, 0);
 
-    // Refreshed streams are not a new change.
     a._changes.add(null);
     container.invalidate(plannerViewProvider);
     await pumpEventQueue();
@@ -269,7 +280,6 @@ void main() {
     expect(proposal(container), same(reviewed));
     expect(a.generated, 1);
 
-    // The change is proposed once the outdated review is closed.
     replan.endReview();
     await pumpEventQueue();
     expect(a.generated, 2);
@@ -309,7 +319,6 @@ void main() {
     expect(a.accepted, 0);
     expect(a.sessions, [same(missed)]);
 
-    // Accepting plans the work again; the session stays in the history.
     await container.read(plannerProposalProvider.notifier).accept();
     await pumpEventQueue();
     expect(a.generated, 1);
@@ -361,7 +370,6 @@ void main() {
         method: StudyLogMethod.timer,
         createdAt: _now,
       );
-      // The study-log transaction raises the revision only for a new log.
       for (var i = 0; i < 2; i++) {
         if (await logs.recordStudySession(log) ==
             StudyLogWriteResult.recorded) {
@@ -399,7 +407,6 @@ void main() {
     expect(proposal(container), isNull);
     expect(b.generated, 0);
 
-    // The same revisions in B are B's own change.
     b.bumpInput();
     await pumpEventQueue();
     expect(b.generated, 1);

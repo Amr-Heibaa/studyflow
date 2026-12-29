@@ -351,5 +351,25 @@ All 22 files in `integration_test/`, one at a time, with `flutter test -d emulat
 
 - **A physical phone:** none was connected for this run. SFP-43 ran six files on one, see above.
 - **The release APK after the login screen**, and any run against the cloud project.
-- **The rules in the cloud project:** this run did not check which version is deployed there.
+- **The rules in the cloud project:** not part of this run; deployed later the same day, see below.
 - The limits listed in the sections above, and the open issues in `RELEASE_CHECKLIST.md`.
+
+### Cloud deployment and release — 2026-12-28
+
+| Step | Result |
+|---|---|
+| Rules in `studyflow-miu` before | The deny-all rules of 2026-12-06, no indexes; a copy was saved |
+| Rules published | The text of `firestore.rules` on `develop`, compared in full before publishing (383 lines). Published in the Firebase console, because the CLI was not signed in |
+| Indexes | `courses` (`isArchived`, `name`) and `tasks` (`deletedAt`, `deadline`), both enabled; none deleted |
+| Access without signing in | 4 reads and 1 write, all refused with 403 |
+| Release | #66 merged with a merge commit; `main` 34afc2733abcc8981790092e3522e6dd6096400e has the same files as `develop` bb8c0d4 |
+| CI on `main` | Passed: [run 52381923833](https://github.com/Amr-Heibaa/studyflow/actions/runs/52381923833) |
+| Final APK, `flutter build apk --release` on 34afc27 | Exit 0; 92,074,581 bytes, SHA-256 `ed12e3bb6cfa519b8b070c203b293eddf4924f0c0eb6650437f02e136a11ac90` |
+
+### Physical phone, final APK and cloud project — 2026-12-28
+
+**Passed, as reported by M1 (Amr Heiba), who did the test by hand.** The phone model and Android version were not recorded, and no screenshots or logs were kept.
+
+The steps M1 was given: install the APK built from 34afc27; register a dedicated test account; finish the set-up with a course; add a task; generate and accept a plan; log study time by hand and see it in Statistics; add a draft; close and reopen the app and find everything again; log out and log in again.
+
+The scanner and the dark theme were optional in this test, so it is no evidence for them on a phone.

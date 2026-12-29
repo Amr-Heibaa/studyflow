@@ -41,6 +41,7 @@ final class TaskRepositoryFailure implements Exception {
   String toString() => 'TaskRepositoryFailure($code)';
 }
 
+// Turns a task failure into a message for the UI.
 String taskErrorMessage(Object error) => error is TaskRepositoryFailure
     ? error.message
     : 'Could not complete the task action. Please try again.';

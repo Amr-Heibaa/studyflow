@@ -8,8 +8,7 @@ import '../../domain/task_draft.dart';
 import '../../providers/task_draft_providers.dart';
 import 'task_draft_form_screen.dart';
 
-/// S27 — Drafts: quick notes about possible tasks, kept only on this phone
-/// (SFP-62).
+/// The list of drafts.
 class TaskDraftsScreen extends ConsumerWidget {
   const TaskDraftsScreen({super.key});
 
@@ -67,6 +66,7 @@ class TaskDraftsScreen extends ConsumerWidget {
     );
   }
 
+  /// Opens the add or edit form.
   static Future<void> _openForm(BuildContext context, [TaskDraft? draft]) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -74,6 +74,7 @@ class TaskDraftsScreen extends ConsumerWidget {
         ),
       );
 
+  /// Asks first, then deletes the draft.
   static Future<void> _delete(
     BuildContext context,
     WidgetRef ref,
@@ -98,6 +99,7 @@ class TaskDraftsScreen extends ConsumerWidget {
   }
 }
 
+/// One draft in the list.
 class _DraftCard extends StatelessWidget {
   const _DraftCard({
     required this.draft,

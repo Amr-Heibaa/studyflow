@@ -16,7 +16,6 @@ const _relative =
     '(?:today|tonight|tomorrow|(?:next|this|coming) (?:week|month|$_weekday)\\b|'
     'end of (?:the |this |next )?(?:week|month|day)|in \\d+ (?:days?|weeks?))';
 
-/// Start of a date, weekday, relative date or time inside a sentence.
 const deadlineStart =
     '(?:$_weekday\\b[ ,]|$_weekday\$|$_relative|'
     '\\d{1,2}(?:st|nd|rd|th)? (?:of )?$_month\\b|$_month\\.? \\d|'
@@ -25,16 +24,16 @@ const deadlineStart =
 
 final monthOrWeekday = RegExp('^(?:$_month|$_weekday)\$', caseSensitive: false);
 
+/// Checks if the text starts with a date.
 bool startsWithDate(String text) =>
     RegExp('^$deadlineStart', caseSensitive: false).hasMatch(text);
 
-/// Whether [text] says that it is about a date or a deadline.
+/// Checks if the text talks about a deadline.
 bool hasDeadlineWords(String text) => RegExp(
   '\\b(?:due|deadline)\\b|\\b$deadlineStart',
   caseSensitive: false,
 ).hasMatch(text);
 
-/// Wording that makes a date the task's deadline (or the day of a quiz/exam).
 final _cue = RegExp(
   r'\b(?:due|deadline|submit(?:ted)?|submission|deliver(?:ed)?|hand(?:ed)? in|'
   r'no later than|before|by|held|scheduled|takes? place|will be|date|on|'
@@ -42,7 +41,6 @@ final _cue = RegExp(
   caseSensitive: false,
 );
 
-/// Dates about something else.
 final _otherDate = RegExp(
   r'\b(?:posted|published|announced|issued|released|updated|dated|created|'
   r'starts?|opens?|available from)\b[^.\n]*$',
@@ -53,7 +51,6 @@ final _deadlineWord = RegExp(
   caseSensitive: false,
 );
 
-// Dates with a full year may be broken over two lines by OCR.
 final _dayMonthYear = RegExp(
   '(?<![\\d/.-])(\\d{1,2})(?:st|nd|rd|th)?( |\\n)(?:of )?($_month)\\b\\.?,?'
   '\\s(\\d{4})(?!\\d)',
@@ -70,8 +67,6 @@ final _numericDate = RegExp(
   r'(?<![\d/.-])(\d{1,2}) ?([-/.]) ?(\d{1,2}) ?\2 ?(\d{4}|\d{2})(?![\d/])',
 );
 
-/// Date-like text that cannot be read without guessing: no year, or OCR
-/// letters among the digits.
 final _unclearDates = [
   RegExp('\\b[\\dOoIl]{1,2}(?:st|nd|rd|th)? $_month\\b', caseSensitive: false),
   RegExp('\\b$_month\\b\\.? [\\dOoIl]{1,4}\\b', caseSensitive: false),
@@ -101,6 +96,7 @@ final _unclearTime = RegExp(
   caseSensitive: false,
 );
 
+/// A date found in the text.
 final class _DateMention {
   const _DateMention(this.start, this.end, this.field);
 
@@ -109,10 +105,7 @@ final class _DateMention {
   final ParsedField<LocalDate> field;
 }
 
-/// Reads the deadline from normalized text.
-///
-/// One clearly labelled date and time, or an issue. A missing year, unknown
-/// day/month order, AM/PM or a second date is never resolved by guessing.
+/// Finds the deadline date and time.
 ParsedDeadline parseDeadline(String source) {
   final mentions = _dateMentions(source);
   var masked = source;
@@ -142,7 +135,7 @@ ParsedDeadline parseDeadline(String source) {
   } else {
     final values = {for (final mention in relevant) mention.field.value};
     final unclear = _unclearDates
-        .take(4) // Relative wording next to a full date only repeats it.
+        .take(4)
         .any((pattern) => pattern.hasMatch(masked));
     final first = relevant.first;
     if (values.length > 1 || unclear) {
@@ -158,7 +151,7 @@ ParsedDeadline parseDeadline(String source) {
   return (date: date, minuteOfDay: _parseTime(source, masked, used));
 }
 
-/// Whether nothing remains of [text] besides deadline wording.
+/// Checks if the text has only a deadline.
 bool isOnlyDeadline(String text) {
   if (!hasDeadlineWords(text)) return false;
   var rest = text;
@@ -179,6 +172,7 @@ bool isOnlyDeadline(String text) {
   return !RegExp('[A-Za-z]{2}').hasMatch(rest);
 }
 
+/// Finds all dates in the text.
 List<_DateMention> _dateMentions(String source) {
   final mentions = <_DateMention>[];
   void add(RegExpMatch match, ParsedField<LocalDate> field) {
@@ -194,7 +188,6 @@ List<_DateMention> _dateMentions(String source) {
     add(m, _date(m[1]!, m[3]!, m[4]!));
   }
   for (final m in _dayMonthYear.allMatches(source)) {
-    // "Quiz 3⏎December 2026" does not say the 3rd of December.
     if (m[2] == '\n' &&
         !RegExp(
           '(?:\\b(?:on|by|due|before|day|$_weekday),? ?|[:,] ?|^|\\n)\$',
@@ -223,7 +216,7 @@ List<_DateMention> _dateMentions(String source) {
   return mentions..sort((a, b) => a.start.compareTo(b.start));
 }
 
-/// Rejects a date that is one end of a range or contradicts its weekday.
+/// Rejects a date range or a wrong weekday.
 ParsedField<LocalDate> _checked(
   String source,
   RegExpMatch match,
@@ -248,6 +241,7 @@ ParsedField<LocalDate> _checked(
   return field;
 }
 
+/// Builds a date and checks that it exists.
 ParsedField<LocalDate> _date(String year, String month, String day) {
   final y = int.parse(year);
   final m = int.parse(month);
@@ -258,6 +252,7 @@ ParsedField<LocalDate> _date(String year, String month, String day) {
   return ParsedField.found(LocalDate(y, m, d));
 }
 
+/// Turns a month name into a number.
 int _monthNumber(String name) =>
     const [
       'jan', 'feb', 'mar', 'apr', 'may', 'jun', //
@@ -265,7 +260,7 @@ int _monthNumber(String name) =>
     ].indexOf(name.substring(0, 3).toLowerCase()) +
     1;
 
-/// The current sentence up to [offset]; the previous line when it is empty.
+/// Gets the words before the date.
 String _sentenceBefore(String source, int offset) {
   final before = source.substring(0, offset);
   final line = before.lastIndexOf('\n') + 1;
@@ -281,9 +276,11 @@ String _sentenceBefore(String source, int offset) {
   return previous.substring(previous.lastIndexOf('\n') + 1);
 }
 
+/// Checks for words like "due" before the date.
 bool _hasCue(String source, int offset) =>
     _cue.hasMatch(_sentenceBefore(source, offset));
 
+/// Finds the deadline time.
 ParsedField<int> _parseTime(String source, String masked, _DateMention? date) {
   final values = <int>{};
   var unclear = false;
@@ -327,7 +324,7 @@ ParsedField<int> _parseTime(String source, String masked, _DateMention? date) {
       for (final match in _time.allMatches(sentence)) {
         final minutes = match[2] ?? match[3];
         final half = match[4]?.toLowerCase();
-        if (minutes == null && half == null) continue; // A plain number.
+        if (minutes == null && half == null) continue;
         add(
           _minuteOfDay(int.parse(match[1]!), int.parse(minutes ?? '0'), half),
         );
@@ -345,6 +342,7 @@ ParsedField<int> _parseTime(String source, String masked, _DateMention? date) {
       : const ParsedField.missing();
 }
 
+/// Turns a time into minutes of the day.
 ParsedField<int> _minuteOfDay(int hour, int minute, String? half) {
   if (minute > 59 || hour > 23 || (half != null && (hour < 1 || hour > 12))) {
     return const ParsedField.invalid();
@@ -354,7 +352,6 @@ ParsedField<int> _minuteOfDay(int hour, int minute, String? half) {
       (hour % 12 + (half == 'p' ? 12 : 0)) * 60 + minute,
     );
   }
-  // "5:00" may be morning or evening.
   if (hour >= 1 && hour <= 12) return const ParsedField.ambiguous();
   return ParsedField.found(hour * 60 + minute);
 }

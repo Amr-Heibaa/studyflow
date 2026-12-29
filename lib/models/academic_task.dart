@@ -7,6 +7,7 @@ const _unset = Object();
 
 /// A student's academic task stored under `users/{uid}/tasks/{taskId}`.
 final class AcademicTask {
+  // Creates a validated task.
   factory AcademicTask({
     required String id,
     required String courseId,
@@ -76,6 +77,7 @@ final class AcademicTask {
     required this.deletedAt,
   });
 
+  // Reads a task from stored fields.
   factory AcademicTask.fromMap({
     required String id,
     required Map<String, Object?> map,
@@ -120,6 +122,7 @@ final class AcademicTask {
   bool isOverdueAt(DateTime now) =>
       status != AcademicTaskStatus.completed && now.toUtc().isAfter(deadline);
 
+  // Checks the task fields for invalid values.
   static List<String> validateFields({
     required String id,
     required String courseId,
@@ -154,6 +157,7 @@ final class AcademicTask {
     return errors;
   }
 
+  // Converts the task to storage fields.
   Map<String, Object?> toMap({
     ModelDateCodec dateCodec = ModelDateCodec.dateTime,
   }) {
@@ -178,6 +182,7 @@ final class AcademicTask {
     return map;
   }
 
+  // Creates an updated copy of the task.
   AcademicTask copyWith({
     String? id,
     String? courseId,

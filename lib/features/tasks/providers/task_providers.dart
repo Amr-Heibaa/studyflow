@@ -18,6 +18,7 @@ import '../domain/task_form_input.dart';
 typedef TaskIdGenerator = String Function();
 typedef TaskRepositoryFactory = TaskRepository Function(String uid);
 
+// Disables automatic provider retries.
 Duration? _noRetry(int retryCount, Object error) => null;
 
 final taskClockProvider = Provider<Clock>((ref) => const SystemClock());
@@ -85,13 +86,19 @@ class TaskFilterController extends Notifier<TaskFilter> {
     return const TaskFilter();
   }
 
+  // Updates the task search text.
   void setSearch(String value) => state = state.copyWith(search: value);
+  // Updates the course filter.
   void setCourse(String? value) => state = state.copyWith(courseId: value);
+  // Updates the task type filter.
   void setType(AcademicTaskType? value) => state = state.copyWith(type: value);
+  // Updates the task status filter.
   void setStatus(AcademicTaskStatus? value) =>
       state = state.copyWith(status: value);
+  // Updates the priority filter.
   void setPriority(AcademicTaskPriority? value) =>
       state = state.copyWith(priority: value);
+  // Resets the task filters.
   void clear() => state = const TaskFilter();
 }
 
@@ -121,6 +128,7 @@ final class TaskFilter {
   int get activeFilterCount =>
       [courseId, type, status, priority].where((value) => value != null).length;
 
+  // Checks whether a task matches all selected filters.
   bool matches(AcademicTask task) {
     final query = search.trim().toLowerCase();
     return (query.isEmpty || task.title.toLowerCase().contains(query)) &&
@@ -130,6 +138,7 @@ final class TaskFilter {
         (priority == null || task.priority == priority);
   }
 
+  // Creates an updated set of filters.
   TaskFilter copyWith({
     String? search,
     Object? courseId = _unset,
@@ -164,6 +173,7 @@ class TaskController extends Notifier<AsyncValue<void>> {
     return const AsyncData(null);
   }
 
+  // Creates a task through the repository.
   Future<TaskActionResult> add(TaskFormInput input, {required String taskId}) {
     final task = input.createTask(
       id: taskId,
@@ -172,6 +182,7 @@ class TaskController extends Notifier<AsyncValue<void>> {
     return _run(() => ref.read(taskRepositoryProvider).add(task));
   }
 
+  // Saves the edited task through the repository.
   Future<TaskActionResult> update(AcademicTask existing, TaskFormInput input) {
     final task = input.updateTask(
       existing,
@@ -180,12 +191,15 @@ class TaskController extends Notifier<AsyncValue<void>> {
     return _run(() => ref.read(taskRepositoryProvider).update(task));
   }
 
+  // Requests a soft delete.
   Future<TaskActionResult> delete(String taskId) =>
       _run(() => ref.read(taskRepositoryProvider).delete(taskId));
 
+  // Requests task completion.
   Future<TaskActionResult> complete(String taskId) =>
       _run(() => ref.read(taskRepositoryProvider).complete(taskId));
 
+  // Runs an action and reports its loading or result state.
   Future<TaskActionResult> _run(Future<void> Function() action) async {
     if (state.isLoading) {
       return const TaskActionResult.failure(

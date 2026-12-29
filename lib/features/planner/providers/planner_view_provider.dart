@@ -22,7 +22,7 @@ import '../domain/planner_input.dart';
 import '../domain/time_slot.dart';
 import 'planner_providers.dart';
 
-/// Everything S16–S18 show, already loaded for one student (SF-025).
+/// The data used by the planner screens.
 class PlannerView {
   const PlannerView({
     required this.now,
@@ -36,31 +36,39 @@ class PlannerView {
     required this.setup,
   });
 
+  /// The time now and the student's time zone.
   final DateTime now;
   final String timeZone;
 
-  /// Today in the student's profile time zone.
+  /// Today for the student.
   final LocalDate today;
 
-  /// Stored sessions of the last two weeks and the seven planned days, in time
-  /// order.
+  /// The sessions, and the tasks and courses by ID.
   final List<StudySession> sessions;
   final Map<String, AcademicTask> tasks;
   final Map<String, Course> courses;
+
+  /// The state of the plan.
   final PlannerState state;
+
+  /// Most study minutes per day.
   final int dailyLimitMinutes;
+
+  /// What is missing before a plan can be made.
   final PlanningSetupStatus setup;
 
+  /// The 7 days on the screen.
   List<LocalDate> get days => [
     for (var i = 0; i < PlanInput.horizonDays; i++) today.addDays(i),
   ];
 
-  /// [session]'s time on the student's own clock (profile time zone).
+  /// The session time in the student's time zone.
   TimeSlot localSlot(StudySession session) => TimeSlot(
     profileWallTime(session.startAt, timeZone),
     profileWallTime(session.endAt, timeZone),
   );
 
+  /// Sessions of one day, without the cancelled ones.
   List<StudySession> sessionsOn(LocalDate date) => [
     for (final s in sessions)
       if (s.status != SessionStatus.cancelled &&
@@ -68,27 +76,28 @@ class PlannerView {
         s,
   ];
 
-  /// Planned but its time has passed (display only, nothing is written).
+  /// The time passed without studying.
   bool isMissed(StudySession s) => isSessionMissed(s, now);
 
-  /// [sessionsOn] without missed sessions: what the day still counts.
+  /// Sessions of one day, without the missed ones.
   List<StudySession> activeSessionsOn(LocalDate date) => [
     for (final s in sessionsOn(date))
       if (!isMissed(s)) s,
   ];
 
-  /// Only future planned sessions can be moved (D-041).
+  /// Only future sessions can be moved.
   bool canMove(StudySession s) =>
       s.status == SessionStatus.planned && !s.startAt.isBefore(now);
 
+  /// The task title, or a short text if it was removed.
   String taskTitle(String taskId) => tasks[taskId]?.title ?? 'Removed task';
 
-  /// Planning data changed after the accepted plan was generated (D-043).
+  /// The data changed after the plan was generated.
   bool get isOutOfDate =>
       state.planRevision > 0 &&
       state.inputRevision != state.generatedFromInputRevision;
 
-  /// Sessions missed since the plan was accepted whose work is still to do.
+  /// Missed sessions with work still left.
   List<StudySession> get missedSessions => [
     for (final s in sessions)
       if (isMissed(s) &&
@@ -100,16 +109,16 @@ class PlannerView {
         s,
   ];
 
-  /// The accepted plan should be revised (SF-026). The first plan is only made
-  /// when the student asks for it.
+  /// True if a new plan is needed.
   bool get needsReplan =>
       state.planRevision > 0 && (isOutOfDate || missedSessions.isNotEmpty);
 }
 
-/// Derived from the account-keyed streams (D-044): it keeps nothing itself.
+/// Loads the data for the planner screens.
 final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
   ref,
 ) {
+  // Read all the data. The screen updates when it changes.
   final zone = ref.watch(calendarTimeZoneProvider);
   final tasks = ref.watch(tasksProvider);
   final courses = ref.watch(taskCoursesProvider);
@@ -117,16 +126,15 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
   final setup = ref.watch(planningSetupProvider);
   final state = ref.watch(plannerStateProvider);
   final now = ref.watch(plannerClockProvider).now().toUtc();
-  // The window's one-day margins cover the seven local days in every zone; two
-  // weeks back find the sessions missed while the app was closed.
   final today = LocalDate.fromDateTime(now);
+  // Also read the last two weeks to find missed sessions.
   final sessions = ref.watch(
     studySessionsProvider((
       from: sessionWindowFor(today.addDays(-14)).from,
       to: sessionWindowFor(today).to,
     )),
   );
-  // Read the clock again when the next session ends: it may be missed.
+  // Update when the next session ends.
   final nextEnd = [
     for (final s in sessions.value ?? const <StudySession>[])
       if (s.status == SessionStatus.planned && s.endAt.isAfter(now)) s.endAt,
@@ -135,6 +143,7 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
     final timer = Timer(nextEnd.difference(now), ref.invalidateSelf);
     ref.onDispose(timer.cancel);
   }
+  // Wait for all the data, then build the view.
   return combineAccountData(
     [zone, tasks, courses, settings, setup, state, sessions],
     () => PlannerView(
@@ -151,10 +160,10 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
   );
 });
 
-/// Accepted sessions that no longer fit the student's current data: session ID
-/// → reason (SF-026).
+/// Sessions that no longer fit, with the reason.
 final invalidSessionsProvider =
     Provider.autoDispose<AsyncValue<Map<String, String>>>((ref) {
+      // Read the data needed for the check.
       final view = ref.watch(plannerViewProvider);
       final classes = ref.watch(timetableClassesProvider);
       final availability = ref.watch(weeklyAvailabilityProvider);
@@ -164,6 +173,7 @@ final invalidSessionsProvider =
       final overrides = today == null
           ? const AsyncLoading<List<AvailabilityOverride>>()
           : ref.watch(calendarOverridesProvider(today));
+      // Check every session against the new data.
       return combineAccountData(
         [view, classes, availability, settings, logs, overrides],
         () {
@@ -185,7 +195,7 @@ final invalidSessionsProvider =
       );
     });
 
-/// Retry for [plannerViewProvider]: reads its source streams again.
+/// Loads the planner data again.
 void retryPlannerView(WidgetRef ref) {
   ref.invalidate(studentProfileOf);
   ref.invalidate(tasksOf);

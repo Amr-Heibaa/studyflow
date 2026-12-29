@@ -1,20 +1,11 @@
-/// Everything the planner engine needs to build a plan (SF-005).
-///
-/// These are planner-side *views* of the shared data. The planner repository
-/// (SF-024) builds them from the shared models of SF-003 (tasks/courses),
-/// SF-004 (classes/availability/settings), SF-005 (sessions) and
-/// SF-006 (study logs). The engine never reads Firestore itself.
-///
-/// Pure Dart: no Flutter, Firebase or I/O.
+/// The data the planner engine needs.
 library;
 
 import '../../../models/study_session.dart';
 import '../../../models/user_settings.dart';
 import 'time_slot.dart';
 
-/// Three-step scale shared by student priority (low/medium/high) and course
-/// difficulty (easy/medium/hard). Score values come from
-/// docs/SCHEDULING_ENGINE.md: 20 / 60 / 100.
+/// Level of priority or difficulty, with its score.
 enum PlanLevel {
   low(20),
   medium(60),
@@ -22,10 +13,11 @@ enum PlanLevel {
 
   const PlanLevel(this.score);
 
+  /// The number used in the task score.
   final int score;
 }
 
-/// One active task as the planner sees it.
+/// A task to plan.
 class PlanTask {
   const PlanTask({
     required this.id,
@@ -41,20 +33,20 @@ class PlanTask {
   final String courseId;
   final String title;
 
-  /// Date and time the task is due (local time).
+  /// The last time to finish the task.
   final DateTime deadline;
 
-  /// Minutes still to study. Planning never changes this; only study logs do.
+  /// Minutes still to study.
   final int remainingMinutes;
 
-  /// The student's priority for this task.
+  /// How important the task is.
   final PlanLevel priority;
 
-  /// The difficulty of the task's course.
+  /// How hard the course is.
   final PlanLevel difficulty;
 }
 
-/// A recurring timetable class (lecture/tutorial/lab). Always blocked.
+/// A weekly class.
 class ClassSlot {
   const ClassSlot({
     required this.id,
@@ -64,34 +56,36 @@ class ClassSlot {
 
   final String id;
 
-  /// ISO day: 1 = Monday … 7 = Sunday.
+  /// 1 = Monday, 7 = Sunday.
   final int dayOfWeek;
+
+  /// Start and end of the class.
   final MinuteRange time;
 }
 
-/// The student's usual free time for each ISO weekday (1–7).
-/// A missing day or an empty list means "not available".
+/// The student's free time each week.
 class WeeklyAvailability {
   const WeeklyAvailability(this.days);
 
+  /// No free time.
   const WeeklyAvailability.none() : days = const {};
 
+  /// Day number (1 = Monday) and the free times of that day.
   final Map<int, List<MinuteRange>> days;
 }
 
-/// A change to availability for one specific date.
+/// A change for one date.
 class DateOverride {
   const DateOverride({this.availableSlots, this.blockedSlots = const []});
 
-  /// `null` = keep weekly availability; a list (even empty) replaces it.
-  /// An empty list means "not available at all that day".
+  /// Null keeps the weekly time.
   final List<MinuteRange>? availableSlots;
 
-  /// Busy periods subtracted afterwards.
+  /// Busy times on this date.
   final List<MinuteRange> blockedSlots;
 }
 
-/// Study minutes already logged, used to respect the daily limit.
+/// Study time already logged.
 class LoggedStudy {
   const LoggedStudy({
     required this.taskId,
@@ -100,6 +94,8 @@ class LoggedStudy {
   }) : assert(actualMinutes > 0);
 
   final String taskId;
+
+  /// When and how long the student studied.
   final DateTime studiedAt;
   final int actualMinutes;
 }
@@ -124,12 +120,13 @@ class StudyPreferences {
         dailyLimitMinutes: settings.dailyLimitMinutes,
       );
 
+  /// Session length, break and most minutes per day.
   final int sessionMinutes;
   final int breakMinutes;
   final int dailyLimitMinutes;
 }
 
-/// The full input of one planning run.
+/// All the data for one plan.
 class PlanInput {
   const PlanInput({
     required this.now,
@@ -144,20 +141,20 @@ class PlanInput {
     this.prefs = const StudyPreferences(),
   });
 
-  /// Current local time, injected (from a Clock), never read inside the engine.
+  /// The time now for the student.
   final DateTime now;
 
-  /// Student's IANA time zone, e.g. `Africa/Cairo`.
   final String timeZone;
 
-  /// Active tasks only (not completed, deleted or in an archived course).
+  /// The tasks to plan.
   final List<PlanTask> tasks;
 
+  /// Classes, weekly free time and changes for some dates.
   final List<ClassSlot> classes;
   final WeeklyAvailability weekly;
   final Map<LocalDate, DateOverride> overrides;
 
-  /// Pinned sessions to keep (if still valid) or report.
+  /// Sessions with a time the student chose.
   final List<StudySession> pinned;
 
   /// Already-started, not-ended accepted sessions. Reserve their time and
@@ -165,11 +162,12 @@ class PlanInput {
   /// start. Optional for existing engine callers (D-043).
   final List<StudySession> ongoing;
 
-  /// Study already logged today, counted against the daily limit.
+  /// What the student studied today.
   final List<LoggedStudy> logsToday;
 
+  /// Session length, break and daily limit.
   final StudyPreferences prefs;
 
-  /// Number of calendar days the plan covers, starting today.
+  /// The plan covers 7 days.
   static const int horizonDays = 7;
 }

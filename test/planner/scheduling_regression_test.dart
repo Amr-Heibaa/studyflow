@@ -1,7 +1,4 @@
-// Scheduling regression and edge cases (SF-036), on top of TC-01 … TC-18.
-//
-// The random weeks are built from fixed seeds, so a failure prints the seed
-// that reproduces it. TEST DATA ONLY.
+// Planner tests with random weeks and edge cases.
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -17,13 +14,17 @@ import 'package:studyflow/models/models.dart';
 
 import 'fixtures/planner_fixtures.dart';
 
+/// The engine under test.
 const _engine = SchedulingEngine();
+
+/// A fixed date for fields the tests do not check.
 final _stamp = DateTime.utc(2026, 1, 1);
 
+/// Length of a session in minutes.
 int _minutes(ProposedSession s) =>
     s.slot.end.difference(s.slot.start).inMinutes;
 
-/// What the student has stored, as the planner repository reads it.
+/// The saved data of one student.
 PlannerSnapshot _stored(
   DateTime now,
   String zone, {
@@ -62,6 +63,7 @@ PlannerSnapshot _stored(
   logs: logs,
 );
 
+/// Makes a test task.
 AcademicTask _task(
   String id, {
   required DateTime deadline,
@@ -82,7 +84,7 @@ AcademicTask _task(
   updatedAt: _stamp,
 );
 
-/// Up to [max] intervals, some of them only a few minutes long.
+/// Random time ranges.
 List<MinuteRange> _ranges(Random r, int max) => MinuteRange.normalize([
   for (var i = r.nextInt(max + 1); i > 0; i--)
     () {
@@ -92,6 +94,7 @@ List<MinuteRange> _ranges(Random r, int max) => MinuteRange.normalize([
     }(),
 ]);
 
+/// A week with random tasks, classes and free time.
 PlannerSnapshot _randomWeek(Random r, DateTime now, String zone) {
   final today = LocalDate.fromDateTime(profileWallTime(now, zone));
   return _stored(
@@ -149,8 +152,7 @@ PlannerSnapshot _randomWeek(Random r, DateTime now, String zone) {
   );
 }
 
-/// The same week later, with [accepted] stored as the plan and some of its
-/// sessions pinned. Sessions around the new time are ongoing or missed.
+/// The same week later, with an accepted plan.
 PlannerSnapshot _afterAccepting(
   Random r,
   PlannerSnapshot week,
@@ -183,8 +185,9 @@ PlannerSnapshot _afterAccepting(
   ],
 );
 
-/// Every planning rule, checked without the engine's own validator.
+/// Checks all the planning rules.
 void _expectRulesKept(PlanInput input, PlanResult plan) {
+  // All sessions sorted by time.
   final fixed = [
     for (final s in input.ongoing)
       (task: s.taskId, start: s.startAt, end: s.endAt),
@@ -197,6 +200,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
   int total(Iterable<({String task, DateTime start, DateTime end})> sessions) =>
       sessions.fold(0, (sum, s) => sum + s.end.difference(s.start).inMinutes);
 
+  // Deadline, free time and classes.
   for (final s in plan.sessions) {
     final task = input.tasks.singleWhere((t) => t.id == s.taskId);
     final date = LocalDate.fromDateTime(s.slot.start);
@@ -224,6 +228,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
       reason: 'class or busy time',
     );
   }
+  // The break between sessions.
   for (var i = 1; i < all.length; i++) {
     final sameDay =
         LocalDate.fromDateTime(all[i - 1].start) ==
@@ -234,6 +239,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
       reason: 'break',
     );
   }
+  // The daily limit.
   for (final date in horizonDates(input)) {
     final planned = plan.sessions.where(
       (s) => LocalDate.fromDateTime(s.slot.start) == date,
@@ -249,8 +255,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
     );
   }
 
-  // Planned + reported as missing is exactly the remaining work, and time is
-  // never reported as missing while some of it is still free.
+  // Planned and missing minutes equal the remaining work.
   final left = generateFreeTime(
     PlanInput(
       now: input.now,
@@ -287,6 +292,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
 void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
+  // 300 random weeks for each case.
   group('Random weeks keep every rule and can be accepted', () {
     const cairo = 'Africa/Cairo';
     const newYork = 'America/New_York';
@@ -308,7 +314,7 @@ void main() {
             _expectRulesKept(week.inputAt(now), first);
             final accepted = week.validateProposal(first.sessions, now);
 
-            // Replan later, around ongoing and pinned sessions.
+            // Some time later, make a second plan.
             final later = now.add(Duration(minutes: r.nextInt(3 * 1440)));
             final next = _afterAccepting(r, week, accepted, later);
             final input = next.inputAt(later);
@@ -323,8 +329,9 @@ void main() {
     }
   });
 
+  // The hour that repeats or is skipped.
   group('Clock change inside the study time', () {
-    /// The student studies 22:00-24:00 and 00:00-02:00 every day.
+    /// Free from 22:00 to 02:00 every day.
     List<String> plan(DateTime now) {
       final week = _stored(
         now,
@@ -378,6 +385,7 @@ void main() {
     });
   });
 
+  // Exact minutes at the deadline and the break.
   group('Minute boundaries', () {
     PlanResult plan({
       required DateTime deadline,

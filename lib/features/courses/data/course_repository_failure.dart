@@ -36,6 +36,7 @@ final class CourseRepositoryFailure implements Exception {
   String toString() => 'CourseRepositoryFailure($code)';
 }
 
+// Turns a course failure into a message for the UI.
 String courseErrorMessage(Object error) => error is CourseRepositoryFailure
     ? error.message
     : 'Could not complete the course action. Please try again.';

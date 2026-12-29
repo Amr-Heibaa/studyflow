@@ -12,6 +12,7 @@ import 'course_details_screen.dart';
 class ArchivedCoursesScreen extends ConsumerWidget {
   const ArchivedCoursesScreen({super.key});
 
+  // Displays the archived courses list.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final archived = ref.watch(archivedCoursesProvider);
@@ -74,6 +75,7 @@ class _ArchivedList extends ConsumerWidget {
     },
   );
 
+  // Asks the controller to restore a course.
   Future<void> _restore(
     BuildContext context,
     WidgetRef ref,

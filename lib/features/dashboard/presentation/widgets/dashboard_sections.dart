@@ -19,17 +19,16 @@ import '../../../statistics/providers/statistics_providers.dart';
 import '../../domain/dashboard.dart';
 import '../../providers/dashboard_providers.dart';
 
-/// Rows shown before "All tasks" takes over.
 const _maxTasks = 4;
 
-/// "Today", "Tomorrow", or "Mon, Dec 14".
+/// Writes a date as today, tomorrow or a short date.
 String _dayLabel(LocalDate date, LocalDate today) => date == today
     ? 'Today'
     : date == today.addDays(1)
     ? 'Tomorrow'
     : '${shortWeekday(date)}, ${shortDateLabel(date)}';
 
-/// A titled card with an optional link to the screen that owns its data.
+/// A titled card on Home.
 class _Section extends StatelessWidget {
   const _Section({
     required this.name,
@@ -40,7 +39,6 @@ class _Section extends StatelessWidget {
     this.onLink,
   });
 
-  /// Base of the keys: `dashboard<name>` and `dashboard<name>Link`.
   final String name;
   final String title;
   final bool isUrgent;
@@ -93,8 +91,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Loading, error and data of one section. The sections are independent, so
-/// these are single lines; the shared full-screen views would fill the page.
+/// Shows loading, an error or the data.
 class _SectionBody<T> extends StatelessWidget {
   const _SectionBody({
     required this.name,
@@ -127,6 +124,7 @@ class _SectionBody<T> extends StatelessWidget {
   );
 }
 
+/// A short text inside a card.
 class _Message extends StatelessWidget {
   const _Message(this.text, {this.icon, this.action});
 
@@ -158,6 +156,7 @@ class _Message extends StatelessWidget {
   }
 }
 
+/// A small coloured label.
 class _Pill extends StatelessWidget {
   const _Pill(this.label, {required this.background, required this.foreground});
 
@@ -183,7 +182,7 @@ class _Pill extends StatelessWidget {
   );
 }
 
-/// The course's own colour next to its row; the row also names the course.
+/// A dot in the course colour.
 class _CourseDot extends StatelessWidget {
   const _CourseDot(this.course);
 
@@ -196,8 +195,7 @@ class _CourseDot extends StatelessWidget {
   );
 }
 
-/// The accepted plan should be revised (SF-026). Opens the Planner tab, which
-/// says why; nothing is generated from here.
+/// Tells the student the plan needs an update.
 class DashboardReplanBanner extends StatelessWidget {
   const DashboardReplanBanner(this.onOpenPlanner, {super.key});
 
@@ -226,7 +224,7 @@ class DashboardReplanBanner extends StatelessWidget {
   }
 }
 
-/// Today's session completion and actual study time (D-052).
+/// Today's study progress.
 class DashboardTodaySection extends ConsumerWidget {
   const DashboardTodaySection({super.key});
 
@@ -278,7 +276,7 @@ class DashboardTodaySection extends ConsumerWidget {
   }
 }
 
-/// The next session of the accepted plan. It is started on S18.
+/// The next study session.
 class DashboardNextSection extends ConsumerWidget {
   const DashboardNextSection({
     super.key,
@@ -314,6 +312,7 @@ class DashboardNextSection extends ConsumerWidget {
     ),
   );
 
+  /// Shows the session details.
   Widget _session(BuildContext context, DashboardSession next) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -372,8 +371,7 @@ class DashboardNextSection extends ConsumerWidget {
   }
 }
 
-/// Open tasks past their deadline. Absent when there are none; loading and
-/// errors are shown once, by [DashboardUpcomingSection].
+/// The overdue tasks.
 class DashboardOverdueSection extends ConsumerWidget {
   const DashboardOverdueSection({
     super.key,
@@ -401,7 +399,7 @@ class DashboardOverdueSection extends ConsumerWidget {
   }
 }
 
-/// Today's classes of active courses.
+/// Today's classes.
 class DashboardClassesSection extends ConsumerWidget {
   const DashboardClassesSection({super.key, required this.onOpenCalendar});
 
@@ -430,6 +428,7 @@ class DashboardClassesSection extends ConsumerWidget {
     ),
   );
 
+  /// Shows one class.
   Widget _row(BuildContext context, CourseClass item) {
     final c = item.timetableClass;
     return ListTile(
@@ -452,7 +451,7 @@ class DashboardClassesSection extends ConsumerWidget {
   }
 }
 
-/// The nearest deadlines that have not passed.
+/// The next deadlines.
 class DashboardUpcomingSection extends ConsumerWidget {
   const DashboardUpcomingSection({
     super.key,
@@ -503,6 +502,7 @@ class DashboardUpcomingSection extends ConsumerWidget {
   );
 }
 
+/// A short list of tasks.
 class _TaskRows extends StatelessWidget {
   const _TaskRows(this.items, this.today, this.onOpenTask);
 
@@ -536,7 +536,7 @@ class _TaskRows extends StatelessWidget {
   );
 }
 
-/// The last seven local days, with exactly the totals of S23 (D-052).
+/// A summary of the last 7 days.
 class DashboardWeekSection extends ConsumerWidget {
   const DashboardWeekSection({super.key, required this.onOpenStatistics});
 
@@ -574,7 +574,6 @@ class DashboardWeekSection extends ConsumerWidget {
                         : '${stats.completedSessions} of '
                               '${stats.plannedSessions} sessions completed',
                   ),
-                  // Task progress has no period (D-052).
                   Text(
                     '${stats.completedTasks} of ${stats.totalTasks} tasks '
                     'completed in total',

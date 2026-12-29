@@ -31,6 +31,7 @@ final class FirebaseCourseRepository implements CourseRepository {
   DocumentReference<Map<String, dynamic>> get _plannerStateRef =>
       _userRef.collection('plannerState').doc('current');
 
+  // Streams the owner's courses.
   @override
   Stream<List<Course>> watchCourses({bool includeArchived = false}) {
     Query<Map<String, dynamic>> query = _coursesRef;
@@ -67,6 +68,7 @@ final class FirebaseCourseRepository implements CourseRepository {
         );
   }
 
+  // Creates a course if its ID is unused.
   @override
   Future<void> add(Course course) async {
     if (course.isArchived) {
@@ -90,6 +92,7 @@ final class FirebaseCourseRepository implements CourseRepository {
     }
   }
 
+  // Updates course details and planning revision when needed.
   @override
   Future<void> update(Course course) async {
     final reference = _coursesRef.doc(course.id);
@@ -132,12 +135,15 @@ final class FirebaseCourseRepository implements CourseRepository {
     }
   }
 
+  // Archives the course.
   @override
   Future<void> archive(String courseId) => _setArchived(courseId, true);
 
+  // Makes an archived course active again.
   @override
   Future<void> restore(String courseId) => _setArchived(courseId, false);
 
+  // Updates archive status and revision together.
   Future<void> _setArchived(String courseId, bool archived) async {
     if (courseId.trim().isEmpty) {
       throw const CourseRepositoryFailure(CourseRepositoryError.invalidData);
@@ -169,6 +175,7 @@ final class FirebaseCourseRepository implements CourseRepository {
     }
   }
 
+  // Decodes a Firestore course document.
   Course _courseFromSnapshot(DocumentSnapshot<Map<String, dynamic>> snapshot) {
     final data = snapshot.data();
     if (!snapshot.exists || data == null) {
@@ -181,12 +188,14 @@ final class FirebaseCourseRepository implements CourseRepository {
     );
   }
 
+  // Increments the planner's input revision.
   void _incrementInputRevision(Transaction transaction) {
     transaction.update(_plannerStateRef, {
       'inputRevision': FieldValue.increment(1),
     });
   }
 
+  // Checks that planner state exists.
   Future<void> _requirePlannerState(Transaction transaction) async {
     final plannerState = await transaction.get(_plannerStateRef);
     if (!plannerState.exists) {
@@ -196,6 +205,7 @@ final class FirebaseCourseRepository implements CourseRepository {
     }
   }
 
+  // Sorts courses by name and ID.
   static int _compareCourses(Course left, Course right) {
     final byName = left.name.compareTo(right.name);
     return byName != 0 ? byName : left.id.compareTo(right.id);
@@ -209,6 +219,7 @@ Object _mapWatchError(Object error) => switch (error) {
   _ => error,
 };
 
+// Maps Firebase errors to course failures.
 CourseRepositoryFailure _mapFirebaseFailure(FirebaseException error) {
   final code = switch (error.code) {
     'permission-denied' => CourseRepositoryError.permissionDenied,

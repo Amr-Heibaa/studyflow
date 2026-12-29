@@ -2,11 +2,7 @@ import '../../../models/academic_enums.dart';
 import '../../../models/academic_task.dart';
 import '../../../models/study_log.dart';
 
-/// One course's progress, derived from its tasks and study logs and never
-/// stored (SF-031, D-040).
-///
-/// Every task of the course that is not deleted is eligible, whatever its
-/// status, type or deadline. An archived course is counted the same way.
+/// The progress of one course.
 final class CourseProgress {
   const CourseProgress({
     required this.completedTasks,
@@ -14,11 +10,13 @@ final class CourseProgress {
     required this.studiedMinutes,
   });
 
+  /// Counts the progress from the tasks and study logs.
   factory CourseProgress.of(
     String courseId, {
     required Iterable<AcademicTask> tasks,
     required Iterable<StudyLog> logs,
   }) {
+    // Tasks of this course that are not deleted.
     final eligible = tasks.where(
       (task) => task.courseId == courseId && !task.isDeleted,
     );
@@ -27,19 +25,21 @@ final class CourseProgress {
           .where((task) => task.status == AcademicTaskStatus.completed)
           .length,
       totalTasks: eligible.length,
+      // Add the minutes of this course's logs.
       studiedMinutes: logs
           .where((log) => log.courseId == courseId)
           .fold(0, (sum, log) => sum + log.actualMinutes),
     );
   }
 
+  /// Finished tasks and all tasks.
   final int completedTasks;
   final int totalTasks;
 
-  /// Actual study time, from logs only. Separate from [completion].
+  /// Minutes the student really studied.
   final int studiedMinutes;
 
-  /// Completed tasks over all tasks (0–1), or null without any task.
+  /// Null when the course has no tasks.
   double? get completion =>
       totalTasks == 0 ? null : completedTasks / totalTasks;
 }

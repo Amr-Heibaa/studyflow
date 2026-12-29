@@ -6,11 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/scan_problem.dart';
 
-/// Prepares scan images and deletes the temporary copies the app owns.
-///
-/// Ownership rule: a file belongs to the app only when its real path is inside
-/// the app's private cache directory. Anything else is the student's file and
-/// is never changed or deleted.
+/// Prepares scan images and deletes the temporary ones.
 class ScanImageStore {
   ScanImageStore({
     Directory? cacheDirectory,
@@ -20,33 +16,22 @@ class ScanImageStore {
 
   final Directory _cache;
 
-  /// ML Kit loads the whole image into memory (4 bytes per pixel), and Android
-  /// kills the app when a very large photo does not fit. Larger JPEGs are
-  /// shrunk to this size, which keeps printed text readable.
   final int _scanPixels;
 
-  /// Largest image in another format. Only JPEG can be decoded at a reduced
-  /// size, so shrinking the others would need the same memory.
   final int _decodePixels;
 
-  /// Flutter's temp directory on Android is `<app data>/code_cache`;
-  /// `image_picker` writes to its sibling `<app data>/cache`. Elsewhere that
-  /// sibling is not ours, so the default is a folder that is never created.
+  /// The folder that holds the temporary images.
   @visibleForTesting
   static Directory defaultCacheDirectory() => Platform.isAndroid
       ? Directory('${Directory.systemTemp.parent.path}/cache')
       : Directory('${Directory.systemTemp.path}/studyflow_no_picker_cache');
 
-  // Names image_picker_android gives its files: `<uuid><digits>.jpg` for a
-  // capture (created before the camera opens, so it also remains after a
-  // cancelled capture) and the folder `<uuid>/` for a gallery copy.
   static const _uuid =
       '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   static final _captureName = RegExp('^$_uuid\\d*\\.jpg\$');
   static final _copyFolderName = RegExp('^$_uuid\$');
 
-  /// `null` when [path] can be shown and scanned. A very large photo is first
-  /// replaced by a smaller version of the temporary copy.
+  /// Checks the image and shrinks it if it is too large.
   Future<ScanProblem?> prepare(String path) async {
     try {
       if (!await File(path).exists()) return ScanProblem.imageMissing;
@@ -72,13 +57,13 @@ class ScanImageStore {
     }
   }
 
+  /// Checks if the image is a JPEG.
   static Future<bool> _isJpeg(String path) async {
     final start = await File(path).openRead(0, 2).expand((b) => b).toList();
     return start.length == 2 && start[0] == 0xFF && start[1] == 0xD8;
   }
 
-  /// Overwrites the temporary copy, so there is still only one file to delete.
-  /// The decoder applies the photo's EXIF rotation.
+  /// Makes the image smaller.
   Future<void> _shrink(
     String path,
     ui.ImageDescriptor original,
@@ -103,7 +88,7 @@ class ScanImageStore {
     }
   }
 
-  /// [path] with links resolved, or `null` when it is not the app's own file.
+  /// Checks that the file belongs to the app.
   Future<File?> _owned(String path) async {
     final cache = await _cache.resolveSymbolicLinks();
     final file = File(await File(path).resolveSymbolicLinks());
@@ -112,11 +97,7 @@ class ScanImageStore {
         : null;
   }
 
-  /// Deletes images of an app that was killed. Runs at app start, when the
-  /// signed-in account ([uid]) is known.
-  ///
-  /// A photo that Android is still returning to [uid] is kept, so S19 can
-  /// recover it; it counts as abandoned after [_recoveryTime].
+  /// Deletes old images when the app starts.
   Future<void> cleanUpAbandoned(String? uid) async {
     if (uid != null && await _isRecoverableBy(uid)) return;
     await takeOwner();
@@ -125,6 +106,7 @@ class ScanImageStore {
 
   static const _recoveryTime = Duration(hours: 1);
 
+  /// Checks if this student can still get the image back.
   Future<bool> _isRecoverableBy(String uid) async {
     try {
       if (await _ownerFile.readAsString() != uid) return false;
@@ -135,19 +117,19 @@ class ScanImageStore {
     }
   }
 
+  /// The file that stores who opened the camera.
   File get _ownerFile => File('${_cache.path}/scanner_picker_owner');
 
-  /// Remembers who is opening the camera or gallery, in case Android destroys
-  /// the app before the picker returns.
+  /// Saves who opened the camera or gallery.
   Future<void> rememberOwner(String uid) async {
     try {
       await _ownerFile.writeAsString(uid, flush: true);
     } on FileSystemException {
-      // Unknown owner: a lost photo is deleted instead of shown.
+      // The owner stays unknown.
     }
   }
 
-  /// The UID from [rememberOwner], which is then forgotten; `null` if unknown.
+  /// Reads that student's ID, then deletes it.
   Future<String?> takeOwner() async {
     try {
       final uid = await _ownerFile.readAsString();
@@ -158,8 +140,7 @@ class ScanImageStore {
     }
   }
 
-  /// Deletes [path] if the app owns it. A file that cannot be deleted now is
-  /// removed by the next [sweepLeftovers].
+  /// Deletes one temporary image.
   Future<void> discard(String path) async {
     try {
       final file = await _owned(path);
@@ -169,12 +150,11 @@ class ScanImageStore {
         await file.parent.delete();
       }
     } on FileSystemException {
-      // Already gone, or the folder still holds another file.
+      // The folder is gone or not empty.
     }
   }
 
-  /// Deletes picker files left by a cancelled capture or a killed app, except
-  /// [keep].
+  /// Deletes all leftover images.
   Future<void> sweepLeftovers({String? keep}) async {
     try {
       final kept = keep == null ? null : _nameInCache(keep);
@@ -190,16 +170,17 @@ class ScanImageStore {
         }
       }
     } on FileSystemException {
-      // The next sweep tries again.
+      // The next cleanup tries again.
     }
   }
 
-  /// The entry directly under the cache that holds [path].
+  /// Gets the name of the file or folder that holds the image.
   String _nameInCache(String path) {
     final file = File(path);
     final folder = _nameOf(file.parent.path);
     return _copyFolderName.hasMatch(folder) ? folder : _nameOf(path);
   }
 
+  /// Gets the file name from a path.
   static String _nameOf(String path) => path.split(RegExp(r'[/\\]')).last;
 }

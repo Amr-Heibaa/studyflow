@@ -2,33 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/studyflow_tokens.dart';
 
-/// Shared loading / empty / error views (SF-007).
-///
-/// Every data screen must handle loading, empty and error states with these
-/// widgets instead of re-styling its own. Typical use with Riverpod:
-///
-/// ```dart
-/// ref.watch(coursesProvider).when(
-///   loading: () => const LoadingView(),
-///   error: (e, _) => ErrorView(
-///     message: 'Could not load courses.',
-///     onRetry: () => ref.invalidate(coursesOf),
-///   ),
-///   data: (courses) => courses.isEmpty
-///       ? const EmptyStateView(
-///           icon: Icons.menu_book_outlined,
-///           title: 'No courses yet',
-///           message: 'Add your first course to get started.',
-///         )
-///       : CourseList(courses),
-/// );
-/// ```
-
-/// Centered progress indicator with an optional label.
+/// The loading spinner.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.label});
 
-  /// Optional text under the spinner, e.g. "Loading courses…".
   final String? label;
 
   @override
@@ -57,9 +34,7 @@ class LoadingView extends StatelessWidget {
   }
 }
 
-/// Friendly empty state: icon, title, message and an optional action.
-///
-/// New accounts start empty, so this is the normal first-run view.
+/// Shown when there is no data.
 class EmptyStateView extends StatelessWidget {
   const EmptyStateView({
     super.key,
@@ -93,8 +68,7 @@ class EmptyStateView extends StatelessWidget {
   }
 }
 
-/// Error state with an optional retry button. Show a short, human message —
-/// never raw exception text or stack traces.
+/// Shows an error with a retry button.
 class ErrorView extends StatelessWidget {
   const ErrorView({
     super.key,
@@ -127,6 +101,7 @@ class ErrorView extends StatelessWidget {
   }
 }
 
+/// The shared layout of the empty and error views.
 class _MessageLayout extends StatelessWidget {
   const _MessageLayout({
     required this.icon,

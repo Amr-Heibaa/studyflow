@@ -1,7 +1,4 @@
-// SFP-35: course details (S07) against the local Auth + Firestore emulators.
-//
-// The real app and repositories. Synthetic accounts only; never runs against
-// the cloud.
+// Course details tests with the Firebase emulators.
 //
 //   flutter test integration_test/course_details_emulator_test.dart
 library;
@@ -26,6 +23,8 @@ import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 const _password = 'Password1';
+
+/// Read from the server, not from the phone.
 const _server = GetOptions(source: Source.server);
 
 void main() {
@@ -36,6 +35,7 @@ void main() {
   late FirebaseFirestore db;
   late FirebaseAuthRepository auth;
 
+  // Connect to the emulators once.
   setUpAll(() async {
     TimeZoneBootstrap.initialize();
     environment = await FirebaseBootstrap.initialize();
@@ -45,6 +45,7 @@ void main() {
   });
   tearDown(() => auth.logout());
 
+  /// Makes a test task.
   AcademicTask task(String id) => AcademicTask(
     id: id,
     courseId: 'course',
@@ -59,6 +60,8 @@ void main() {
     createdAt: now,
     updatedAt: now,
   );
+
+  /// Makes a study log.
   StudyLog log(String id, String taskId, int minutes) => StudyLog(
     id: id,
     taskId: taskId,
@@ -69,7 +72,7 @@ void main() {
     createdAt: now,
   );
 
-  /// Registers an account and stays signed in.
+  /// Creates an account and signs in.
   Future<String> register(String name) async {
     final email = 'sfp35-$run-$name@example.test';
     final uid = (await auth.register(
@@ -84,7 +87,7 @@ void main() {
     return email;
   }
 
-  /// Everything the app stores directly on the student and the course.
+  /// The saved data of the student and the course.
   Future<List<Map<String, dynamic>?>> stored() async {
     final user = db.doc('users/${FirebaseAuth.instance.currentUser!.uid}');
     return [
@@ -93,6 +96,7 @@ void main() {
     ];
   }
 
+  /// Opens the app and waits for the tabs.
   Future<ProviderContainer> openApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -105,6 +109,7 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(StudyFlowApp)));
   }
 
+  /// Saves a course.
   Future<void> addCourse(ProviderContainer app, String name) => app
       .read(courseRepositoryProvider)
       .add(
@@ -154,7 +159,7 @@ void main() {
       await tasks.complete('two');
       await _waitFor(tester, find.text('50%'));
 
-      // The deleted task leaves the progress; its study time stays.
+      // The deleted task is not counted.
       await tasks.delete('one');
       await _waitFor(tester, find.text('100%'));
       expect(find.text('1 of 1 tasks completed'), findsOneWidget);
@@ -206,7 +211,7 @@ void main() {
   testWidgets('switching account shows only the next student\'s course', (
     tester,
   ) async {
-    // Both students have the same IDs, so a mixed read would be visible.
+    // Both students use the same IDs.
     final emails = <String>[];
     for (final (name, minutes) in [('Alpha', 25), ('Beta', 40)]) {
       emails.add(await register(name));
@@ -229,7 +234,6 @@ void main() {
     await _waitFor(tester, find.text('25 min'));
     expect(find.text('0%'), findsOneWidget);
 
-    // The same running app, with Alpha's course still open.
     await auth.logout();
     await _waitUntil(
       tester,
@@ -253,6 +257,7 @@ void main() {
   });
 }
 
+/// Opens a course from the Courses tab.
 Future<void> _openCourse(
   WidgetTester tester,
   String name, {
@@ -275,6 +280,7 @@ Future<void> _openCourse(
   await tester.pumpAndSettle();
 }
 
+/// Waits until the widget is on the screen.
 Future<void> _waitFor(
   WidgetTester tester,
   Finder finder, {
@@ -284,6 +290,7 @@ Future<void> _waitFor(
   return finder.evaluate().isNotEmpty;
 }, '$finder');
 
+/// Waits up to 20 seconds.
 Future<void> _waitUntil(
   WidgetTester tester,
   bool Function() done,

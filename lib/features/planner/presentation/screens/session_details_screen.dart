@@ -35,14 +35,22 @@ class SessionDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
+  /// The move card is open, and the move is being saved.
   bool _isMoving = false;
-  bool _isSavingMove = false; // Back waits until the save has finished.
+  bool _isSavingMove = false;
+
+  /// The new day and time.
   LocalDate? _date;
   TimeOfDay? _time;
+
+  /// Why the move was refused.
   String? _moveError;
 
+  /// The unpin is being saved, and its error.
   bool _isSavingUnpin = false;
   String? _unpinError;
+
+  /// Hides the Unpin button when the session starts.
   Timer? _eligibilityTimer;
   DateTime? _eligibilityBoundary;
 
@@ -77,6 +85,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     super.dispose();
   }
 
+  /// Only future pinned sessions can be unpinned.
   bool _canUnpin(StudySession session, DateTime now) =>
       session.isPinned &&
       session.status == SessionStatus.planned &&
@@ -95,6 +104,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     }
   }
 
+  /// Unpins the session. Its time stays the same.
   Future<void> _unpin(StudySession session) async {
     if (_isSavingMove ||
         _isSavingUnpin ||
@@ -125,6 +135,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     );
   }
 
+  /// Opens the move card with the current time.
   void _startMoving(PlannerView view, StudySession session) {
     final start = view.localSlot(session).start;
     final date = LocalDate.fromDateTime(start);
@@ -136,14 +147,15 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     });
   }
 
+  /// Lets the student choose a time.
   Future<void> _pickTime() async {
     final time = await showTimePicker(context: context, initialTime: _time!);
     if (time != null && mounted) setState(() => _time = time);
   }
 
+  /// Saves the new time.
   Future<void> _saveMove(StudySession session) async {
     final date = _date!;
-    // Profile-local time in a UTC-shaped value, as the repository expects.
     final start = DateTime.utc(
       date.year,
       date.month,
@@ -163,19 +175,19 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       ),
     );
     if (!mounted) return;
+    // The move was refused, so show the reason.
     if (!moved) {
       final error = ref.read(plannerProposalProvider).error;
-      controller.reject(); // Shown here; do not leave it for S17.
+      controller.reject();
       setState(() {
         _isSavingMove = false;
         _moveError = plannerErrorMessage(error);
       });
       return;
     }
-    // _isSavingMove stays true while the screen closes.
     messenger.showSnackBar(const SnackBar(content: Text('Session moved.')));
+    // It was pinned before, so suggest a new plan.
     if (session.isPinned) {
-      // The rest of the plan is proposed again around the moved pin.
       controller.generate();
       navigator.pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const PlanReviewScreen()),
@@ -187,12 +199,14 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Buttons do not work while saving.
     final isSaving =
         ref.watch(plannerProposalProvider).isLoading ||
         _isSavingMove ||
         _isSavingUnpin;
     final view = ref.watch(plannerViewProvider);
     final sessions = ref.watch(studySessionsProvider(_sessionWindow));
+    // Find the latest version of this session.
     final detail = combineAccountData([view, sessions], () {
       StudySession? session;
       for (final current in sessions.requireValue) {
@@ -204,6 +218,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
       return (view: view.requireValue, session: session);
     });
     return PopScope(
+      // Back does not work while saving.
       canPop: !_isSavingMove && !_isSavingUnpin,
       child: Scaffold(
         appBar: AppBar(title: const Text('Study session')),
@@ -214,8 +229,6 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             onRetry: () => retryPlannerView(ref),
           ),
           data: (detail) {
-            // A move to another day leaves the watched day before the screen
-            // closes; the session is not gone.
             final session =
                 detail.session ?? (_isSavingMove ? widget.session : null);
             if (session == null) {
@@ -230,6 +243,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     );
   }
 
+  /// The page: details, messages and buttons.
   Widget _body(PlannerView view, StudySession session, bool isSaving) {
     final now = ref.watch(plannerClockProvider).now().toUtc();
     _scheduleEligibility(session, now);
@@ -237,7 +251,9 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     final task = view.tasks[session.taskId];
     final course = view.courses[session.courseId];
     final slot = view.localSlot(session);
+    // Why the session no longer fits, if there is a problem.
     final conflict = ref.watch(invalidSessionsProvider).value?[session.id];
+    // Which buttons to show.
     final canLog =
         session.status == SessionStatus.planned &&
         task != null &&
@@ -260,6 +276,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
         course != null &&
         !course.isArchived;
 
+    // One line: label and value.
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: StudyFlowSpacing.sm),
       child: Row(
@@ -306,6 +323,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
           ),
         ),
         const SizedBox(height: StudyFlowSpacing.md),
+        // Messages for the student.
         if (view.isMissed(session))
           const PlannerBanner(
             'This session was missed. Generate a new plan from the Planner to '
@@ -313,6 +331,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
           ),
         if (conflict != null)
           PlannerBanner('This session no longer fits your schedule. $conflict'),
+        // The move card, or the buttons.
         if (_isMoving)
           _moveCard(view, session, isSaving)
         else ...[
@@ -392,6 +411,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
     );
   }
 
+  /// The card to choose a new day and time.
   Widget _moveCard(PlannerView view, StudySession session, bool isSaving) {
     final textTheme = Theme.of(context).textTheme;
     final error = _moveError;
@@ -407,6 +427,7 @@ class _SessionDetailsScreenState extends ConsumerState<SessionDetailsScreen> {
             Wrap(
               spacing: StudyFlowSpacing.sm,
               children: [
+                // The day buttons.
                 for (final d in view.days)
                   ChoiceChip(
                     key: Key('moveDay-${d.toIsoString()}'),

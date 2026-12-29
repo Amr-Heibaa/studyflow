@@ -1,8 +1,4 @@
-/// Pure rules for the Home dashboard (S05, SF-033, D-054).
-///
-/// They pick and order what the dashboard lists from the existing streams.
-/// Totals and rates come from `StudyStatistics` (D-052), never from here. No
-/// Flutter or Firebase imports.
+/// The rules behind the Home screen.
 library;
 
 import '../../../core/utils/time_zone_converter.dart';
@@ -15,25 +11,26 @@ import '../../planner/data/planner_profile_time.dart'
 const _noon = 12;
 const _evening = 18;
 
-/// "Good morning" until noon, "Good afternoon" until 18:00.
+/// Picks the greeting for the hour.
 String greetingAt(int hour) => hour < _noon
     ? 'Good morning'
     : hour < _evening
     ? 'Good afternoon'
     : 'Good evening';
 
-/// [due] is the deadline in wall-clock fields of the student's zone.
+/// A task with its course and deadline.
 typedef CourseTask = ({AcademicTask task, Course course, DateTime due});
+
+/// A class with its course.
 typedef CourseClass = ({TimetableClass timetableClass, Course course});
 
-/// Active courses by ID. Archived ones are hidden from the dashboard's lists,
-/// as on the calendar and in the planner; statistics still count them.
+/// Keeps only the active courses.
 Map<String, Course> _active(Iterable<Course> courses) => {
   for (final course in courses)
     if (!course.isArchived) course.id: course,
 };
 
-/// Open tasks of active courses, split by D-025.
+/// Open tasks, split into overdue and upcoming.
 final class DashboardDeadlines {
   const DashboardDeadlines._({
     required this.today,
@@ -42,6 +39,7 @@ final class DashboardDeadlines {
     required this.dueToday,
   });
 
+  /// Sorts the open tasks by deadline.
   factory DashboardDeadlines.of({
     required Iterable<AcademicTask> tasks,
     required Iterable<Course> courses,
@@ -81,23 +79,20 @@ final class DashboardDeadlines {
     );
   }
 
-  /// The student's local date.
   final LocalDate today;
 
-  /// Oldest deadline first.
   final List<CourseTask> overdue;
 
-  /// Nearest deadline first.
   final List<CourseTask> upcoming;
 
-  /// How many of [upcoming] are due on the student's local today.
   final int dueToday;
 }
 
-/// Today's classes of active courses.
+/// Today's classes.
 final class DashboardClasses {
   const DashboardClasses._({required this.today, required this.hasTimetable});
 
+  /// Finds today's classes in the timetable.
   factory DashboardClasses.of({
     required Iterable<TimetableClass> classes,
     required Iterable<Course> courses,
@@ -115,15 +110,12 @@ final class DashboardClasses {
     );
   }
 
-  /// In time order.
   final List<CourseClass> today;
 
-  /// Whether there is a class on any day.
   final bool hasTimetable;
 }
 
-/// The earliest planned session that has not ended and still has work to do:
-/// its task exists and is not completed, and its course is active.
+/// Finds the next planned study session.
 StudySession? nextStudySession({
   required Iterable<StudySession> sessions,
   required Iterable<AcademicTask> tasks,
@@ -149,9 +141,7 @@ StudySession? nextStudySession({
   return next;
 }
 
-/// The next instant at which the dashboard shows something else although no
-/// data changed: noon, 18:00 or midnight on the student's clock, just after a
-/// deadline (D-025), or the start or end of a planned session.
+/// Finds when Home needs to update next.
 DateTime? nextDashboardRefresh({
   required DateTime now,
   required String? timeZone,
@@ -162,7 +152,6 @@ DateTime? nextDashboardRefresh({
     if (timeZone != null) ..._clockBoundaries(now, timeZone),
     for (final task in tasks)
       if (!task.isDeleted && task.status != AcademicTaskStatus.completed)
-        // Strictly after the deadline; timers have millisecond precision.
         task.deadline.add(const Duration(milliseconds: 1)),
     for (final s in sessions)
       if (s.status == SessionStatus.planned) ...[s.startAt, s.endAt],
@@ -172,14 +161,14 @@ DateTime? nextDashboardRefresh({
       : candidates.reduce((a, b) => b.isBefore(a) ? b : a);
 }
 
+/// Lists the times when the greeting or date changes.
 List<DateTime> _clockBoundaries(DateTime now, String timeZone) {
   final instants = <DateTime>[];
   void add(DateTime Function() resolve) {
     try {
       instants.add(resolve());
     } on TimeZoneConversionException {
-      // An unknown zone, or an hour a clock change removes or repeats. The
-      // sections report an unusable zone themselves.
+      // Skip a time that cannot be worked out.
     }
   }
 

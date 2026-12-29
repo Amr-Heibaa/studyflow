@@ -8,8 +8,7 @@ import '../domain/time_slot.dart';
 import 'planner_profile_time.dart';
 import 'planner_repository_failure.dart';
 
-/// One server-read view, fenced by both planner revisions. All instants here
-/// are UTC; only the engine-facing view uses profile-zone wall-clock fields.
+/// Holds one server snapshot with UTC instants and both revisions.
 final class PlannerSnapshot {
   const PlannerSnapshot({
     required this.state,
@@ -37,8 +36,10 @@ final class PlannerSnapshot {
   final List<StudySession> sessions;
   final List<StudyLog> logs;
 
+  // Converts an instant to the profile's wall time.
   DateTime wall(DateTime instant) => profileWallTime(instant, timeZone);
 
+  // Returns future planned sessions.
   List<StudySession> futureSessions(DateTime now) => [
     for (final session in sessions)
       if (session.status == SessionStatus.planned &&
@@ -46,6 +47,7 @@ final class PlannerSnapshot {
         session,
   ];
 
+  // Returns sessions that are currently in progress.
   List<StudySession> ongoingSessions(DateTime now) => [
     for (final session in sessions)
       if (session.status == SessionStatus.planned &&
@@ -54,6 +56,7 @@ final class PlannerSnapshot {
         session,
   ];
 
+  // Builds planning input from the snapshot.
   PlanInput inputAt(DateTime now) {
     final localNow = wall(now);
     if (LocalDate.fromDateTime(localNow) != readDay) {
@@ -131,8 +134,7 @@ final class PlannerSnapshot {
     );
   }
 
-  /// The stored date changes, plus the time of a clock change as busy time.
-  /// Without it one session in that hour makes the whole plan unacceptable.
+  /// Date changes, plus clock change hours as busy time.
   Map<LocalDate, DateOverride> _planningOverrides() {
     final result = {
       for (final o in overrides)
@@ -164,6 +166,7 @@ final class PlannerSnapshot {
     return result;
   }
 
+  // Projects a session into profile-local wall time.
   StudySession _wallSession(StudySession session) => StudySession(
     id: session.id,
     taskId: session.taskId,
@@ -176,6 +179,7 @@ final class PlannerSnapshot {
     planRevision: session.planRevision,
   );
 
+  // Checks whether a pinned session can be represented safely.
   bool _canProjectPin(StudySession session) {
     final projected = _wallSession(session);
     if (!projected.endAt.isAfter(projected.startAt)) return false;
@@ -192,6 +196,7 @@ final class PlannerSnapshot {
     }
   }
 
+  // Reports pinned sessions that cannot be projected.
   List<PlanWarning> unprojectablePinWarnings(DateTime now) => [
     for (final pin in futureSessions(now))
       if (pin.isPinned && !_canProjectPin(pin))
@@ -203,9 +208,7 @@ final class PlannerSnapshot {
         ),
   ];
 
-  /// Validate the entire proposed set together, not individual slots alone.
-  /// A kept pin retains its existing document ID. New sessions are assigned
-  /// document IDs by the repository only after validation.
+  /// Validates the complete proposal together and retains IDs for valid pins.
   List<StudySession> validateProposal(
     List<ProposedSession> proposed,
     DateTime now,
@@ -253,8 +256,7 @@ final class PlannerSnapshot {
     final ongoing = ongoingSessions(now);
     for (var i = 0; i < candidates.length; i++) {
       final candidate = candidates[i];
-      // The engine keeps ongoing sessions free, so this one started during
-      // the student's review (D-048).
+      // This session started during the review.
       if (ongoing.any(
         (s) =>
             candidate.startAt.isBefore(s.endAt) &&
@@ -279,6 +281,7 @@ final class PlannerSnapshot {
     return candidates;
   }
 
+  // Checks whether a manual move is allowed.
   StudySession validateMove(String sessionId, TimeSlot newSlot, DateTime now) {
     final previous = sessions.where((s) => s.id == sessionId).firstOrNull;
     if (previous == null ||
@@ -314,9 +317,7 @@ final class PlannerSnapshot {
     return next;
   }
 
-  /// Accepted future sessions that no longer fit, by ID, with the reason
-  /// (SF-026). Checked in time order against the earlier sessions that still
-  /// fit, so only the surplus is flagged. Nothing is written.
+  /// Future sessions that no longer fit, with the reason.
   Map<String, String> invalidSessions(DateTime now) {
     final input = inputAt(now);
     final invalid = <String, String>{};
@@ -334,6 +335,7 @@ final class PlannerSnapshot {
     return invalid;
   }
 
+  // Collects reasons a proposed session is invalid.
   List<String> _reasons(
     PlanInput input,
     StudySession session,
@@ -345,8 +347,7 @@ final class PlannerSnapshot {
         .firstOrNull;
     if (task == null) return ['Its task is no longer active.'];
     final storedTask = tasks.firstWhere((t) => t.id == task.id);
-    // UTC instant checks are essential around DST folds and gaps; the pure
-    // validator then checks the student's local calendar constraints.
+    // Check actual UTC instants before profile-local constraints.
     if (session.startAt.isBefore(now)) return ['This time has already passed.'];
     if (session.endAt.isAfter(storedTask.deadline)) {
       return ['The session ends after the task deadline.'];
@@ -360,7 +361,7 @@ final class PlannerSnapshot {
       }
       final projectedOther = _wallSession(other);
       if (!projectedOther.endAt.isAfter(projectedOther.startAt)) {
-        // Never guess which occurrence of a repeated hour was intended.
+        // Reject ambiguous local times rather than guessing.
         throw const PlannerRepositoryFailure(
           'An existing study session crosses a clock change. Review the plan.',
         );

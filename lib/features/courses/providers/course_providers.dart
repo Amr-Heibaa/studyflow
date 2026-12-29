@@ -15,6 +15,7 @@ import '../domain/course_form_input.dart';
 typedef CourseIdGenerator = String Function();
 typedef CourseRepositoryFactory = CourseRepository Function(String uid);
 
+// Disables automatic provider retries.
 Duration? _noRetry(int retryCount, Object error) => null;
 
 final courseClockProvider = Provider<Clock>((ref) => const SystemClock());
@@ -37,8 +38,7 @@ final courseRepositoryFactoryProvider = Provider<CourseRepositoryFactory>((
   return (uid) => FirebaseCourseRepository(firestore, clock, uid: uid);
 });
 
-/// Owner-scoped repository. Watching the UID closes the previous account's
-/// streams and builds a fresh repository when the signed-in user changes.
+/// Rebuilds the repository and closes old streams when the account changes.
 final courseRepositoryProvider = Provider<CourseRepository>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) {
@@ -87,6 +87,7 @@ class CourseController extends Notifier<AsyncValue<void>> {
     return const AsyncData(null);
   }
 
+  // Creates a course through the repository.
   Future<CourseActionResult> add(
     CourseFormInput input, {
     required String courseId,
@@ -96,6 +97,7 @@ class CourseController extends Notifier<AsyncValue<void>> {
     return _run(() => ref.read(courseRepositoryProvider).add(course));
   }
 
+  // Saves the edited course through the repository.
   Future<CourseActionResult> update(
     Course existing,
     CourseFormInput input,
@@ -107,16 +109,20 @@ class CourseController extends Notifier<AsyncValue<void>> {
     return _run(() => ref.read(courseRepositoryProvider).update(updated));
   }
 
+  // Requests course archiving.
   Future<CourseActionResult> archive(String courseId) =>
       _run(() => ref.read(courseRepositoryProvider).archive(courseId));
 
+  // Requests course restoration.
   Future<CourseActionResult> restore(String courseId) =>
       _run(() => ref.read(courseRepositoryProvider).restore(courseId));
 
+  // Clears the current controller error.
   void clearError() {
     if (state.hasError) state = const AsyncData(null);
   }
 
+  // Runs an action and reports its loading or result state.
   Future<CourseActionResult> _run(Future<void> Function() action) async {
     if (state.isLoading) {
       return const CourseActionResult.failure(

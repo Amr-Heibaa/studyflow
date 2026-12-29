@@ -12,7 +12,7 @@ import '../../study_tracking/providers/study_tracking_providers.dart';
 import '../../tasks/providers/task_providers.dart';
 import 'course_providers.dart';
 
-/// What S07 shows about one course, archived or not (SF-031).
+/// The data shown in the course details screen.
 typedef CourseDetails = ({
   Course course,
   List<AcademicTask> tasks,
@@ -21,16 +21,17 @@ typedef CourseDetails = ({
   String timeZoneId,
 });
 
-/// Updates with every change to the course, its tasks, classes or study logs.
 /// Null when the course does not exist.
 final courseDetailsProvider = Provider.autoDispose
     .family<AsyncValue<CourseDetails?>, String>((ref, courseId) {
+      // Read all the data. The screen updates when it changes.
       final courses = ref.watch(taskCoursesProvider);
       final tasks = ref.watch(tasksProvider);
       final classes = ref.watch(timetableClassesProvider);
       final logs = ref.watch(studyLogsProvider);
       final zone = ref.watch(calendarTimeZoneProvider);
       return combineAccountData([courses, tasks, classes, logs, zone], () {
+        // Find the course, then take its tasks, classes and progress.
         for (final course in courses.requireValue) {
           if (course.id != courseId) continue;
           return (
@@ -51,11 +52,12 @@ final courseDetailsProvider = Provider.autoDispose
             timeZoneId: zone.requireValue,
           );
         }
+        // The course was not found.
         return null;
       });
     });
 
-/// Reads everything behind [courseDetailsProvider] again.
+/// Loads the course details again.
 void retryCourseDetails(WidgetRef ref) {
   ref.invalidate(allCoursesOf);
   ref.invalidate(tasksOf);

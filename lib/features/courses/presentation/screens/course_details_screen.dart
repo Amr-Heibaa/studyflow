@@ -17,13 +17,14 @@ import '../../providers/course_details_provider.dart';
 import '../widgets/course_card.dart';
 import 'add_edit_course_screen.dart';
 
-/// S07: one course with its progress, classes and tasks (SF-031). An archived
-/// course shows its history without edit or add actions.
+/// Course details: progress, classes and tasks.
 class CourseDetailsScreen extends ConsumerWidget {
   const CourseDetailsScreen({super.key, required this.courseId});
 
+  /// The course to show.
   final String courseId;
 
+  /// Opens another screen.
   static Future<void> _open(BuildContext context, Widget screen) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -36,6 +37,7 @@ class CourseDetailsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Course details'),
         actions: [
+          // Archived courses cannot be edited.
           if (course != null && !course.isArchived)
             IconButton(
               tooltip: 'Edit course',
@@ -62,6 +64,7 @@ class CourseDetailsScreen extends ConsumerWidget {
     );
   }
 
+  /// The page: info, progress, classes and tasks.
   Widget _body(BuildContext context, WidgetRef ref, CourseDetails details) {
     final textTheme = Theme.of(context).textTheme;
     final (:course, :tasks, :classes, :progress, :timeZoneId) = details;
@@ -69,6 +72,7 @@ class CourseDetailsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(StudyFlowSpacing.screenPadding),
       children: [
+        // A note for archived courses.
         if (!isActive) ...[
           Text(
             'This course is archived. Its history is kept; restore it to edit '
@@ -91,6 +95,7 @@ class CourseDetailsScreen extends ConsumerWidget {
         ),
         if (classes.isEmpty)
           Text('No weekly classes yet.', style: textTheme.bodySmall),
+        // The weekly classes.
         for (final c in classes)
           Card(
             margin: const EdgeInsets.only(bottom: StudyFlowSpacing.listGap),
@@ -123,6 +128,7 @@ class CourseDetailsScreen extends ConsumerWidget {
         ),
         if (tasks.isEmpty)
           Text('No tasks for this course yet.', style: textTheme.bodySmall),
+        // The tasks of the course.
         for (final task in tasks)
           Padding(
             padding: const EdgeInsets.only(bottom: StudyFlowSpacing.listGap),
@@ -142,6 +148,7 @@ class CourseDetailsScreen extends ConsumerWidget {
   }
 }
 
+/// Course colour, name and details.
 class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.course, required this.studiedMinutes});
 
@@ -152,11 +159,13 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final hours = course.creditHours;
+    // Course code and credit hours.
     final subtitle = [
       ?course.code,
       if (hours != null) '$hours credit ${hours == 1 ? 'hour' : 'hours'}',
     ].join(' · ');
 
+    // One line: label and value.
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.only(top: StudyFlowSpacing.sm),
       child: Row(
@@ -201,6 +210,7 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
+/// Completed tasks and study time.
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({required this.progress});
 
@@ -209,6 +219,7 @@ class _ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    // Null when there are no tasks.
     final completion = progress.completion;
     return Card(
       margin: EdgeInsets.zero,
@@ -248,6 +259,7 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
+/// A section title with an optional button.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -260,7 +272,7 @@ class _SectionHeader extends StatelessWidget {
   final Key actionKey;
   final String actionLabel;
 
-  /// Null hides the action.
+  /// Null hides the button.
   final VoidCallback? onAction;
 
   @override

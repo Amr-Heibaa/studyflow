@@ -5,8 +5,7 @@ import '../../../../core/theme/studyflow_colors.dart';
 import '../../../../core/theme/studyflow_tokens.dart';
 import '../../providers/dashboard_providers.dart';
 
-/// First steps of a new account. Hidden once they are all done, and while they
-/// are unknown: the sections below already report loading and errors.
+/// The first steps for a new account.
 class DashboardSetupCard extends ConsumerWidget {
   const DashboardSetupCard({
     super.key,

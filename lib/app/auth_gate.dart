@@ -11,43 +11,13 @@ import '../features/onboarding/providers/onboarding_providers.dart';
 import '../features/scanner/providers/scanner_providers.dart';
 import 'app_shell.dart';
 
-/// Authentication state as seen by navigation.
-enum AuthStatus {
-  /// Still checking, or preparing a signed-in account (shows the splash).
-  unknown,
+/// The sign-in states the app can be in.
+enum AuthStatus { unknown, signedOut, signedIn, needsSetup }
 
-  /// No signed-in student: show the auth flow (S02–S03).
-  signedOut,
-
-  /// A student is signed in, their account documents exist and first-time
-  /// setup is not pending: show the tab shell.
-  signedIn,
-
-  /// A signed-in student has not finished or skipped first-time setup:
-  /// show S04 (SF-010).
-  needsSetup,
-}
-
-/// The navigation seam between authentication and the app (SF-007, SF-009).
-///
-/// Maps `AuthRepository.watchAuthState()` ([authStateProvider]) and the
-/// idempotent account setup ([accountSetupProvider]) to [AuthStatus].
-/// `signedIn` is reported only once the profile, settings and planner-state
-/// documents are confirmed, so no screen ever runs against a half-created
-/// account. A student whose profile has `onboardingCompleted == false` gets
-/// `needsSetup` ([firstTimeSetupProvider], SF-010). Widgets and tests
-/// depend on this provider; tests may override it:
-///
-/// ```dart
-/// ProviderScope(
-///   overrides: [authStatusProvider.overrideWithValue(AuthStatus.signedIn)],
-///   child: const StudyFlowApp(),
-/// )
-/// ```
+/// Works out the current sign-in state.
 final authStatusProvider = Provider<AuthStatus>((ref) {
   final auth = ref.watch(authStateProvider);
   if (!auth.hasValue) {
-    // Still loading, or the auth stream failed: never open the shell.
     return auth.isLoading ? AuthStatus.unknown : AuthStatus.signedOut;
   }
   final user = auth.value;
@@ -61,14 +31,12 @@ final authStatusProvider = Provider<AuthStatus>((ref) {
   };
 });
 
-/// Chooses between splash, auth flow, first-time setup and the tab shell from
-/// [authStatusProvider].
+/// Opens the right screen for the sign-in state.
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Runs in the background; it never delays or blocks navigation.
     ref.watch(scanImageCleanupProvider);
     return switch (ref.watch(authStatusProvider)) {
       AuthStatus.unknown => const _PendingView(),
@@ -79,7 +47,7 @@ class AuthGate extends ConsumerWidget {
   }
 }
 
-/// Splash while auth resolves; retry screen if account setup failed.
+/// Shows the splash, or an error if account setup failed.
 class _PendingView extends ConsumerWidget {
   const _PendingView();
 
@@ -98,7 +66,7 @@ class _PendingView extends ConsumerWidget {
   }
 }
 
-/// S01 — Splash.
+/// The splash screen.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -146,9 +114,7 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-/// Shown when a signed-in account's profile/settings could not be created
-/// (e.g. offline right after registration). Retrying is safe: setup never
-/// overwrites existing documents.
+/// Shown when account setup fails, with a retry button.
 class AccountSetupErrorScreen extends StatelessWidget {
   const AccountSetupErrorScreen({
     super.key,

@@ -32,6 +32,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
 
   bool get _isEditing => widget.course != null;
 
+  // Fills the form with initial course values.
   @override
   void initState() {
     super.initState();
@@ -47,6 +48,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
     _color = course?.color ?? courseColorOptions.first.hex;
   }
 
+  // Releases the form controllers.
   @override
   void dispose() {
     _nameController.dispose();
@@ -56,6 +58,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
     super.dispose();
   }
 
+  // Builds the add or edit course form.
   @override
   Widget build(BuildContext context) {
     final action = ref.watch(courseControllerProvider);
@@ -210,6 +213,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
     );
   }
 
+  // Collects the current form values.
   CourseFormInput _input() => CourseFormInput(
     name: _nameController.text,
     code: _codeController.text,
@@ -219,6 +223,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
     color: _color,
   );
 
+  // Validates and saves the course.
   Future<void> _save() async {
     final input = _input();
     final errors = input.validate();
@@ -241,6 +246,7 @@ class _AddEditCourseScreenState extends ConsumerState<AddEditCourseScreen> {
     );
   }
 
+  // Clears the error for an edited field.
   void _clearFieldError(String field) {
     if (!_errors.containsKey(field)) return;
     setState(() => _errors = Map.of(_errors)..remove(field));

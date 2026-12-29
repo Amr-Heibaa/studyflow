@@ -15,7 +15,7 @@ const _failed =
     'Could not save your study preferences. Check your connection and try '
     'again.';
 
-/// Edits session, break and daily-limit minutes on S25 (SF-023).
+/// Opens the study preferences sheet.
 Future<void> showStudyPreferencesSheet(
   BuildContext context,
   UserSettings settings,
@@ -29,6 +29,7 @@ Future<void> showStudyPreferencesSheet(
   );
 }
 
+/// The sheet with session, break and daily limit.
 class _StudyPreferencesSheet extends ConsumerStatefulWidget {
   const _StudyPreferencesSheet(this.initial);
 
@@ -41,33 +42,28 @@ class _StudyPreferencesSheet extends ConsumerStatefulWidget {
 
 class _StudyPreferencesSheetState
     extends ConsumerState<_StudyPreferencesSheet> {
-  // What the student picked here; null follows the stored value, which can
-  // change while the sheet is open (another save or device).
   int? _session;
   int? _break;
   int? _limit;
 
+  /// Saves the changes and closes the sheet.
   Future<void> _save() async {
     if (_session == null && _break == null && _limit == null) {
-      Navigator.of(context).pop(); // Nothing to save, so claim nothing.
+      Navigator.of(context).pop();
       return;
     }
-    // The student may close the sheet before the save ends.
     final messenger = ScaffoldMessenger.of(context);
     final sheet = ModalRoute.of(context)!;
     final saved = await ref
         .read(studyPreferencesControllerProvider.notifier)
-        // Only what the student picked, so a value edited on another device
-        // is kept. Not compared with the shown value: that can be out of date,
-        // and the repository compares with the stored one.
         .save(
           sessionMinutes: _session,
           breakMinutes: _break,
           dailyLimitMinutes: _limit,
         );
-    if (!messenger.mounted) return; // The session ended.
+    if (!messenger.mounted) return;
     final open = mounted && sheet.isCurrent;
-    if (!saved && open) return; // The sheet shows the error.
+    if (!saved && open) return;
     if (open) Navigator.of(context).pop();
     messenger
       ..hideCurrentSnackBar()

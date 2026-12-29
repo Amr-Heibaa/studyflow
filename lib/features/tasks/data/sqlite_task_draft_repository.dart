@@ -9,14 +9,14 @@ import 'task_draft_repository.dart';
 const _table = 'task_drafts';
 const _owned = 'uid = ? AND id = ?';
 
-/// [TaskDraftRepository] on SQLite. Every statement names the [uid] it was
-/// created for. Times are stored as UTC milliseconds.
+/// Saves the student's drafts in SQLite.
 final class SqliteTaskDraftRepository implements TaskDraftRepository {
   const SqliteTaskDraftRepository(this._database, {required this.uid});
 
   final LocalDatabase _database;
   final String uid;
 
+  /// Gets the student's drafts, newest first.
   @override
   Future<List<TaskDraft>> list() => _run((db) async {
     final rows = await db.query(
@@ -28,6 +28,7 @@ final class SqliteTaskDraftRepository implements TaskDraftRepository {
     return List.unmodifiable(rows.map(_fromRow));
   });
 
+  /// Adds a draft.
   @override
   Future<void> add(TaskDraft draft) => _run(
     (db) => db.insert(_table, {
@@ -40,6 +41,7 @@ final class SqliteTaskDraftRepository implements TaskDraftRepository {
     }),
   );
 
+  /// Updates a draft.
   @override
   Future<void> update(TaskDraft draft) => _run((db) async {
     final changed = await db.update(
@@ -55,6 +57,7 @@ final class SqliteTaskDraftRepository implements TaskDraftRepository {
     _requireFound(changed);
   });
 
+  /// Deletes a draft.
   @override
   Future<void> delete(String draftId) => _run((db) async {
     _requireFound(
@@ -62,23 +65,24 @@ final class SqliteTaskDraftRepository implements TaskDraftRepository {
     );
   });
 
+  /// Throws an error if the draft was not found.
   void _requireFound(int rows) {
     if (rows == 0) throw const TaskDraftFailure(TaskDraftError.notFound);
   }
 
-  /// Opens the database and turns its errors into safe ones.
+  /// Opens the database and handles its errors.
   Future<T> _run<T>(Future<T> Function(Database db) action) async {
     try {
       return await action(await _database.open());
     } on TaskDraftFailure {
       rethrow;
     } catch (error) {
-      // Only the type: a database error quotes the student's text.
       debugPrint('StudyFlow: draft storage failed (${error.runtimeType}).');
       throw const TaskDraftFailure(TaskDraftError.storage);
     }
   }
 
+  /// Turns a table row into a draft.
   static TaskDraft _fromRow(Map<String, Object?> row) => TaskDraft(
     id: row['id']! as String,
     title: row['title']! as String,
@@ -87,6 +91,7 @@ final class SqliteTaskDraftRepository implements TaskDraftRepository {
     updatedAt: _time(row['updatedAt']),
   );
 
+  /// Turns a saved number into a date.
   static DateTime _time(Object? value) =>
       DateTime.fromMillisecondsSinceEpoch(value! as int, isUtc: true);
 }

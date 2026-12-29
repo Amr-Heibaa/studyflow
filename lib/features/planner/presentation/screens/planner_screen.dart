@@ -17,8 +17,7 @@ import '../widgets/planner_widgets.dart';
 import 'plan_review_screen.dart';
 import 'session_details_screen.dart';
 
-/// S16 Study Planner (SF-025): the accepted plan for seven days from today.
-/// Generating only opens a proposal (S17); this plan stays until accepted.
+/// The study planner screen for the next 7 days.
 class PlannerScreen extends ConsumerStatefulWidget {
   const PlannerScreen({super.key});
 
@@ -27,9 +26,10 @@ class PlannerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+  /// The day the student chose.
   LocalDate? _selected;
 
-  /// Coming back to the app may be on another day: read the clock again.
+  /// Refresh when the app opens again.
   late final _lifecycle = AppLifecycleListener(
     onResume: () {
       ref.invalidate(plannerViewProvider);
@@ -40,6 +40,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   @override
   void initState() {
     super.initState();
+    // Start listening.
     _lifecycle;
   }
 
@@ -49,15 +50,16 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     super.dispose();
   }
 
+  /// Opens another screen.
   void _open(Widget screen) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  /// Opens the waiting proposal, or a new one. New sessions start only minutes
-  /// after generation (D-048), so an older proposal is made again.
+  /// Opens the waiting plan, or generates a new one.
   void _review() {
     final waiting = ref.read(plannerProposalProvider).value;
     final now = ref.read(plannerClockProvider).now();
+    // Make a new plan if there is none or it is old.
     if (waiting == null ||
         now.difference(waiting.generatedAt) > const Duration(minutes: 1)) {
       ref.read(plannerProposalProvider.notifier).generate();
@@ -67,7 +69,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Keeps the proposal alive while S17 opens.
+    // Keep the plan and the automatic replanning running.
     ref.listen(plannerProposalProvider, (_, _) {});
     ref.listen(adaptiveReplanProvider, (_, _) {});
     return Scaffold(
@@ -95,11 +97,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     );
   }
 
+  /// The page for the selected day.
   Widget _body(PlannerView view) {
     final textTheme = Theme.of(context).textTheme;
     final days = view.days;
+    // The selected day, or today.
     final day = days.contains(_selected) ? _selected! : view.today;
     final sessions = view.sessionsOn(day);
+    // A new plan is waiting for review.
     final isReady =
         view.needsReplan && ref.watch(plannerProposalProvider).value != null;
     final nextStep = isReady
@@ -114,6 +119,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           style: textTheme.bodySmall,
         ),
         const SizedBox(height: StudyFlowSpacing.md),
+        // Tell the student why a new plan is needed.
         if (view.isOutOfDate)
           PlannerBanner(
             'Your tasks or schedule changed after this plan was made. '
@@ -123,6 +129,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           PlannerBanner('You missed a study session. $nextStep'),
         Row(
           children: [
+            // The 7 day buttons.
             for (final d in days)
               Expanded(
                 child: _DayButton(
@@ -137,8 +144,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         const SizedBox(height: StudyFlowSpacing.md),
         _DaySummary(view: view, day: day),
         const SizedBox(height: StudyFlowSpacing.md),
+        // What the student must add first.
         for (final reason in view.setup.missing)
           PlannerBanner('$reason to generate a plan.'),
+        // The main button.
         if (view.setup.canGeneratePlan)
           FilledButton.icon(
             key: const Key('plannerGenerate'),
@@ -154,6 +163,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             label: const Text('Set study availability'),
           ),
         const SizedBox(height: StudyFlowSpacing.md),
+        // No sessions on this day.
         if (sessions.isEmpty)
           SizedBox(
             height: 220,
@@ -169,13 +179,16 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   : 'Add a task with a deadline, then generate a plan.',
             ),
           ),
+        // The sessions of this day.
         for (final s in sessions) _tile(view, s),
       ],
     );
   }
 
+  /// One session in the list.
   Widget _tile(PlannerView view, StudySession s) {
     final course = view.courses[s.courseId];
+    // Why the session no longer fits, if there is a problem.
     final conflict = ref.watch(invalidSessionsProvider).value?[s.id];
     return PlannerSessionTile(
       key: Key('plannerSession-${s.id}'),
@@ -193,9 +206,11 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   }
 }
 
+/// All the planned minutes together.
 int _minutes(Iterable<StudySession> sessions) =>
     sessions.fold(0, (sum, s) => sum + s.plannedMinutes);
 
+/// A button for one day.
 class _DayButton extends StatelessWidget {
   const _DayButton({
     required this.date,
@@ -251,6 +266,7 @@ class _DayButton extends StatelessWidget {
   }
 }
 
+/// Planned and completed minutes of the day.
 class _DaySummary extends StatelessWidget {
   const _DaySummary({required this.view, required this.day});
 
@@ -261,10 +277,12 @@ class _DaySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final sessions = view.activeSessionsOn(day);
+    // Planned and completed minutes.
     final planned = _minutes(sessions);
     final done = _minutes(
       sessions.where((s) => s.status == SessionStatus.completed),
     );
+    // One number with its label.
     Widget value(String text, String label) => Expanded(
       child: Column(
         children: [
@@ -294,6 +312,7 @@ class _DaySummary extends StatelessWidget {
               ],
             ),
             const SizedBox(height: StudyFlowSpacing.md),
+            // How much of the daily limit is planned.
             LinearProgressIndicator(
               value: (planned / view.dailyLimitMinutes).clamp(0, 1).toDouble(),
               semanticsLabel: 'Planned share of the daily limit',

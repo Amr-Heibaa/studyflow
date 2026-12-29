@@ -9,10 +9,10 @@ import '../features/planner/presentation/screens/planner_screen.dart';
 import '../features/scanner/presentation/scan_task_flow.dart';
 import '../features/tasks/presentation/screens/tasks_screen.dart';
 
-/// The five persistent bottom tabs, in display order (UI_UX_DESIGN.md).
+/// The five tabs, in order.
 enum ShellTab { home, courses, tasks, calendar, planner }
 
-/// One bottom-navigation destination: its label, icons and root screen.
+/// One tab: its label, icons and screen.
 @immutable
 class ShellDestination {
   const ShellDestination({
@@ -28,15 +28,10 @@ class ShellDestination {
   final IconData icon;
   final IconData selectedIcon;
 
-  /// Builds the tab's root screen. Each root screen owns its own `Scaffold`
-  /// (app bar, FAB) but **not** a bottom navigation bar.
   final WidgetBuilder builder;
 }
 
-/// Registry of the tab root screens (SF-007, SF-034). Labels, icons and order
-/// follow the approved design. Secondary screens are pushed with
-/// `Navigator.of(context).push(...)` from a tab; do not add them here. Tests may
-/// override this provider with fake screens.
+/// Links each tab to its screen.
 final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
   void select(ShellTab tab) => ref.read(shellTabProvider.notifier).select(tab);
   return [
@@ -84,19 +79,19 @@ final shellDestinationsProvider = Provider<List<ShellDestination>>((ref) {
   ];
 });
 
-/// Currently selected tab. Other features may switch tabs, e.g. a dashboard
-/// shortcut: `ref.read(shellTabProvider.notifier).select(ShellTab.tasks)`.
+/// The tab that is open now.
 final shellTabProvider = NotifierProvider<ShellTabController, ShellTab>(
   ShellTabController.new,
 );
 
+/// Changes the open tab.
 class ShellTabController extends Notifier<ShellTab> {
   @override
   ShellTab build() {
-    // User-scoped (SF-009): a different account always starts on Home.
     ref.watch(currentUidProvider);
     return ShellTab.home;
   }
 
+  /// Opens a tab.
   void select(ShellTab tab) => state = tab;
 }

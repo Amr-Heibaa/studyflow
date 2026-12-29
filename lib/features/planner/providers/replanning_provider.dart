@@ -6,31 +6,34 @@ import '../../auth/providers/auth_providers.dart';
 import 'planner_providers.dart';
 import 'planner_view_provider.dart';
 
-/// Proposes a new plan when the accepted one is out of date or a session was
-/// missed (SF-026). It only fills [plannerProposalProvider]; the accepted plan
-/// changes when the student accepts. The planner tab keeps it running.
+/// Suggests a new plan when the data changes or a session is missed.
 final adaptiveReplanProvider =
     NotifierProvider.autoDispose<AdaptiveReplanController, void>(
       AdaptiveReplanController.new,
     );
 
+/// Decides when to suggest a new plan.
 class AdaptiveReplanController extends Notifier<void> {
-  /// The last situation a proposal was started for. Each one is proposed once,
-  /// so a rejected or failed proposal cannot start an endless loop.
+  /// The last change a plan was suggested for.
   Object? _proposedFor;
-  bool _hasFailed = false; // The automatic proposal for it could not be made.
+
+  /// The last try failed.
+  bool _hasFailed = false;
+
+  /// The review screen is open.
   bool _isReviewing = false;
+
+  /// The student who is signed in.
   String? _uid;
 
-  /// S17 opened: the student must accept exactly the plan they looked at, so
-  /// no automatic proposal replaces it.
+  /// Called when the review screen opens.
   void startReview() => _isReviewing = true;
 
-  /// S17 closed: drops the proposal. A change made during the review is
-  /// proposed now, unless the dropped proposal already included it.
+  /// Called when the review screen closes.
   void endReview() {
     final dropped = ref.read(plannerProposalProvider).value;
     final view = ref.read(plannerViewProvider).value;
+    // Do not suggest the same plan again.
     if (dropped != null &&
         dropped.basedOnInputRevision == view?.state.inputRevision) {
       _proposedFor = _situation(view);
@@ -41,8 +44,7 @@ class AdaptiveReplanController extends Notifier<void> {
     ref.invalidateSelf();
   }
 
-  /// Back in the app: the connection drops in the background, so a proposal
-  /// that failed is tried again.
+  /// Tries again if the last plan failed.
   void retryFailed() {
     if (!_hasFailed) return;
     _hasFailed = false;
@@ -54,27 +56,28 @@ class AdaptiveReplanController extends Notifier<void> {
   void build() {
     final ref = this.ref;
     final uid = ref.watch(currentUidProvider);
+    // Another student signed in, so start again.
     if (uid != _uid) {
-      // Nothing of the previous account applies to this one (D-044).
       _uid = uid;
       _proposedFor = null;
       _hasFailed = false;
       _isReviewing = false;
     }
+    // What changed, and if a plan is being made now.
     final situation = ref.watch(
       plannerViewProvider.select((view) => _situation(view.value)),
     );
-    // A change during a generation or a save waits for it to finish.
     final isBusy = ref.watch(
       plannerProposalProvider.select((proposal) => proposal.isLoading),
     );
+    // Stop if no new plan is needed now.
     if (situation == null ||
         isBusy ||
         _isReviewing ||
         situation == _proposedFor) {
       return;
     }
-    // A provider may not change another one while it builds.
+    // Generate the plan after this build ends.
     scheduleMicrotask(() async {
       if (!ref.mounted || _isReviewing) return;
       _proposedFor = situation;
@@ -85,7 +88,7 @@ class AdaptiveReplanController extends Notifier<void> {
     });
   }
 
-  /// Null when there is nothing to replan.
+  /// Null when no new plan is needed.
   static Object? _situation(PlannerView? view) =>
       view == null || !view.needsReplan || !view.setup.canGeneratePlan
       ? null

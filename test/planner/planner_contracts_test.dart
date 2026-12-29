@@ -1,5 +1,4 @@
-// Checks the two SF-005 acceptance criteria that can be tested now:
-// the pure Dart boundary and fixture coverage.
+// Tests for the planner classes and test data.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +9,7 @@ import 'package:studyflow/models/user_settings.dart';
 import 'fixtures/planner_fixtures.dart';
 
 void main() {
+  // The planner must stay pure Dart.
   test('planner domain and models have no Flutter/Firebase/IO imports', () {
     final forbidden = RegExp(
       r"""import\s+['"](package:flutter|package:material_ui|package:firebase|package:cloud_firestore|dart:io|dart:ui)""",
@@ -28,6 +28,7 @@ void main() {
     }
   });
 
+  // Check that the test data is correct.
   group('fixtures cover the required scenarios', () {
     test('pinned: one valid, one in the past, one clashing with a class', () {
       final input = pinnedFixture();
@@ -59,6 +60,7 @@ void main() {
     });
   });
 
+  // Shared models are written once and used everywhere.
   group('shared contracts (SF-008 reconciliation, D-029)', () {
     test('LocalDate and MinuteRange are declared only in lib/models', () {
       final declaration = RegExp(r'\bclass\s+(LocalDate|MinuteRange)\b');

@@ -6,6 +6,7 @@ const _unset = Object();
 
 /// Authenticated student's profile stored at `users/{uid}`.
 final class StudentProfile {
+  // Creates a validated student profile.
   factory StudentProfile({
     required String uid,
     required String fullName,
@@ -54,6 +55,7 @@ final class StudentProfile {
     required this.updatedAt,
   });
 
+  // Reads a profile from stored fields.
   factory StudentProfile.fromMap({
     required String uid,
     required Map<String, Object?> map,
@@ -78,6 +80,7 @@ final class StudentProfile {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  // Checks the profile fields.
   static List<String> validateFields({
     required String uid,
     required String fullName,
@@ -101,6 +104,7 @@ final class StudentProfile {
     return errors;
   }
 
+  // Converts the profile to storage fields.
   Map<String, Object?> toMap({
     ModelDateCodec dateCodec = ModelDateCodec.dateTime,
   }) {
@@ -116,6 +120,7 @@ final class StudentProfile {
     return map;
   }
 
+  // Creates an updated copy of the profile.
   StudentProfile copyWith({
     String? uid,
     String? fullName,

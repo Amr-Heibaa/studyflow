@@ -1,7 +1,4 @@
-// SFP-29, SFP-30: the planner screens against the local Auth + Firestore emulators.
-//
-// The real app and repositories; only the planner clock is controlled, so the
-// review time can pass. Synthetic accounts only; never runs against the cloud.
+// Planner screen tests with the Firebase emulators.
 //
 //   flutter test integration_test/planner_screens_emulator_test.dart
 library;
@@ -35,22 +32,27 @@ import 'package:studyflow/models/models.dart';
 import '../test/notifications/fake_local_notifications.dart';
 
 const _password = 'Password1';
+
+/// Read from the server, not from the phone.
 const _server = GetOptions(source: Source.server);
 final _start = DateTime.utc(2026, 12, 14, 8, 0, 20); // Monday 10:00:20 Cairo
 final _created = _start.subtract(const Duration(days: 3));
 
+/// A clock the test can change.
 class _MutableClock implements Clock {
   DateTime value = _start;
   @override
   DateTime now() => value;
 }
 
-/// What the planner reads and may write, as the server has it.
+/// The saved planner data.
 typedef _Stored = ({
   Map<String, dynamic> state,
   Map<String, dynamic> task,
   Map<String, Map<String, dynamic>> sessions,
 });
+
+/// A test student with one task.
 typedef _Account = ({String uid, String email, String task});
 
 void main() {
@@ -62,6 +64,7 @@ void main() {
   late FirebaseAuthRepository auth;
   late _MutableClock clock;
 
+  // Connect to the emulators once.
   setUpAll(() async {
     TimeZoneBootstrap.initialize();
     environment = await FirebaseBootstrap.initialize();
@@ -72,9 +75,7 @@ void main() {
   setUp(() => clock = _MutableClock());
   tearDown(() => auth.logout());
 
-  /// Registers an account with one 130-minute task and stays signed in.
-  /// Every day is free 09:00–10:36 and 10:38–18:00.
-  /// [sessions] maps an ID to the start of a stored 30-minute session.
+  /// Creates an account with one task and signs in.
   Future<_Account> seed({
     String task = 'Lab report',
     Map<String, DateTime> sessions = const {},
@@ -164,6 +165,7 @@ void main() {
     return (uid: uid, email: email, task: task);
   }
 
+  /// Reads the saved plan, task and sessions.
   Future<_Stored> stored(_Account account) async {
     final user = db.collection('users').doc(account.uid);
     final sessions = await user.collection('studySessions').get(_server);
@@ -175,7 +177,7 @@ void main() {
     );
   }
 
-  /// Everything the planner may write is exactly as it was.
+  /// Checks that nothing was changed.
   Future<void> expectUnchanged(_Account account, _Stored before) async {
     final now = await stored(account);
     expect(now.state, before.state);
@@ -183,6 +185,7 @@ void main() {
     expect(now.sessions, before.sessions);
   }
 
+  /// Opens the app on the Planner tab.
   Future<ProviderContainer> openPlanner(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -235,7 +238,6 @@ void main() {
     expect(after.sessions.containsKey('old-future'), isFalse);
     final plan = _plan(after.sessions);
     expect(plan.map((s) => s.minutes).reduce((a, b) => a + b), 130);
-    // 10:06–10:36, then 10:46: the 2-minute gap at 10:36 is not a full break.
     expect(plan[0].start, DateTime.utc(2026, 12, 14, 8, 6));
     expect(plan[1].start, DateTime.utc(2026, 12, 14, 8, 46));
     for (var i = 1; i < plan.length; i++) {
@@ -372,7 +374,6 @@ void main() {
     await _tap(tester, 'plannerGenerate');
     await _waitFor(tester, find.byKey(const Key('planAccept')));
 
-    // For example a task edited on another device.
     await db.doc('users/${account.uid}/plannerState/current').update({
       'inputRevision': FieldValue.increment(1),
     });
@@ -437,7 +438,6 @@ void main() {
       }
       expect(container.read(plannerProposalProvider).isLoading, isTrue);
       await switchTo(b);
-      // Long enough for a late result of the first account to arrive.
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.textContaining(a.task), findsNothing);
@@ -448,7 +448,6 @@ void main() {
       await switchTo(a);
     }
 
-    // The interrupted accept saved the whole plan or nothing.
     final afterA = await stored(a);
     if (afterA.state['planRevision'] == 1) {
       expect(afterA.sessions, beforeA.sessions);
@@ -468,7 +467,6 @@ void main() {
     final container = await openPlanner(tester);
     expect(find.text('Generate plan'), findsOneWidget);
 
-    // A scanned task is saved with the same call.
     await container
         .read(taskRepositoryProvider)
         .add(
@@ -496,7 +494,6 @@ void main() {
     );
     expect((await stored(account)).sessions, isEmpty);
 
-    // Rejecting keeps the plan and is not proposed again.
     await _tap(tester, 'plannerGenerate');
     await _waitFor(tester, find.byKey(const Key('planReject')));
     await _tap(tester, 'planReject');
@@ -522,7 +519,7 @@ void main() {
     );
     final logs = container.read(studyLogRepositoryProvider);
     await logs.recordStudySession(log);
-    await logs.recordStudySession(log); // TC-13: the same finish again.
+    await logs.recordStudySession(log);
     await _waitFor(tester, find.text('Review new plan'));
     final after = await stored(account);
     expect(after.state['inputRevision'], 3);
@@ -546,7 +543,7 @@ void main() {
     await _waitFor(tester, find.text('Review new plan'));
     await expectUnchanged(account, before);
 
-    // A class at 12:00-13:00 in Cairo, over the next session.
+    // A class over the next session.
     await container
         .read(classRepositoryProvider)
         .add(
@@ -583,7 +580,7 @@ void main() {
   });
 }
 
-/// Stored sessions of the accepted plan, sorted by start.
+/// Saved sessions, sorted by start time.
 List<({DateTime start, DateTime end, int minutes})> _plan(
   Map<String, Map<String, dynamic>> sessions,
 ) => [
@@ -596,6 +593,7 @@ List<({DateTime start, DateTime end, int minutes})> _plan(
       ),
 ]..sort((a, b) => a.start.compareTo(b.start));
 
+/// Opens the Planner tab.
 Future<void> _selectPlanner(WidgetTester tester) async {
   final tab = find.descendant(
     of: find.byType(NavigationBar),
@@ -607,6 +605,7 @@ Future<void> _selectPlanner(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Makes a new plan and accepts it.
 Future<void> _generateAgainAndAccept(WidgetTester tester) async {
   await tester.tap(find.text('Generate again'));
   await _waitFor(tester, find.byKey(const Key('planAccept')));
@@ -614,6 +613,7 @@ Future<void> _generateAgainAndAccept(WidgetTester tester) async {
   await _waitUntilGone(tester, find.byType(PlanReviewScreen));
 }
 
+/// Taps a button by its key.
 Future<void> _tap(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
   await tester.ensureVisible(finder);
@@ -622,12 +622,15 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pump();
 }
 
+/// Waits until the widget is on the screen.
 Future<void> _waitFor(WidgetTester tester, Finder finder) =>
     _waitUntil(tester, () => finder.evaluate().isNotEmpty, '$finder');
 
+/// Waits until the widget is gone.
 Future<void> _waitUntilGone(WidgetTester tester, Finder finder) =>
     _waitUntil(tester, () => finder.evaluate().isEmpty, 'no $finder');
 
+/// Waits up to 20 seconds.
 Future<void> _waitUntil(
   WidgetTester tester,
   bool Function() done,

@@ -48,6 +48,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
 
   bool get _isEditing => widget.task != null;
 
+  // Fills the form with initial task values.
   @override
   void initState() {
     super.initState();
@@ -79,6 +80,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     }
   }
 
+  // Releases the task form controllers.
   @override
   void dispose() {
     _titleController.dispose();
@@ -87,6 +89,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     super.dispose();
   }
 
+  // Displays the add or edit task form.
   @override
   Widget build(BuildContext context) {
     final courses = ref.watch(taskCoursesProvider);
@@ -108,6 +111,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     );
   }
 
+  // Builds the task form and its controls.
   Widget _form(BuildContext context, List<Course> courses, bool saving) {
     final selectedIsActive = courses.any((course) => course.id == _courseId);
     final statusValues = _status == AcademicTaskStatus.completed
@@ -291,6 +295,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     );
   }
 
+  // Formats the chosen deadline date.
   String _dateLabel(BuildContext context) {
     final date = _deadlineDate;
     return date == null
@@ -298,6 +303,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
         : MaterialLocalizations.of(context).formatMediumDate(date);
   }
 
+  // Formats the chosen deadline time.
   String _timeLabel(BuildContext context) =>
       _deadlineHour == null || _deadlineMinute == null
       ? 'Choose time'
@@ -305,6 +311,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
           TimeOfDay(hour: _deadlineHour!, minute: _deadlineMinute!),
         );
 
+  // Opens the deadline date picker.
   Future<void> _pickDate() async {
     final profileNow = TimeZoneConverter.utcToLocal(
       ref.read(taskClockProvider).now(),
@@ -325,6 +332,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
     }
   }
 
+  // Opens the deadline time picker.
   Future<void> _pickTime() async {
     final value = await showTimePicker(
       context: context,
@@ -359,6 +367,7 @@ class _AddEditTaskScreenState extends ConsumerState<AddEditTaskScreen> {
         : null,
   );
 
+  // Validates and saves the task.
   Future<void> _save() async {
     final input = _input;
     final errors = input.validate();

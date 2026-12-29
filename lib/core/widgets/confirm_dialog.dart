@@ -1,22 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shows the shared confirmation dialog and returns `true` only when the
-/// student confirms. Dismissing (back button, tap outside, Cancel) returns
-/// `false`.
-///
-/// Use it before archive / soft-delete / discard actions:
-///
-/// ```dart
-/// final ok = await showConfirmDialog(
-///   context,
-///   title: 'Archive course?',
-///   message: 'Its tasks and history stay available in Archived courses.',
-///   confirmLabel: 'Archive',
-/// );
-/// if (ok) await ref.read(courseControllerProvider.notifier).archive(id);
-/// ```
-///
-/// Set [destructive] for irreversible-looking actions (red confirm button).
+/// Asks the student to confirm and returns true or false.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -38,7 +22,7 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
-/// The dialog widget behind [showConfirmDialog]. Prefer the function.
+/// The confirm dialog itself.
 class ConfirmDialog extends StatelessWidget {
   const ConfirmDialog({
     super.key,
@@ -59,7 +43,6 @@ class ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      // A long message with large text.
       scrollable: true,
       title: Text(title),
       content: Text(message),

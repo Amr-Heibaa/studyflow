@@ -8,6 +8,7 @@ import 'package:studyflow/models/study_session.dart';
 /// Monday 7 December 2026, 09:00.
 final DateTime fixtureNow = DateTime(2026, 12, 7, 9);
 
+/// A time some days after the fixture day.
 DateTime dayAt(int daysFromToday, int hour, [int minute = 0]) =>
     DateTime(2026, 12, 7 + daysFromToday, hour, minute);
 
@@ -16,6 +17,7 @@ final WeeklyAvailability eveningsEveryDay = WeeklyAvailability({
   for (var day = 1; day <= 7; day++) day: [MinuteRange(1020, 1260)],
 });
 
+/// Makes a test task.
 PlanTask task(
   String id, {
   required DateTime deadline,
@@ -32,6 +34,7 @@ PlanTask task(
   difficulty: difficulty,
 );
 
+/// Makes a pinned test session.
 StudySession pinnedSession(
   String id, {
   required DateTime startAt,

@@ -27,9 +27,13 @@ class PlannerState {
   /// Increases when the student's data changes.
   final int inputRevision;
 
+  /// The data number the current plan was made from.
   final int generatedFromInputRevision;
 
+  /// Start and end of the plan.
   final DateTime? horizonStart;
   final DateTime? horizonEnd;
+
+  /// When the last plan was accepted.
   final DateTime? lastAcceptedAt;
 }

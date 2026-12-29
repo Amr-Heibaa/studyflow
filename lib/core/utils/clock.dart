@@ -1,5 +1,6 @@
 /// The current time, so tests can use a fixed one.
 abstract interface class Clock {
+  /// Returns the time now.
   DateTime now();
 }
 
@@ -15,6 +16,7 @@ class SystemClock implements Clock {
 class FixedClock implements Clock {
   const FixedClock(this.fixedNow);
 
+  /// The time it always returns.
   final DateTime fixedNow;
 
   @override

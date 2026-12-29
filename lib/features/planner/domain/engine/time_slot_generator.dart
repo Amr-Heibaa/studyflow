@@ -17,6 +17,7 @@ class DayFreeTime {
 
   final LocalDate date;
 
+  /// The free times of the day.
   final List<MinuteRange> slots;
 
   /// Minutes that can still be planned this day.
@@ -36,9 +37,11 @@ List<DayFreeTime> generateFreeTime(PlanInput input) => [
 
 /// Available time on [date] without busy periods and classes.
 List<MinuteRange> openTimeOn(PlanInput input, LocalDate date) {
+  // Use the change for this date, or the weekly time.
   final override = input.overrides[date];
   final base =
       override?.availableSlots ?? input.weekly.days[date.isoWeekday] ?? [];
+  // Busy times and classes.
   final blocked = [
     ...?override?.blockedSlots,
     for (final c in input.classes)
@@ -47,6 +50,7 @@ List<MinuteRange> openTimeOn(PlanInput input, LocalDate date) {
   return subtractRanges(base, blocked);
 }
 
+/// Free time of one day.
 DayFreeTime _freeTimeOn(PlanInput input, LocalDate date) {
   final breakMinutes = input.prefs.breakMinutes;
   final blocked = <MinuteRange>[];
@@ -98,12 +102,15 @@ DayFreeTime _freeTimeOn(PlanInput input, LocalDate date) {
     if (start < end) blocked.add(MinuteRange(start, end));
   }
 
+  // Free time without the blocked times.
   final slots = subtractRanges(openTimeOn(input, date), blocked);
 
   final freeMinutes = slots.fold(0, (sum, r) => sum + r.durationMinutes);
+  // Minutes already studied today.
   final loggedMinutes = date == LocalDate.fromDateTime(input.now)
       ? input.logsToday.fold(0, (sum, log) => sum + log.actualMinutes)
       : 0;
+  // What is left of the daily limit.
   final budget = input.prefs.dailyLimitMinutes - loggedMinutes - pinnedMinutes;
   final capacity = freeMinutes < budget ? freeMinutes : budget;
 
@@ -123,6 +130,7 @@ List<MinuteRange> subtractRanges(
   for (final block in MinuteRange.normalize(blocked)) {
     free = [
       for (final range in free) ...[
+        // Keep the part before the block.
         if (range.startMinute < block.startMinute)
           MinuteRange(
             range.startMinute,
@@ -130,6 +138,7 @@ List<MinuteRange> subtractRanges(
                 ? range.endMinute
                 : block.startMinute,
           ),
+        // Keep the part after the block.
         if (range.endMinute > block.endMinute)
           MinuteRange(
             range.startMinute > block.endMinute

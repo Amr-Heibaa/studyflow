@@ -17,6 +17,7 @@ import 'fixtures/planner_fixtures.dart';
 List<String> freeOn(PlanInput input, int daysFromToday) =>
     generateFreeTime(input)[daysFromToday].slots.map((r) => '$r').toList();
 
+/// A week with free evenings and no tasks.
 PlanInput evenings({
   DateTime? now,
   List<ClassSlot> classes = const [],
@@ -72,15 +73,19 @@ quizVsProject({int quizMinutes = 90}) {
   return (pick: scores.first.task, quiz: quiz, tasks: input.tasks, free: free);
 }
 
+/// The engine under test.
 const engine = SchedulingEngine();
 
+/// Planned minutes of one task.
 int plannedMinutes(PlanResult r, String taskId) => r.sessions
     .where((s) => s.taskId == taskId)
     .fold(0, (sum, s) => sum + s.slot.end.difference(s.slot.start).inMinutes);
 
+/// Warnings of one task.
 List<PlanWarningType> warningTypes(PlanResult r, String taskId) =>
     r.warnings.where((w) => w.taskId == taskId).map((w) => w.type).toList();
 
+/// A week with one task.
 PlanInput oneTask(PlanTask t, {List<StudySession> pinned = const []}) =>
     PlanInput(
       now: fixtureNow,
@@ -91,6 +96,7 @@ PlanInput oneTask(PlanTask t, {List<StudySession> pinned = const []}) =>
     );
 
 void main() {
+  // The TC tests from the planner document.
   group('Planner engine regression', () {
     test('TC-01 normal week: all work planned within the rules', () {
       final input = normalWeekFixture();
@@ -327,6 +333,7 @@ void main() {
     });
   });
 
+  // Free time: past time, midnight and busy times.
   group('Free time edge cases (SF-017)', () {
     test('horizon is 7 calendar days from today, across month end', () {
       final dates = horizonDates(evenings(now: DateTime(2026, 12, 28, 9)));
@@ -399,6 +406,7 @@ void main() {
     });
   });
 
+  // Task scores and close deadlines.
   group('Scoring and deadline protection (SF-018)', () {
     test('urgency thresholds follow the spec table', () {
       expect(urgencyFor(11.9), 100);
@@ -500,6 +508,7 @@ void main() {
     });
   });
 
+  // The break between sessions.
   group('D-045 minimum break across availability intervals', () {
     PlanInput split(
       List<MinuteRange> today, {
@@ -729,6 +738,7 @@ void main() {
     );
   });
 
+  // The full plan.
   group('Plan generator (SF-019)', () {
     test('TC-08 end to end: quiz fully planned today', () {
       final r = engine.generatePlan(imminentDeadlineFixture());

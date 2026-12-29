@@ -36,18 +36,28 @@ class PlannerView {
     required this.setup,
   });
 
+  /// The time now and the student's time zone.
   final DateTime now;
   final String timeZone;
 
+  /// Today for the student.
   final LocalDate today;
 
+  /// The sessions, and the tasks and courses by ID.
   final List<StudySession> sessions;
   final Map<String, AcademicTask> tasks;
   final Map<String, Course> courses;
+
+  /// The state of the plan.
   final PlannerState state;
+
+  /// Most study minutes per day.
   final int dailyLimitMinutes;
+
+  /// What is missing before a plan can be made.
   final PlanningSetupStatus setup;
 
+  /// The 7 days on the screen.
   List<LocalDate> get days => [
     for (var i = 0; i < PlanInput.horizonDays; i++) today.addDays(i),
   ];
@@ -58,6 +68,7 @@ class PlannerView {
     profileWallTime(session.endAt, timeZone),
   );
 
+  /// Sessions of one day, without the cancelled ones.
   List<StudySession> sessionsOn(LocalDate date) => [
     for (final s in sessions)
       if (s.status != SessionStatus.cancelled &&
@@ -68,6 +79,7 @@ class PlannerView {
   /// The time passed without studying.
   bool isMissed(StudySession s) => isSessionMissed(s, now);
 
+  /// Sessions of one day, without the missed ones.
   List<StudySession> activeSessionsOn(LocalDate date) => [
     for (final s in sessionsOn(date))
       if (!isMissed(s)) s,
@@ -77,6 +89,7 @@ class PlannerView {
   bool canMove(StudySession s) =>
       s.status == SessionStatus.planned && !s.startAt.isBefore(now);
 
+  /// The task title, or a short text if it was removed.
   String taskTitle(String taskId) => tasks[taskId]?.title ?? 'Removed task';
 
   /// The data changed after the plan was generated.
@@ -105,6 +118,7 @@ class PlannerView {
 final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
   ref,
 ) {
+  // Read all the data. The screen updates when it changes.
   final zone = ref.watch(calendarTimeZoneProvider);
   final tasks = ref.watch(tasksProvider);
   final courses = ref.watch(taskCoursesProvider);
@@ -113,6 +127,7 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
   final state = ref.watch(plannerStateProvider);
   final now = ref.watch(plannerClockProvider).now().toUtc();
   final today = LocalDate.fromDateTime(now);
+  // Also read the last two weeks to find missed sessions.
   final sessions = ref.watch(
     studySessionsProvider((
       from: sessionWindowFor(today.addDays(-14)).from,
@@ -128,6 +143,7 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
     final timer = Timer(nextEnd.difference(now), ref.invalidateSelf);
     ref.onDispose(timer.cancel);
   }
+  // Wait for all the data, then build the view.
   return combineAccountData(
     [zone, tasks, courses, settings, setup, state, sessions],
     () => PlannerView(
@@ -147,6 +163,7 @@ final plannerViewProvider = Provider.autoDispose<AsyncValue<PlannerView>>((
 /// Sessions that no longer fit, with the reason.
 final invalidSessionsProvider =
     Provider.autoDispose<AsyncValue<Map<String, String>>>((ref) {
+      // Read the data needed for the check.
       final view = ref.watch(plannerViewProvider);
       final classes = ref.watch(timetableClassesProvider);
       final availability = ref.watch(weeklyAvailabilityProvider);
@@ -156,6 +173,7 @@ final invalidSessionsProvider =
       final overrides = today == null
           ? const AsyncLoading<List<AvailabilityOverride>>()
           : ref.watch(calendarOverridesProvider(today));
+      // Check every session against the new data.
       return combineAccountData(
         [view, classes, availability, settings, logs, overrides],
         () {

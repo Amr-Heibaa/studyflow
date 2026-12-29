@@ -13,6 +13,7 @@ PlanTask protectDeadlines({
   required List<DayFreeTime> freeTime,
   required StudyPreferences prefs,
 }) {
+  // Tasks with a deadline before [pick].
   final edfOrder = [...candidates]..sort(_byDeadline);
   final earlier = edfOrder
       .where((t) => t.deadline.isBefore(pick.deadline))
@@ -39,6 +40,7 @@ PlanTask protectDeadlines({
   return earlier.firstWhere((t) => reference[t.id]! > 0, orElse: () => pick);
 }
 
+/// Earlier deadline first.
 int _byDeadline(PlanTask a, PlanTask b) {
   final byDeadline = a.deadline.compareTo(b.deadline);
   return byDeadline != 0 ? byDeadline : a.id.compareTo(b.id);
@@ -55,6 +57,7 @@ Map<String, int> _attainable(
   for (final task in order) {
     var left = need[task.id] ?? 0;
     var got = 0;
+    // Take sessions until the work or the free time ends.
     while (left > 0) {
       final chunk = left < prefs.sessionMinutes ? left : prefs.sessionMinutes;
       final minutes = capacity.take(task.deadline, chunk, prefs.breakMinutes);
@@ -81,14 +84,18 @@ class _Capacity {
           ),
       ];
 
+  /// The free times and the minutes left on each day.
   final List<({LocalDate date, List<List<int>> slots, List<int> cap})> _days;
 
   /// Uses free time before [deadline] and returns the minutes taken.
   int take(DateTime deadline, int minutes, int breakMinutes) {
     for (final day in _days) {
       final dayStart = day.date.midnightLike(deadline);
+      // This day is after the deadline.
       if (!deadline.isAfter(dayStart)) return 0;
+      // This day is full.
       if (day.cap[0] <= 0) continue;
+      // On the deadline day, stop at the deadline.
       final cutoff =
           deadline.isBefore(day.date.addDays(1).midnightLike(deadline))
           ? minuteOfDay(deadline)
@@ -97,8 +104,10 @@ class _Capacity {
         final end = slot[1] < cutoff ? slot[1] : cutoff;
         var dur = end - slot[0];
         if (dur <= 0) continue;
+        // Not more than needed or than the day allows.
         if (dur > minutes) dur = minutes;
         if (dur > day.cap[0]) dur = day.cap[0];
+        // This time and its break are now used.
         final used = slot[0] + dur + breakMinutes;
         reserveUntil(day.slots, used);
         day.cap[0] -= dur;

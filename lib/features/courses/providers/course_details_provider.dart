@@ -24,12 +24,14 @@ typedef CourseDetails = ({
 /// Null when the course does not exist.
 final courseDetailsProvider = Provider.autoDispose
     .family<AsyncValue<CourseDetails?>, String>((ref, courseId) {
+      // Read all the data. The screen updates when it changes.
       final courses = ref.watch(taskCoursesProvider);
       final tasks = ref.watch(tasksProvider);
       final classes = ref.watch(timetableClassesProvider);
       final logs = ref.watch(studyLogsProvider);
       final zone = ref.watch(calendarTimeZoneProvider);
       return combineAccountData([courses, tasks, classes, logs, zone], () {
+        // Find the course, then take its tasks, classes and progress.
         for (final course in courses.requireValue) {
           if (course.id != courseId) continue;
           return (
@@ -50,6 +52,7 @@ final courseDetailsProvider = Provider.autoDispose
             timeZoneId: zone.requireValue,
           );
         }
+        // The course was not found.
         return null;
       });
     });

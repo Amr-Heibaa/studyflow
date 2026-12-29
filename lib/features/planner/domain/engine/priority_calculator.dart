@@ -15,12 +15,18 @@ class TaskScore {
   });
 
   final PlanTask task;
+
+  /// How close the deadline is, 0 to 100.
   final int urgency;
+
+  /// How much of the free time it needs, 0 to 100.
   final int workloadPressure;
 
+  /// The final score. The highest is planned first.
   final double score;
 }
 
+/// True if the deadline passed.
 bool isOverdue(PlanTask task, DateTime now) => now.isAfter(task.deadline);
 
 /// Less time left means a higher score.
@@ -39,8 +45,10 @@ TaskScore scoreTask(
   required DateTime now,
   required int usableMinutes,
 }) {
+  // Hours until the deadline.
   final hoursLeft = task.deadline.difference(now).inMinutes / 60;
   final urgency = urgencyFor(hoursLeft);
+  // Needed minutes compared with the free minutes.
   final int pressure;
   if (usableMinutes <= 0) {
     pressure = task.remainingMinutes > 0 ? 100 : 0;
@@ -53,6 +61,7 @@ TaskScore scoreTask(
     urgency: urgency,
     workloadPressure: pressure,
     score:
+        // 45% urgency, 25% priority, 15% difficulty, 15% workload.
         0.45 * urgency +
         0.25 * task.priority.score +
         0.15 * task.difficulty.score +
@@ -75,14 +84,17 @@ int usableMinutesBefore(List<DayFreeTime> days, DateTime limit) {
   for (final day in days) {
     final dayStart = day.date.midnightLike(limit);
     if (!limit.isAfter(dayStart)) break;
+    // On the last day, stop at the limit.
     final cutoff = limit.isBefore(day.date.addDays(1).midnightLike(limit))
         ? minuteOfDay(limit)
         : 1440;
+    // Add the free minutes of this day.
     var free = 0;
     for (final slot in day.slots) {
       final end = slot.endMinute < cutoff ? slot.endMinute : cutoff;
       if (end > slot.startMinute) free += end - slot.startMinute;
     }
+    // Not more than the day allows.
     total += free < day.capacityMinutes ? free : day.capacityMinutes;
   }
   return total;
@@ -92,6 +104,7 @@ int usableMinutesBefore(List<DayFreeTime> days, DateTime limit) {
 String explainScore(TaskScore s, DateTime now) {
   final hours = s.task.deadline.difference(now).inHours;
   final due = hours < 48 ? 'Due in $hours h' : 'Due in ${hours ~/ 24} days';
+  // The word shown for each level.
   const difficulty = {
     PlanLevel.low: 'easy',
     PlanLevel.medium: 'medium',

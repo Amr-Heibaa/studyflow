@@ -25,8 +25,10 @@ import '../models/calendar_fixtures.dart';
 import '../models/fake_repositories.dart';
 import '../models/model_fixtures.dart';
 
+/// The time in all the tests.
 final _now = DateTime.utc(2026, 12, 10, 10);
 
+/// Makes a study log.
 StudyLog _log(String id, int minutes, {String courseId = 'course-1'}) =>
     StudyLog(
       id: id,
@@ -38,6 +40,7 @@ StudyLog _log(String id, int minutes, {String courseId = 'course-1'}) =>
       createdAt: _now,
     );
 
+/// Study logs that cannot be read.
 final class _FailingLogs implements StudyLogRepository {
   @override
   Stream<List<StudyLog>> watchLogs({
@@ -51,8 +54,10 @@ final class _FailingLogs implements StudyLogRepository {
       throw UnimplementedError();
 }
 
+/// The fake repositories of one test.
 typedef _Fakes = ({FakeTaskRepository tasks, StudyLogRepository logs});
 
+/// Opens the screen with fake data.
 Future<_Fakes> _pump(
   WidgetTester tester, {
   bool archived = false,
@@ -108,6 +113,7 @@ Future<_Fakes> _pump(
   return fakes;
 }
 
+/// Scrolls to a widget and taps it.
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();

@@ -25,6 +25,7 @@ String slotLabel(TimeSlot slot) {
       '${slotTimeLabel(slot)}';
 }
 
+/// The status text of a session.
 String sessionStatusLabel(PlannerView view, StudySession session) =>
     view.isMissed(session)
     ? 'Missed'
@@ -48,6 +49,8 @@ class PlannerBanner extends StatelessWidget {
   const PlannerBanner(this.message, {super.key, this.isWarning = true});
 
   final String message;
+
+  /// Warning color, or info color if false.
   final bool isWarning;
 
   @override
@@ -97,7 +100,11 @@ class PlannerSessionTile extends StatelessWidget {
 
   final Course? course;
   final String title;
+
+  /// The small lines under the title.
   final List<String> lines;
+
+  /// The short label on the right.
   final String badge;
   final VoidCallback? onTap;
 
@@ -109,6 +116,7 @@ class PlannerSessionTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: StudyFlowSpacing.listGap),
       child: ListTile(
         onTap: onTap,
+        // A dot with the course color.
         leading: CircleAvatar(
           radius: 6,
           backgroundColor: course == null

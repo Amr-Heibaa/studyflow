@@ -14,8 +14,11 @@ class ProposedSession {
 
   final String taskId;
   final String courseId;
+
+  /// When to study.
   final TimeSlot slot;
 
+  /// The student chose this time.
   final bool isPinned;
 }
 
@@ -49,12 +52,16 @@ class PlanWarning {
 
   final PlanWarningType type;
 
+  /// The text the student reads.
   final String message;
 
+  /// The task it is about.
   final String? taskId;
 
+  /// The session it is about.
   final String? sessionId;
 
+  /// Minutes that did not fit in the plan.
   final int? missingMinutes;
 }
 
@@ -66,7 +73,10 @@ class PlanResult {
     this.explanations = const {},
   });
 
+  /// The suggested sessions.
   final List<ProposedSession> sessions;
+
+  /// Problems the student should know.
   final List<PlanWarning> warnings;
 
   /// The reason for each task.

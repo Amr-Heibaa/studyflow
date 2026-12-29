@@ -14,9 +14,13 @@ import 'package:studyflow/models/models.dart';
 
 import 'fixtures/planner_fixtures.dart';
 
+/// The engine under test.
 const _engine = SchedulingEngine();
+
+/// A fixed date for fields the tests do not check.
 final _stamp = DateTime.utc(2026, 1, 1);
 
+/// Length of a session in minutes.
 int _minutes(ProposedSession s) =>
     s.slot.end.difference(s.slot.start).inMinutes;
 
@@ -59,6 +63,7 @@ PlannerSnapshot _stored(
   logs: logs,
 );
 
+/// Makes a test task.
 AcademicTask _task(
   String id, {
   required DateTime deadline,
@@ -89,6 +94,7 @@ List<MinuteRange> _ranges(Random r, int max) => MinuteRange.normalize([
     }(),
 ]);
 
+/// A week with random tasks, classes and free time.
 PlannerSnapshot _randomWeek(Random r, DateTime now, String zone) {
   final today = LocalDate.fromDateTime(profileWallTime(now, zone));
   return _stored(
@@ -181,6 +187,7 @@ PlannerSnapshot _afterAccepting(
 
 /// Checks all the planning rules.
 void _expectRulesKept(PlanInput input, PlanResult plan) {
+  // All sessions sorted by time.
   final fixed = [
     for (final s in input.ongoing)
       (task: s.taskId, start: s.startAt, end: s.endAt),
@@ -193,6 +200,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
   int total(Iterable<({String task, DateTime start, DateTime end})> sessions) =>
       sessions.fold(0, (sum, s) => sum + s.end.difference(s.start).inMinutes);
 
+  // Deadline, free time and classes.
   for (final s in plan.sessions) {
     final task = input.tasks.singleWhere((t) => t.id == s.taskId);
     final date = LocalDate.fromDateTime(s.slot.start);
@@ -220,6 +228,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
       reason: 'class or busy time',
     );
   }
+  // The break between sessions.
   for (var i = 1; i < all.length; i++) {
     final sameDay =
         LocalDate.fromDateTime(all[i - 1].start) ==
@@ -230,6 +239,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
       reason: 'break',
     );
   }
+  // The daily limit.
   for (final date in horizonDates(input)) {
     final planned = plan.sessions.where(
       (s) => LocalDate.fromDateTime(s.slot.start) == date,
@@ -282,6 +292,7 @@ void _expectRulesKept(PlanInput input, PlanResult plan) {
 void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
+  // 300 random weeks for each case.
   group('Random weeks keep every rule and can be accepted', () {
     const cairo = 'Africa/Cairo';
     const newYork = 'America/New_York';
@@ -303,6 +314,7 @@ void main() {
             _expectRulesKept(week.inputAt(now), first);
             final accepted = week.validateProposal(first.sessions, now);
 
+            // Some time later, make a second plan.
             final later = now.add(Duration(minutes: r.nextInt(3 * 1440)));
             final next = _afterAccepting(r, week, accepted, later);
             final input = next.inputAt(later);
@@ -317,6 +329,7 @@ void main() {
     }
   });
 
+  // The hour that repeats or is skipped.
   group('Clock change inside the study time', () {
     /// Free from 22:00 to 02:00 every day.
     List<String> plan(DateTime now) {
@@ -372,6 +385,7 @@ void main() {
     });
   });
 
+  // Exact minutes at the deadline and the break.
   group('Minute boundaries', () {
     PlanResult plan({
       required DateTime deadline,

@@ -4,7 +4,9 @@ import 'package:studyflow/models/models.dart';
 
 import '../models/model_fixtures.dart';
 
+// Tests for the course progress numbers.
 void main() {
+  /// Makes a test task.
   AcademicTask task(
     String id, {
     String courseId = 'course-1',
@@ -20,6 +22,7 @@ void main() {
     deletedAt: deleted ? updatedAt : null,
   ).copyWith(courseId: courseId, remainingMinutes: remainingMinutes);
 
+  /// Makes a study log.
   StudyLog log(
     String id,
     int minutes, {

@@ -24,14 +24,17 @@ import 'package:studyflow/models/models.dart';
 import '../models/model_fixtures.dart';
 import '../study_tracking/fake_study_log_repository.dart';
 
+/// Monday 14 December 2026, 10:00 in Cairo.
 final _now = DateTime.utc(2026, 12, 14, 8);
 
+/// A clock the test can change.
 class _Clock implements Clock {
   DateTime value = _now;
   @override
   DateTime now() => value;
 }
 
+/// The signed-in student.
 class _Account extends Notifier<String?> {
   @override
   String? build() => 'student-a';
@@ -40,6 +43,7 @@ class _Account extends Notifier<String?> {
 
 final _accountProvider = NotifierProvider<_Account, String?>(_Account.new);
 
+/// A 30-minute session.
 StudySession _session(String id, DateTime start) => StudySession(
   id: id,
   taskId: 't1',
@@ -64,8 +68,12 @@ class _Planner implements PlannerProposalRepository {
     inputRevision: 1,
     generatedFromInputRevision: 1,
   );
+
+  /// Makes generating wait until the test ends it.
   Completer<void>? gate;
   Exception? error;
+
+  /// How many plans were made and accepted.
   int generated = 0;
   int accepted = 0;
 
@@ -80,6 +88,7 @@ class _Planner implements PlannerProposalRepository {
     _changes.add(null);
   }
 
+  /// Sends the value now and after every change.
   Stream<T> _live<T>(T Function() read) => Stream.multi((controller) {
     final changes = _changes.stream.listen((_) => controller.add(read()));
     controller.onCancel = changes.cancel;
@@ -138,6 +147,7 @@ void main() {
   setUpAll(TimeZoneBootstrap.initialize);
 
   late _Clock clock;
+  // One fake planner for each student.
   late _Planner a;
   late _Planner b;
   setUp(() {
@@ -146,6 +156,7 @@ void main() {
     b = _Planner(clock);
   });
 
+  /// Starts the providers with fake data.
   Future<ProviderContainer> start({int remainingMinutes = 120}) async {
     final container = ProviderContainer(
       overrides: [
@@ -181,6 +192,7 @@ void main() {
     return container;
   }
 
+  /// The plan that is waiting now.
   PlanProposal? proposal(ProviderContainer c) =>
       c.read(plannerProposalProvider).value;
 

@@ -23,6 +23,8 @@ import 'package:studyflow/features/tasks/providers/task_providers.dart';
 import 'package:studyflow/models/models.dart';
 
 const _password = 'Password1';
+
+/// Read from the server, not from the phone.
 const _server = GetOptions(source: Source.server);
 
 void main() {
@@ -33,6 +35,7 @@ void main() {
   late FirebaseFirestore db;
   late FirebaseAuthRepository auth;
 
+  // Connect to the emulators once.
   setUpAll(() async {
     TimeZoneBootstrap.initialize();
     environment = await FirebaseBootstrap.initialize();
@@ -42,6 +45,7 @@ void main() {
   });
   tearDown(() => auth.logout());
 
+  /// Makes a test task.
   AcademicTask task(String id) => AcademicTask(
     id: id,
     courseId: 'course',
@@ -56,6 +60,8 @@ void main() {
     createdAt: now,
     updatedAt: now,
   );
+
+  /// Makes a study log.
   StudyLog log(String id, String taskId, int minutes) => StudyLog(
     id: id,
     taskId: taskId,
@@ -90,6 +96,7 @@ void main() {
     ];
   }
 
+  /// Opens the app and waits for the tabs.
   Future<ProviderContainer> openApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -102,6 +109,7 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(StudyFlowApp)));
   }
 
+  /// Saves a course.
   Future<void> addCourse(ProviderContainer app, String name) => app
       .read(courseRepositoryProvider)
       .add(
@@ -249,6 +257,7 @@ void main() {
   });
 }
 
+/// Opens a course from the Courses tab.
 Future<void> _openCourse(
   WidgetTester tester,
   String name, {
@@ -271,6 +280,7 @@ Future<void> _openCourse(
   await tester.pumpAndSettle();
 }
 
+/// Waits until the widget is on the screen.
 Future<void> _waitFor(
   WidgetTester tester,
   Finder finder, {
@@ -280,6 +290,7 @@ Future<void> _waitFor(
   return finder.evaluate().isNotEmpty;
 }, '$finder');
 
+/// Waits up to 20 seconds.
 Future<void> _waitUntil(
   WidgetTester tester,
   bool Function() done,
